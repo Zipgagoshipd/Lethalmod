@@ -19,7 +19,8 @@ It wanders the facility giggling to itself... until it notices you.
 
 It never stops making its sound — you will hear it coming.
 
-**Exactly one Jeongmonster appears inside the facility every round** (it crawls out of a vent shortly after landing).
+**Every round starts with exactly ONE Jeongmonster** inside the facility (it crawls out of a vent shortly after landing).
+It never spawns naturally after that — the only way there can be more of them is if it eats other monsters and breeds.
 
 **Other monsters**
 - When no player is around it **hunts the other monsters** in the facility and eats them.
@@ -43,10 +44,8 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 
 | Section | Setting | Default | |
 |---|---|---|---|
-| Spawning | GuaranteedSpawn | true | always spawn one inside the facility every round |
-| Spawning | GuaranteedSpawnDelayMin / Max | 10 / 90 | seconds after landing for the guaranteed spawn |
-| Spawning | MaxCount | 1 | max per round (raise it to allow extra natural spawns) |
-| Spawning | SpawnWeight | 30 | natural spawn weight on every moon (only matters if MaxCount > 1) |
+| Spawning | GuaranteedSpawn | true | spawn the first one every round (false = it never appears) |
+| Spawning | GuaranteedSpawnDelayMin / Max | 10 / 90 | seconds after landing for that first spawn |
 | Stats | Health | 4 | shovel hits to kill |
 | Stats | WalkSpeed / RunSpeed | 3.0 / 9.5 | walking (no scrap) / running (scrap) speed |
 | Scrap | ScrapDamage | 20 | damage when it steals your scrap |

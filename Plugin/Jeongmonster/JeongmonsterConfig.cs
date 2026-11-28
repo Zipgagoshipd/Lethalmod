@@ -9,8 +9,6 @@ namespace Jeongmonster
     internal class JeongmonsterConfig
     {
         public readonly ConfigEntry<string> MonsterName;
-        public readonly ConfigEntry<int> SpawnWeight;
-        public readonly ConfigEntry<int> MaxCount;
         public readonly ConfigEntry<float> PowerLevel;
         public readonly ConfigEntry<bool> GuaranteedSpawn;
         public readonly ConfigEntry<float> GuaranteedSpawnDelayMin;
@@ -47,14 +45,11 @@ namespace Jeongmonster
         {
             MonsterName = cfg.Bind("General", "MonsterName", "Jeongmonster",
                 "Name shown on the scanner and in the terminal bestiary.");
-            SpawnWeight = cfg.Bind("Spawning", "SpawnWeight", 30,
-                "Spawn weight on every moon (vanilla enemies use roughly 1-100). 0 disables natural spawning.");
-            MaxCount = cfg.Bind("Spawning", "MaxCount", 1,
-                "Maximum number that can spawn in one round (the guaranteed one counts). 1 = exactly one per round.");
             PowerLevel = cfg.Bind("Spawning", "PowerLevel", 1f,
                 "How much of the moon's indoor power budget one Jeongmonster uses.");
             GuaranteedSpawn = cfg.Bind("Spawning", "GuaranteedSpawn", true,
-                "Always spawn one Jeongmonster inside the facility every round (if none has spawned naturally yet). Host only.");
+                "Spawn the first Jeongmonster inside the facility every round. It never spawns naturally otherwise: " +
+                "after that the only way there can be more is by eating other monsters and breeding. Host only.");
             GuaranteedSpawnDelayMin = cfg.Bind("Spawning", "GuaranteedSpawnDelayMin", 10f,
                 "Earliest time (seconds after landing) for the guaranteed spawn.");
             GuaranteedSpawnDelayMax = cfg.Bind("Spawning", "GuaranteedSpawnDelayMax", 90f,

@@ -17,8 +17,8 @@
 - 처음 플레이어를 발견하면 잠깐 멈춰서 고개를 꺾고 빤히 쳐다본 뒤 다가옵니다.
 - 다가오는 도중에 폐품을 들거나 내려놓으면 즉시 뛰기 ↔ 걷기가 바뀝니다.
 - 안겨 있는 동안 다른 플레이어가 **기절**(스턴 수류탄, 테이저)시키거나 **죽이면** 풀려납니다.
-- **매 판 시설 안에 반드시 1마리**가 나옵니다 (착륙 후 10~90초 사이에 환풍구에서 기어 나옴, 회사 건물 제외).
-  기본값(`MaxCount=1`)에서는 판마다 정확히 1마리입니다.
+- **매 판 처음에는 딱 1마리만** 나옵니다 (착륙 후 10~90초 사이에 시설 안 환풍구에서 기어 나옴, 회사 건물 제외).
+  게임의 랜덤 스폰으로는 나오지 않고, **그 뒤로는 다른 괴물을 잡아먹고 번식해야만** 늘어납니다.
 - **다른 괴물 사냥 & 번식**: 근처에 플레이어가 안 보이면 시설 안의 다른 괴물을 쫓아가 잡아먹습니다
   (기본은 죽일 수 있는 괴물만; 코일헤드·광대 같은 불사 괴물은 `EatUnkillableMonsters` 로 허용).
   괴물을 먹으면 **똥 싸는 자세로 쪼그려 앉아 힘을 주다가 새끼를 낳고**, 새끼는 아주 작게 태어나
@@ -90,7 +90,7 @@ Settings → **Import local mod** 로 zip 을 넣어서 실제로 동작하는�
 `EatMonsters`(다른 괴물 사냥), `BreedAfterEating`(먹으면 출산), `GrowTime`(새끼 성장 시간, 기본 3초),
 `MaxJeongmonsters`(최대 마릿수, 기본 8), `EatUnkillableMonsters`(불사 괴물도 먹기), `PreyRange`(사냥 감지 거리),
 `GuaranteedSpawn`(매 판 1마리 보장, 기본 켜짐), `GuaranteedSpawnDelayMin`/`Max`(착륙 후 몇 초 사이에 나올지),
-`MaxCount`(판마다 최대 마릿수, 기본 1), `SpawnWeight`(추가 자연 출현 빈도, MaxCount 가 2 이상일 때만 의미 있음), `Health`, `WalkSpeed`/`RunSpeed`, `ScrapDamage`(기본 20), `EatScrapTime`,
+`Health`, `WalkSpeed`/`RunSpeed`, `ScrapDamage`(기본 20), `EatScrapTime`,
 `SatisfiedTime`, `AnyItemCounts`(손전등/삽 같은 도구도 "폐품"으로 칠지),
 `SizeRelativeToPlayer`(플레이어 대비 키, 1.0 = 같은 키, 1.2 = 20% 더 큼),
 `VoiceVolume`(괴성 음량, 1.0 = 원본, 기본 2.0 = 2배, 최대 4.0), `ContinuousVoice`(괴성 계속 반복, 기본 켜짐).
@@ -126,11 +126,10 @@ AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합
 
 ## 게임에서 테스트하기
 
-- 매 판 1마리가 보장되지만 빨리 여러 번 시험하려면 [Imperium](https://thunderstore.io/c/lethal-company/p/giosuel/Imperium/) 같은 디버그 모드로
+- 매 판 처음 1마리는 반드시 나오지만 빨리 여러 번 시험하려면 [Imperium](https://thunderstore.io/c/lethal-company/p/giosuel/Imperium/) 같은 디버그 모드로
   실내에 직접 스폰해서 테스트하는 걸 추천합니다.
 - 멀티 테스트: 폐품 든 사람 / 안 든 사람 / 안겨 있을 때 다른 사람이 삽으로 때리거나 스턴 → 풀려나는지 확인.
-- 보장 스폰이 동작하면 로그에 `Guaranteed spawn: Jeongmonster at a vent on <달 이름>` 이 찍힙니다
-  (그 판에 자연 스폰으로 먼저 나왔으면 이 줄 없이 넘어갑니다).
+- 첫 1마리가 나오면 로그에 `Guaranteed spawn: Jeongmonster at a vent on <달 이름>` 이 찍힙니다.
 - 문제가 있으면 `BepInEx/LogOutput.log` 에서 `Jeongmonster` 로 검색해서 로그를 보내주세요.
 
 ## 기술 메모

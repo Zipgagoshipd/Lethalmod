@@ -43,7 +43,7 @@ namespace Jeongmonster
             type.useNumberSpawnedFalloff = false;
             type.spawnInGroupsOf = 1;
             type.PowerLevel = cfg.PowerLevel.Value;
-            type.MaxCount = Mathf.Max(1, cfg.MaxCount.Value);
+            type.MaxCount = 1; // 자연 스폰은 없음 (게임 스폰 목록에 안 넣음)
             type.isOutsideEnemy = false;
             type.isDaytimeEnemy = false;
             type.increasedChanceInterior = -1;

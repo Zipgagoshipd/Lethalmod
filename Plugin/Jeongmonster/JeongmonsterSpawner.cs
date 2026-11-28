@@ -5,17 +5,17 @@ using UnityEngine;
 namespace Jeongmonster
 {
     /// <summary>
-    /// 매 판(착륙할 때마다) 시설 안에 Jeongmonster 를 반드시 1마리 내보낸다. 호스트에서만 동작.
+    /// 매 판(착륙할 때마다) 시설 안에 Jeongmonster 를 처음 1마리 내보낸다. 호스트에서만 동작.
+    /// 게임의 랜덤 스폰 목록에는 등록하지 않으므로, 그 뒤로는 번식(다른 괴물을 먹고 출산)으로만 늘어난다.
     ///
-    /// - 착륙 후 GuaranteedSpawnDelayMin ~ Max 초 사이에, 그 판에 아직 한 마리도 안 나왔으면 소환
-    ///   (자연 스폰으로 이미 나왔으면 소환하지 않음)
+    /// - 착륙 후 GuaranteedSpawnDelayMin ~ Max 초 사이에, 그 판에 아직 한 마리도 없으면 소환
     /// - 비어 있는 실내 환풍구에서 나온다 (환풍구 열리는 소리/애니메이션 포함). 환풍구가 없으면 실내 AI 노드에서.
     /// - 회사 건물처럼 적이 나오지 않는 달에서는 소환하지 않는다.
-    /// - 소환한 개체는 MaxCount / 몬스터 예산에 포함되므로, MaxCount=1 이면 판마다 정확히 1마리.
+    /// - 소환한 개체는 실내 몬스터 예산(파워)에 포함된다.
     /// </summary>
     internal class JeongmonsterSpawner : MonoBehaviour
     {
-        /// <summary>이번 판에 (자연 스폰 포함) 나온 수. JeongmonsterAI.Start 가 서버에서 올린다.</summary>
+        /// <summary>이번 판에 나온 수 (번식 포함). JeongmonsterAI.Start 가 서버에서 올린다.</summary>
         internal static int SpawnedThisRound;
 
         private bool _roundActive;
@@ -70,7 +70,7 @@ namespace Jeongmonster
 
             if (SpawnedThisRound > 0) return;
             if (rm.currentLevel == null || !rm.currentLevel.spawnEnemiesAndScrap) return;
-            // 자연 스폰으로 이미 환풍구에 예약돼 있으면 그걸로 충분
+            // (혹시 다른 모드가 환풍구에 예약해 둔 경우) 이미 나올 예정이면 그걸로 충분
             if (rm.allEnemyVents != null && rm.allEnemyVents.Any(v => v != null && v.occupied && v.enemyType == Plugin.EnemyType)) return;
 
             try
@@ -113,7 +113,7 @@ namespace Jeongmonster
 
             int before = type.numberSpawned;
             rm.SpawnEnemyGameObject(pos, yRot, -1, type);
-            if (type.numberSpawned == before) type.numberSpawned++; // MaxCount 에 포함
+            if (type.numberSpawned == before) type.numberSpawned++;
             rm.currentEnemyPower += type.PowerLevel;                 // 실내 몬스터 예산에 포함
             if (vent != null)
             {

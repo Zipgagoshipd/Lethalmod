@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+- Each round now starts with exactly one Jeongmonster, and it no longer spawns naturally at all:
+  the only way there can be more is by eating other monsters and breeding.
+- Removed config `SpawnWeight` and `MaxCount` (no longer used).
+
 ## 1.1.0
 - Jeongmonster now hunts other monsters inside the facility and eats them (killable monsters by default).
 - After eating a monster it squats down and gives birth to a baby Jeongmonster. The baby grows from tiny to full size

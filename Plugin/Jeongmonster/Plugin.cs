@@ -16,7 +16,7 @@ namespace Jeongmonster
     {
         public const string Guid = "lethalmod.jeongmonster";
         public const string Name = "Jeongmonster";
-        public const string Version = "1.1.0";
+        public const string Version = "1.1.1";
 
         internal static ManualLogSource Log;
         internal static JeongmonsterConfig Cfg;
@@ -36,10 +36,11 @@ namespace Jeongmonster
                 EnemyType = JeongmonsterPrefab.Build();
                 InfoNode = CreateInfoNode(Cfg.MonsterName.Value);
 
-                // 실내(시설) 몬스터로 모든 달(모드 달 포함)에 등록
-                Enemies.RegisterEnemy(EnemyType, Cfg.SpawnWeight.Value, Levels.LevelTypes.All, InfoNode, (TerminalKeyword)null);
+                // 게임의 랜덤 스폰 목록에는 넣지 않는다 (LevelTypes.None). 도감/스캔 등록만 LethalLib 에 맡김.
+                // -> 매 판 처음 1마리는 JeongmonsterSpawner 가 내보내고, 그 뒤로는 번식으로만 늘어난다.
+                Enemies.RegisterEnemy(EnemyType, 0, Levels.LevelTypes.None, InfoNode, (TerminalKeyword)null);
 
-                // 매 판 1마리 보장 (호스트에서만 동작)
+                // 매 판 처음 1마리 (호스트에서만 동작)
                 JeongmonsterSpawner.Create();
 
                 Log.LogInfo($"{Name} {Version} loaded. Scream sound: " +
