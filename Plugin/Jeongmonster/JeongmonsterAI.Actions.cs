@@ -69,8 +69,7 @@ namespace Jeongmonster
             if (s == Fed) return;
             if (player.isPlayerDead || !player.isPlayerControlled || player.inAnimationWithEnemy != null) return;
             if (HasScrap(player)) return; // 그새 폐품을 들었으면 폐품 쪽 규칙을 따른다
-            float scale = Mathf.Max(0.1f, Cfg.ModelScale.Value);
-            if (Vector3.Distance(player.transform.position, transform.position) > 3.5f * scale + 1f) return;
+            if (Vector3.Distance(player.transform.position, transform.position) > 3.5f * Scale + 1f) return;
 
             StopSearch(_roam);
             StopMoving();
@@ -293,7 +292,7 @@ namespace Jeongmonster
                 if (!p.isPlayerDead && !_carryKilled)
                 {
                     // (잡아먹히기 전에 풀려난 경우) 괴물 앞 바닥에 똑바로 세워서 내려놓는다
-                    Vector3 ground = transform.position + transform.forward * 1.0f * Mathf.Max(0.1f, Cfg.ModelScale.Value);
+                    Vector3 ground = transform.position + transform.forward * 1.0f * Scale;
                     p.transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y + 180f, 0f);
                     p.TeleportPlayer(ground + Vector3.up * 0.1f);
                     p.ResetFallGravity();

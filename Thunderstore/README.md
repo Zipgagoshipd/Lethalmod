@@ -1,6 +1,6 @@
 # Jeongmonster
 
-A short, disturbingly human monster with a face frozen in a wide, laughing grin.
+A disturbingly human monster, exactly as tall as you, with a face frozen in a wide, laughing grin.
 It wanders the facility giggling to itself... until it notices you.
 
 ## What it does
@@ -44,7 +44,7 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 | Scrap | EatScrapTime | 4.5 | seconds spent eating the scrap |
 | Scrap | SatisfiedTime | 15 | seconds it ignores players after eating |
 | Scrap | AnyItemCounts | false | true = flashlights/shovels also count as "holding scrap" |
-| Visual | ModelScale | 1.0 | 1.0 = about 1.35 m tall |
+| Visual | SizeRelativeToPlayer | 1.0 | height compared to a player (1.2 = 20% taller) |
 | Audio | ScreamVolume | 1.0 | monster voice volume |
 
 The host's AI settings are used, so it is best if everyone uses the same config.

@@ -54,7 +54,8 @@ POSES = {
 
 # JeongmonsterAI.CarryHeadStare / CarryHeadBite (안긴 플레이어 눈 위치)
 CARRY_HEAD = {"carry_stare": (np.array([-0.30, 0.98, 0.34]), 0.0), "carry_bite": (np.array([-0.13, 1.07, 0.27]), 1.0)}
-VICTIM_EYE = 2.0
+# 괴물은 게임에서 플레이어와 같은 키로 늘어나므로, 모델 단위로는 플레이어 눈높이 = 괴물 눈높이(약 1.235)
+VICTIM_EYE = 1.235
 
 
 def read_model(path):
@@ -204,8 +205,8 @@ def main():
             body_up = -right + up * (0.12 + 0.25 * bite)
             body_up /= np.linalg.norm(body_up)
             feet = eye - body_up * VICTIM_EYE
-            for nm, a, b, rad in (("VictimBody", feet + body_up * 0.15, feet + body_up * 1.6, 0.22),
-                                  ("VictimHead", eye - body_up * 0.2, eye + body_up * 0.12, 0.17)):
+            for nm, a, b, rad in (("VictimBody", feet + body_up * 0.08, feet + body_up * 1.05, 0.13),
+                                  ("VictimHead", eye - body_up * 0.12, eye + body_up * 0.08, 0.1)):
                 a_b, b_b = to_blender(a[None])[0], to_blender(b[None])[0]
                 bpy.ops.mesh.primitive_cylinder_add(radius=rad, depth=float(np.linalg.norm(b_b - a_b)),
                                                     location=tuple((a_b + b_b) / 2))

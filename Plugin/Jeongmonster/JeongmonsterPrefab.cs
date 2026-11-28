@@ -21,12 +21,13 @@ namespace Jeongmonster
     internal static class JeongmonsterPrefab
     {
         public const string RadarDotName = "RadarDot";
+        /// <summary>내보낸 모델의 키 (모델 단위). 게임 안에서는 플레이어 키에 맞게 늘어난다.</summary>
         public const float ModelHeight = 1.35f;
 
         public static EnemyType Build()
         {
             JeongmonsterConfig cfg = Plugin.Cfg;
-            float scale = Mathf.Max(0.1f, cfg.ModelScale.Value);
+            const float scale = 1f; // 실제 크기는 JeongmonsterAI.Start 에서 플레이어 키에 맞춰 적용
 
             int enemiesLayer = Layer("Enemies", 19);
             int scanLayer = Layer("ScanNode", 22);

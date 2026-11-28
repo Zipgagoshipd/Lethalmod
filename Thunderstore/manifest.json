@@ -1,8 +1,8 @@
 {
   "name": "Jeongmonster",
-  "version_number": "1.0.1",
+  "version_number": "1.0.2",
   "website_url": "",
-  "description": "Adds Jeongmonster: a short, laughing, disturbingly human monster. Holding scrap? It sprints at you and eats your scrap. Not holding scrap? It walks up to you and eats YOU.",
+  "description": "Adds Jeongmonster: a laughing, disturbingly human monster as tall as you. Holding scrap? It sprints at you and eats your scrap. Not holding scrap? It walks up to you and eats YOU.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2100",
     "Evaisa-LethalLib-1.2.0"

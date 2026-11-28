@@ -1,6 +1,6 @@
 # Jeongmonster — 리썰 컴퍼니 괴물 모드
 
-키가 작고(약 1.35m) 사람처럼 생긴, 사진 속 웃는 얼굴을 한 괴물을 추가하는 모드입니다.
+플레이어와 같은 키의 사람처럼 생긴, 사진 속 웃는 얼굴을 한 괴물을 추가하는 모드입니다.
 썬더스토어용 설명(영문)은 [`Thunderstore/README.md`](Thunderstore/README.md) 에 있습니다.
 
 | 정면 | 얼굴 |
@@ -47,7 +47,7 @@ build.sh / build.ps1          DLL 빌드 + 썬더스토어 zip 생성
 2. 빌드
    - Windows: `powershell -ExecutionPolicy Bypass -File build.ps1`
    - Linux/macOS: `./build.sh`
-3. `dist/Jeongmonster-1.0.1.zip` 이 업로드할 파일입니다.
+3. `dist/Jeongmonster-1.0.2.zip` 이 업로드할 파일입니다.
    <https://thunderstore.io/c/lethal-company/create/> 에서 팀(namespace)을 만들고 zip 을 올리면 됩니다.
    의존성(BepInExPack, LethalLib)은 `manifest.json` 에 적혀 있어서 모드 매니저가 자동으로 설치합니다.
 4. 버전을 올릴 때는 `Thunderstore/manifest.json` 의 `version_number`, `Plugin/Jeongmonster/Plugin.cs` 의 `Version`,
@@ -61,7 +61,8 @@ build.sh / build.ps1          DLL 빌드 + 썬더스토어 zip 생성
 처음 실행하면 `BepInEx/config/lethalmod.jeongmonster.cfg` 가 생깁니다. 주요 항목:
 `GuaranteedSpawn`(매 판 1마리 보장, 기본 켜짐), `GuaranteedSpawnDelayMin`/`Max`(착륙 후 몇 초 사이에 나올지),
 `MaxCount`(판마다 최대 마릿수, 기본 1), `SpawnWeight`(추가 자연 출현 빈도, MaxCount 가 2 이상일 때만 의미 있음), `Health`, `WalkSpeed`/`RunSpeed`, `ScrapDamage`(기본 20), `EatScrapTime`,
-`SatisfiedTime`, `AnyItemCounts`(손전등/삽 같은 도구도 "폐품"으로 칠지), `ModelScale`, `ScreamVolume`.
+`SatisfiedTime`, `AnyItemCounts`(손전등/삽 같은 도구도 "폐품"으로 칠지),
+`SizeRelativeToPlayer`(플레이어 대비 키, 1.0 = 같은 키, 1.2 = 20% 더 큼), `ScreamVolume`.
 AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합니다.
 
 ## 소리 / 얼굴 바꾸기

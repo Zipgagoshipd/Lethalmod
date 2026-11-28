@@ -29,7 +29,7 @@ namespace Jeongmonster
         private float _twitchUntil, _nextTwitch;
         private Vector3 _twitch;
 
-        private float Scale => Mathf.Max(0.1f, Cfg.ModelScale.Value);
+        private float Scale => _modelRoot != null ? Mathf.Max(0.1f, _modelRoot.localScale.x) : 1f;
 
         private void FindRig()
         {

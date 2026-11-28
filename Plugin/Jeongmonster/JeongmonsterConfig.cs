@@ -30,7 +30,7 @@ namespace Jeongmonster
         public readonly ConfigEntry<float> SatisfiedTime;
         public readonly ConfigEntry<bool> AnyItemCounts;
 
-        public readonly ConfigEntry<float> ModelScale;
+        public readonly ConfigEntry<float> SizeRelativeToPlayer;
 
         public readonly ConfigEntry<float> ScreamVolume;
         public readonly ConfigEntry<float> ScreamDistance;
@@ -78,8 +78,8 @@ namespace Jeongmonster
             AnyItemCounts = cfg.Bind("Scrap", "AnyItemCounts", false,
                 "If true, any held item (flashlight, shovel...) counts as 'holding scrap'. If false, only scrap items do.");
 
-            ModelScale = cfg.Bind("Visual", "ModelScale", 1.0f,
-                "Model size multiplier. 1.0 = about 1.35 m tall.");
+            SizeRelativeToPlayer = cfg.Bind("Visual", "SizeRelativeToPlayer", 1.0f,
+                "Height compared to a player. 1.0 = exactly as tall as a player (eye to eye), 1.2 = 20% taller.");
 
             ScreamVolume = cfg.Bind("Audio", "ScreamVolume", 1.0f,
                 "Monster voice volume (0 - 1).");

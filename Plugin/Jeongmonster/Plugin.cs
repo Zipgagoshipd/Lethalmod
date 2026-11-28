@@ -16,7 +16,7 @@ namespace Jeongmonster
     {
         public const string Guid = "lethalmod.jeongmonster";
         public const string Name = "Jeongmonster";
-        public const string Version = "1.0.1";
+        public const string Version = "1.0.2";
 
         internal static ManualLogSource Log;
         internal static JeongmonsterConfig Cfg;
@@ -62,7 +62,7 @@ namespace Jeongmonster
                 monsterName.ToUpperInvariant() + "\n\n" +
                 "Sigurd's danger level: 85%\n\n" +
                 "Scientific name: Homo cachinnans\n\n" +
-                "A short, disturbingly human creature with a face frozen in a wide, laughing grin. " +
+                "A disturbingly human creature, exactly as tall as an employee, with a face frozen in a wide, laughing grin. " +
                 "It wanders the facility quietly, giggling to itself.\n\n" +
                 "It is obsessed with scrap. If you are holding scrap it will SPRINT at you screaming, knock you " +
                 "down, rip the scrap out of your hands and eat it right in front of you.\n\n" +

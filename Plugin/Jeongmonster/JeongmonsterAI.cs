@@ -77,6 +77,7 @@ namespace Jeongmonster
         public override void Start()
         {
             FindRig();
+            ApplySize(ComputeScale());
             JeongmonsterAssets.ApplyMaterials(gameObject);
             JeongmonsterAssets.SetupAudio(this);
             _scanNode = GetComponentInChildren<ScanNodeProperties>();
@@ -90,6 +91,67 @@ namespace Jeongmonster
             _lastState = currentBehaviourStateIndex;
             _nextAmbientVoice = Time.time + Random.Range(6f, 15f);
             if (IsOwner) StartSearch(transform.position, _roam);
+        }
+
+        // ================================================================ 크기 (플레이어와 같은 키)
+
+        /// <summary>플레이어 눈높이를 못 잴 때 쓰는 값 (게임 단위)</summary>
+        private const float DefaultPlayerEyeHeight = 2.05f;
+        private static float _playerEyeHeight = -1f;
+
+        /// <summary>서 있는 플레이어의 눈(카메라) 높이를 잰다. 한 번 재면 기억.</summary>
+        private static float PlayerEyeHeight()
+        {
+            if (_playerEyeHeight > 0f) return _playerEyeHeight;
+            StartOfRound sor = StartOfRound.Instance;
+            if (sor != null && sor.allPlayerScripts != null)
+            {
+                foreach (PlayerControllerB p in sor.allPlayerScripts)
+                {
+                    if (p == null || !p.isPlayerControlled || p.isPlayerDead || p.isCrouching ||
+                        p.inSpecialInteractAnimation || p.gameplayCamera == null) continue;
+                    float h = Vector3.Dot(p.gameplayCamera.transform.position - p.transform.position, p.transform.up);
+                    if (h > 1f && h < 4f)
+                    {
+                        _playerEyeHeight = h;
+                        Plugin.Log.LogInfo($"Player eye height: {h:F2}");
+                        return h;
+                    }
+                }
+            }
+            return DefaultPlayerEyeHeight;
+        }
+
+        /// <summary>괴물 눈높이가 플레이어 눈높이 x SizeRelativeToPlayer 가 되는 배율</summary>
+        private float ComputeScale()
+        {
+            float modelEye = _modelRoot.InverseTransformPoint(eye.position).y; // 모델 단위 (약 1.235)
+            if (modelEye < 0.1f) modelEye = 1.235f;
+            float size = Mathf.Max(0.2f, Cfg.SizeRelativeToPlayer.Value);
+            return Mathf.Clamp(PlayerEyeHeight() / modelEye * size, 0.3f, 6f);
+        }
+
+        /// <summary>모델, 길찾기 크기, 충돌 상자, 스캔 위치를 배율에 맞춘다.</summary>
+        private void ApplySize(float s)
+        {
+            _modelRoot.localScale = Vector3.one * s;
+            var nav = GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (nav != null)
+            {
+                nav.radius = Mathf.Clamp(0.3f * s, 0.3f, 0.55f);
+                nav.height = JeongmonsterPrefab.ModelHeight * s;
+            }
+            Transform col = transform.Find("Collision");
+            BoxCollider box = col != null ? col.GetComponent<BoxCollider>() : null;
+            if (box != null)
+            {
+                box.center = new Vector3(0f, 0.68f, 0.05f) * s;
+                box.size = new Vector3(0.55f, 1.36f, 0.55f) * s;
+            }
+            Transform scan = transform.Find("ScanNode");
+            if (scan != null) scan.localPosition = new Vector3(0f, 0.95f, 0f) * s;
+            Transform dot = transform.Find(JeongmonsterPrefab.RadarDotName);
+            if (dot != null) dot.localPosition = new Vector3(0f, 0.6f * s, 0f);
         }
 
         public override void OnNetworkSpawn()
