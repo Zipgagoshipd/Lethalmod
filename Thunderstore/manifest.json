@@ -1,6 +1,6 @@
 {
   "name": "Jeongmonster",
-  "version_number": "1.0.0",
+  "version_number": "1.0.1",
   "website_url": "",
   "description": "Adds Jeongmonster: a short, laughing, disturbingly human monster. Holding scrap? It sprints at you and eats your scrap. Not holding scrap? It walks up to you and eats YOU.",
   "dependencies": [

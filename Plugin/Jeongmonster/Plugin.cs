@@ -16,7 +16,7 @@ namespace Jeongmonster
     {
         public const string Guid = "lethalmod.jeongmonster";
         public const string Name = "Jeongmonster";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
 
         internal static ManualLogSource Log;
         internal static JeongmonsterConfig Cfg;
@@ -38,6 +38,9 @@ namespace Jeongmonster
 
                 // 실내(시설) 몬스터로 모든 달(모드 달 포함)에 등록
                 Enemies.RegisterEnemy(EnemyType, Cfg.SpawnWeight.Value, Levels.LevelTypes.All, InfoNode, (TerminalKeyword)null);
+
+                // 매 판 1마리 보장 (호스트에서만 동작)
+                JeongmonsterSpawner.Create();
 
                 Log.LogInfo($"{Name} {Version} loaded. Scream sound: " +
                             (JeongmonsterAssets.Scream != null ? JeongmonsterAssets.Scream.name : "NOT FOUND (put scream.ogg/.wav/.mp3 next to the dll)"));
@@ -65,6 +68,7 @@ namespace Jeongmonster
                 "down, rip the scrap out of your hands and eat it right in front of you.\n\n" +
                 "If you are NOT holding scrap it simply walks toward you. Do not let it reach you. It will pick you " +
                 "up like a bride, stare down into your eyes for a while, and then eat you. Nothing is left behind.\n\n" +
+                "Every facility we have visited had one of them inside. Exactly one.\n\n" +
                 "It is not very durable. A few shovel hits kill it, and stunning it makes it drop whoever it is holding. " +
                 "After eating it loses interest for a short while.\n\n" +
                 "Sigurd's note: if it starts WALKING toward you, grab some scrap. Losing your loot beats losing your life.\n\n";

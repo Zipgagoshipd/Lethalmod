@@ -84,6 +84,7 @@ namespace Jeongmonster
             _roam = new AISearchRoutine();
 
             base.Start();
+            if (IsServer) JeongmonsterSpawner.SpawnedThisRound++;
 
             currentBehaviourState = enemyBehaviourStates[currentBehaviourStateIndex];
             _lastState = currentBehaviourStateIndex;

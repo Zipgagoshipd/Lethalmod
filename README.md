@@ -17,6 +17,8 @@
 - 처음 플레이어를 발견하면 잠깐 멈춰서 고개를 꺾고 빤히 쳐다본 뒤 다가옵니다.
 - 다가오는 도중에 폐품을 들거나 내려놓으면 즉시 뛰기 ↔ 걷기가 바뀝니다.
 - 안겨 있는 동안 다른 플레이어가 **기절**(스턴 수류탄, 테이저)시키거나 **죽이면** 풀려납니다.
+- **매 판 시설 안에 반드시 1마리**가 나옵니다 (착륙 후 10~90초 사이에 환풍구에서 기어 나옴, 회사 건물 제외).
+  기본값(`MaxCount=1`)에서는 판마다 정확히 1마리입니다.
 - 먹고 나면 15초 동안 배가 불러서 플레이어를 무시합니다. 체력 4 (삽 4방).
 - 괴성은 보내주신 소리 파일(`Sounds/source/monster_voice.m4a`)을 구간별로 잘라서 상황마다 다르게 씁니다
   (발견/돌진 비명, 배회 중 낮은 웃음, 안고 얼굴 앞 비명, 맞을 때, 죽을 때).
@@ -45,7 +47,7 @@ build.sh / build.ps1          DLL 빌드 + 썬더스토어 zip 생성
 2. 빌드
    - Windows: `powershell -ExecutionPolicy Bypass -File build.ps1`
    - Linux/macOS: `./build.sh`
-3. `dist/Jeongmonster-1.0.0.zip` 이 업로드할 파일입니다.
+3. `dist/Jeongmonster-1.0.1.zip` 이 업로드할 파일입니다.
    <https://thunderstore.io/c/lethal-company/create/> 에서 팀(namespace)을 만들고 zip 을 올리면 됩니다.
    의존성(BepInExPack, LethalLib)은 `manifest.json` 에 적혀 있어서 모드 매니저가 자동으로 설치합니다.
 4. 버전을 올릴 때는 `Thunderstore/manifest.json` 의 `version_number`, `Plugin/Jeongmonster/Plugin.cs` 의 `Version`,
@@ -57,7 +59,8 @@ build.sh / build.ps1          DLL 빌드 + 썬더스토어 zip 생성
 ## 설정
 
 처음 실행하면 `BepInEx/config/lethalmod.jeongmonster.cfg` 가 생깁니다. 주요 항목:
-`SpawnWeight`(출현 빈도), `Health`, `WalkSpeed`/`RunSpeed`, `ScrapDamage`(기본 20), `EatScrapTime`,
+`GuaranteedSpawn`(매 판 1마리 보장, 기본 켜짐), `GuaranteedSpawnDelayMin`/`Max`(착륙 후 몇 초 사이에 나올지),
+`MaxCount`(판마다 최대 마릿수, 기본 1), `SpawnWeight`(추가 자연 출현 빈도, MaxCount 가 2 이상일 때만 의미 있음), `Health`, `WalkSpeed`/`RunSpeed`, `ScrapDamage`(기본 20), `EatScrapTime`,
 `SatisfiedTime`, `AnyItemCounts`(손전등/삽 같은 도구도 "폐품"으로 칠지), `ModelScale`, `ScreamVolume`.
 AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합니다.
 
@@ -91,9 +94,11 @@ AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합
 
 ## 게임에서 테스트하기
 
-- 출현 확률이 랜덤이므로 [Imperium](https://thunderstore.io/c/lethal-company/p/giosuel/Imperium/) 같은 디버그 모드로
+- 매 판 1마리가 보장되지만 빨리 여러 번 시험하려면 [Imperium](https://thunderstore.io/c/lethal-company/p/giosuel/Imperium/) 같은 디버그 모드로
   실내에 직접 스폰해서 테스트하는 걸 추천합니다.
 - 멀티 테스트: 폐품 든 사람 / 안 든 사람 / 안겨 있을 때 다른 사람이 삽으로 때리거나 스턴 → 풀려나는지 확인.
+- 보장 스폰이 동작하면 로그에 `Guaranteed spawn: Jeongmonster at a vent on <달 이름>` 이 찍힙니다
+  (그 판에 자연 스폰으로 먼저 나왔으면 이 줄 없이 넘어갑니다).
 - 문제가 있으면 `BepInEx/LogOutput.log` 에서 `Jeongmonster` 로 검색해서 로그를 보내주세요.
 
 ## 기술 메모

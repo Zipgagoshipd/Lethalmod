@@ -12,6 +12,9 @@ namespace Jeongmonster
         public readonly ConfigEntry<int> SpawnWeight;
         public readonly ConfigEntry<int> MaxCount;
         public readonly ConfigEntry<float> PowerLevel;
+        public readonly ConfigEntry<bool> GuaranteedSpawn;
+        public readonly ConfigEntry<float> GuaranteedSpawnDelayMin;
+        public readonly ConfigEntry<float> GuaranteedSpawnDelayMax;
 
         public readonly ConfigEntry<int> Health;
         public readonly ConfigEntry<float> RoamSpeed;
@@ -38,10 +41,16 @@ namespace Jeongmonster
                 "Name shown on the scanner and in the terminal bestiary.");
             SpawnWeight = cfg.Bind("Spawning", "SpawnWeight", 30,
                 "Spawn weight on every moon (vanilla enemies use roughly 1-100). 0 disables natural spawning.");
-            MaxCount = cfg.Bind("Spawning", "MaxCount", 2,
-                "Maximum number alive at the same time.");
+            MaxCount = cfg.Bind("Spawning", "MaxCount", 1,
+                "Maximum number that can spawn in one round (the guaranteed one counts). 1 = exactly one per round.");
             PowerLevel = cfg.Bind("Spawning", "PowerLevel", 1f,
                 "How much of the moon's indoor power budget one Jeongmonster uses.");
+            GuaranteedSpawn = cfg.Bind("Spawning", "GuaranteedSpawn", true,
+                "Always spawn one Jeongmonster inside the facility every round (if none has spawned naturally yet). Host only.");
+            GuaranteedSpawnDelayMin = cfg.Bind("Spawning", "GuaranteedSpawnDelayMin", 10f,
+                "Earliest time (seconds after landing) for the guaranteed spawn.");
+            GuaranteedSpawnDelayMax = cfg.Bind("Spawning", "GuaranteedSpawnDelayMax", 90f,
+                "Latest time (seconds after landing) for the guaranteed spawn.");
 
             Health = cfg.Bind("Stats", "Health", 4,
                 "Hit points. A shovel hit does 1 damage.");

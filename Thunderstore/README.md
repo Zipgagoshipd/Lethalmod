@@ -17,6 +17,8 @@ It wanders the facility giggling to itself... until it notices you.
 - While you are being held, **your view is locked onto its face**.
 - Teammates can save you: **stunning it** (stun grenade, zap gun) or **killing it** makes it drop you.
 
+**Exactly one Jeongmonster appears inside the facility every round** (it crawls out of a vent shortly after landing).
+
 After eating (scrap or a player) it is full for a while and ignores everyone.
 It has 4 HP — a few shovel hits will kill it.
 
@@ -32,8 +34,10 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 
 | Section | Setting | Default | |
 |---|---|---|---|
-| Spawning | SpawnWeight | 30 | spawn weight on every moon (0 = off) |
-| Spawning | MaxCount | 2 | max alive at once |
+| Spawning | GuaranteedSpawn | true | always spawn one inside the facility every round |
+| Spawning | GuaranteedSpawnDelayMin / Max | 10 / 90 | seconds after landing for the guaranteed spawn |
+| Spawning | MaxCount | 1 | max per round (raise it to allow extra natural spawns) |
+| Spawning | SpawnWeight | 30 | natural spawn weight on every moon (only matters if MaxCount > 1) |
 | Stats | Health | 4 | shovel hits to kill |
 | Stats | WalkSpeed / RunSpeed | 3.0 / 9.5 | walking (no scrap) / running (scrap) speed |
 | Scrap | ScrapDamage | 20 | damage when it steals your scrap |
