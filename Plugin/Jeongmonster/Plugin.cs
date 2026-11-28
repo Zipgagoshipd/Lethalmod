@@ -16,7 +16,7 @@ namespace Jeongmonster
     {
         public const string Guid = "lethalmod.jeongmonster";
         public const string Name = "Jeongmonster";
-        public const string Version = "1.0.3";
+        public const string Version = "1.1.0";
 
         internal static ManualLogSource Log;
         internal static JeongmonsterConfig Cfg;
@@ -68,7 +68,9 @@ namespace Jeongmonster
                 "down, rip the scrap out of your hands and eat it right in front of you.\n\n" +
                 "If you are NOT holding scrap it simply walks toward you. Do not let it reach you. It will pick you " +
                 "up like a bride, stare down into your eyes for a while, and then eat you. Nothing is left behind.\n\n" +
-                "Every facility we have visited had one of them inside. Exactly one.\n\n" +
+                "Every facility we have visited had one of them inside. At first, exactly one.\n\n" +
+                "It also hunts the other creatures in the facility and eats them whole. After a meal it squats down, " +
+                "strains, and gives birth to a tiny copy of itself that grows to full size in a few seconds.\n\n" +
                 "It is not very durable. A few shovel hits kill it, and stunning it makes it drop whoever it is holding. " +
                 "After eating it loses interest for a short while.\n\n" +
                 "Sigurd's note: if it starts WALKING toward you, grab some scrap. Losing your loot beats losing your life.\n\n";

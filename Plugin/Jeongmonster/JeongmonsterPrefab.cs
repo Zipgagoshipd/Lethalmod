@@ -163,6 +163,7 @@ namespace Jeongmonster
             ai.enemyBehaviourStates = new[]
             {
                 State("Roaming"), State("Staring"), State("Stalking"), State("Rushing"), State("EatingScrap"), State("Carrying"), State("Fed"),
+                State("Newborn"), State("GivingBirth"), State("Hunting"), State("EatingMonster"),
             };
 
             // -------------------------------------------------- collision (플레이어 접촉 / 삽 타격 판정)

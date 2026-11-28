@@ -21,6 +21,13 @@ It never stops making its sound — you will hear it coming.
 
 **Exactly one Jeongmonster appears inside the facility every round** (it crawls out of a vent shortly after landing).
 
+**Other monsters**
+- When no player is around it **hunts the other monsters** in the facility and eats them.
+- After a monster meal it **squats down and gives birth** to a baby Jeongmonster.
+- The baby is tiny at first, **grows to full size in 3 seconds**, and then acts like any other Jeongmonster.
+- Unkillable monsters (Coil-head, Jester...) are left alone unless you enable `EatUnkillableMonsters`.
+  At most 8 Jeongmonsters can be alive at once (`MaxJeongmonsters`).
+
 After eating (scrap or a player) it is full for a while and ignores everyone.
 It has 4 HP — a few shovel hits will kill it.
 
@@ -47,6 +54,11 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 | Scrap | SatisfiedTime | 15 | seconds it ignores players after eating |
 | Scrap | AnyItemCounts | false | true = flashlights/shovels also count as "holding scrap" |
 | Visual | SizeRelativeToPlayer | 1.0 | height compared to a player (1.2 = 20% taller) |
+| Monsters | EatMonsters | true | hunts and eats other monsters |
+| Monsters | BreedAfterEating | true | gives birth after eating a monster |
+| Monsters | GrowTime | 3 | seconds for a newborn to grow to full size |
+| Monsters | MaxJeongmonsters | 8 | births stop at this many alive |
+| Monsters | EatUnkillableMonsters | false | also eat Coil-heads, Jesters, etc. |
 | Audio | VoiceVolume | 2.0 | voice loudness (1.0 = original sound, max 4.0) |
 | Audio | ContinuousVoice | true | the voice loops nonstop while it is alive |
 

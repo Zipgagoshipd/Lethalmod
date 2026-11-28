@@ -32,6 +32,13 @@ namespace Jeongmonster
 
         public readonly ConfigEntry<float> SizeRelativeToPlayer;
 
+        public readonly ConfigEntry<bool> EatMonsters;
+        public readonly ConfigEntry<bool> EatUnkillableMonsters;
+        public readonly ConfigEntry<bool> BreedAfterEating;
+        public readonly ConfigEntry<float> GrowTime;
+        public readonly ConfigEntry<int> MaxJeongmonsters;
+        public readonly ConfigEntry<int> PreyRange;
+
         public readonly ConfigEntry<float> VoiceVolume;
         public readonly ConfigEntry<bool> ContinuousVoice;
         public readonly ConfigEntry<float> ScreamDistance;
@@ -81,6 +88,19 @@ namespace Jeongmonster
 
             SizeRelativeToPlayer = cfg.Bind("Visual", "SizeRelativeToPlayer", 1.0f,
                 "Height compared to a player. 1.0 = exactly as tall as a player (eye to eye), 1.2 = 20% taller.");
+
+            EatMonsters = cfg.Bind("Monsters", "EatMonsters", true,
+                "When no player is in sight it hunts down other monsters inside the facility and eats them.");
+            EatUnkillableMonsters = cfg.Bind("Monsters", "EatUnkillableMonsters", false,
+                "Also eat monsters that normally cannot be killed (Coil-head, Jester, Ghost girl...).");
+            BreedAfterEating = cfg.Bind("Monsters", "BreedAfterEating", true,
+                "After eating a monster it squats down and gives birth to a baby Jeongmonster.");
+            GrowTime = cfg.Bind("Monsters", "GrowTime", 3f,
+                "Seconds a newborn takes to grow from tiny to full size. After that it acts like any other Jeongmonster.");
+            MaxJeongmonsters = cfg.Bind("Monsters", "MaxJeongmonsters", 8,
+                "Births stop while this many Jeongmonsters are alive (performance / sanity limit).");
+            PreyRange = cfg.Bind("Monsters", "PreyRange", 25,
+                "How far away it notices other monsters to hunt.");
 
             VoiceVolume = cfg.Bind("Audio", "VoiceVolume", 2.0f,
                 "Monster voice loudness. 1.0 = the original sound file, 2.0 = twice as loud (default). Up to 4.0. " +

@@ -19,6 +19,11 @@
 - 안겨 있는 동안 다른 플레이어가 **기절**(스턴 수류탄, 테이저)시키거나 **죽이면** 풀려납니다.
 - **매 판 시설 안에 반드시 1마리**가 나옵니다 (착륙 후 10~90초 사이에 환풍구에서 기어 나옴, 회사 건물 제외).
   기본값(`MaxCount=1`)에서는 판마다 정확히 1마리입니다.
+- **다른 괴물 사냥 & 번식**: 근처에 플레이어가 안 보이면 시설 안의 다른 괴물을 쫓아가 잡아먹습니다
+  (기본은 죽일 수 있는 괴물만; 코일헤드·광대 같은 불사 괴물은 `EatUnkillableMonsters` 로 허용).
+  괴물을 먹으면 **똥 싸는 자세로 쪼그려 앉아 힘을 주다가 새끼를 낳고**, 새끼는 아주 작게 태어나
+  **3초 동안 기본 크기까지 자란 뒤** 일반 Jeongmonster 와 똑같이 행동합니다 (새끼 목소리도 점점 굵어짐).
+  한 번에 살아 있는 Jeongmonster 는 최대 8마리 (`MaxJeongmonsters`).
 - 먹고 나면 15초 동안 배가 불러서 플레이어를 무시합니다. 체력 4 (삽 4방).
 - 괴성은 보내주신 소리 파일(`Sounds/source/monster_voice.m4a`)을 **원본의 2배 음량**으로, 살아 있는 동안
   **끊김 없이 반복**합니다 (끝나면 바로 처음부터 다시). 발견/돌진, 안고 얼굴 앞, 맞을 때, 죽을 때는
@@ -82,6 +87,8 @@ Settings → **Import local mod** 로 zip 을 넣어서 실제로 동작하는�
 ## 설정
 
 처음 실행하면 `BepInEx/config/lethalmod.jeongmonster.cfg` 가 생깁니다. 주요 항목:
+`EatMonsters`(다른 괴물 사냥), `BreedAfterEating`(먹으면 출산), `GrowTime`(새끼 성장 시간, 기본 3초),
+`MaxJeongmonsters`(최대 마릿수, 기본 8), `EatUnkillableMonsters`(불사 괴물도 먹기), `PreyRange`(사냥 감지 거리),
 `GuaranteedSpawn`(매 판 1마리 보장, 기본 켜짐), `GuaranteedSpawnDelayMin`/`Max`(착륙 후 몇 초 사이에 나올지),
 `MaxCount`(판마다 최대 마릿수, 기본 1), `SpawnWeight`(추가 자연 출현 빈도, MaxCount 가 2 이상일 때만 의미 있음), `Health`, `WalkSpeed`/`RunSpeed`, `ScrapDamage`(기본 20), `EatScrapTime`,
 `SatisfiedTime`, `AnyItemCounts`(손전등/삽 같은 도구도 "폐품"으로 칠지),

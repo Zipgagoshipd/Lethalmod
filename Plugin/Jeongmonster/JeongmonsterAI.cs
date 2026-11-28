@@ -15,6 +15,8 @@ namespace Jeongmonster
     ///  - 폐품이 없는 플레이어: 천천히 "걸어와서" 공주님 안기로 안아 올리고, 위에서 내려다보며 노려보다가
     ///    얼굴 앞에서 비명을 지르고 잡아먹는다 (즉사, 시체 없음). 안긴 플레이어의 시선은 괴물 얼굴에 고정.
     ///    안겨 있는 동안 다른 플레이어가 괴물을 기절시키거나 죽이면 풀려난다.
+    ///  - 다른 괴물: 플레이어가 안 보이면 시설 안의 다른 괴물을 사냥해서 잡아먹고, 똥 싸는 자세로 새끼를 낳는다.
+    ///    새끼는 작게 태어나 3초 동안 기본 크기까지 자란 뒤 일반 Jeongmonster 처럼 행동한다. (JeongmonsterAI.Monsters.cs)
     ///
     /// AI 판단은 호스트(오너)가 하고, 상태 번호(currentBehaviourStateIndex)는 바닐라 RPC 로,
     /// 안기/폐품 먹기 같은 이벤트는 JeongmonsterNet(Named Message)으로 모두에게 동기화한다.
@@ -79,7 +81,9 @@ namespace Jeongmonster
         public override void Start()
         {
             FindRig();
-            ApplySize(ComputeScale());
+            _fullScale = ComputeScale();
+            ApplySize(_fullScale);
+            All.Add(this);
             JeongmonsterAssets.ApplyMaterials(gameObject);
             JeongmonsterAssets.SetupAudio(this);
             _scanNode = GetComponentInChildren<ScanNodeProperties>();
@@ -91,11 +95,16 @@ namespace Jeongmonster
 
             currentBehaviourState = enemyBehaviourStates[currentBehaviourStateIndex];
             _lastState = currentBehaviourStateIndex;
+            if (currentBehaviourStateIndex == Newborn)
+            {
+                if (_growStart < 0f) _growStart = Time.time;
+                ApplySize(_fullScale * 0.12f);
+            }
             _nextAmbientVoice = Time.time + Random.Range(6f, 15f);
             Transform fx = FindDeep(transform, JeongmonsterPrefab.VoiceFxName);
             _fxVoice = fx != null ? fx.GetComponent<AudioSource>() : null;
             if (Cfg.ContinuousVoice.Value) StartVoiceLoop();
-            if (IsOwner) StartSearch(transform.position, _roam);
+            if (IsOwner && currentBehaviourStateIndex != Newborn) StartSearch(transform.position, _roam);
         }
 
         // ================================================================ 크기 (플레이어와 같은 키)
@@ -176,6 +185,8 @@ namespace Jeongmonster
                 Plugin.Log.LogDebug("Release on destroy: " + e.Message);
             }
             UnhookCamera();
+            All.Remove(this);
+            if (IsServer) ReleasePrey();
             base.OnDestroy();
         }
 
@@ -242,8 +253,15 @@ namespace Jeongmonster
                         StopMoving();
                         GoState(Staring);
                     }
+                    else
+                    {
+                        TryStartHunting(); // 플레이어가 없으면 다른 괴물 사냥
+                    }
                     break;
                 }
+                case Hunting:
+                    UpdateHunting();
+                    break;
                 case Fed:
                 {
                     agent.speed = Cfg.RoamSpeed.Value;
@@ -276,6 +294,9 @@ namespace Jeongmonster
                 }
                 case EatingScrap:
                 case Carrying:
+                case EatingMonster:
+                case GivingBirth:
+                case Newborn:
                     StopMoving();
                     break;
             }
@@ -319,10 +340,13 @@ namespace Jeongmonster
                         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), 360f * Time.deltaTime);
                 }
                 ServerUpdateBusyStates(now);
+                ServerUpdateMonsterStates(now);
             }
 
             UpdateCarryLocal(now);
             UpdateEatLocal(now);
+            UpdateEatMonsterLocal(now);
+            UpdateBirthLocal(now);
             UpdateAmbientVoice(now);
             UpdateVoiceLoop();
         }
@@ -358,12 +382,16 @@ namespace Jeongmonster
             // 순간 비명이 나오는 동안은 반복 소리를 살짝 줄여서 비명이 잘 들리게
             float target = Time.time < _voiceBusyUntil ? 0.3f : 1f;
             creatureVoice.volume = Mathf.MoveTowards(creatureVoice.volume, target, 3f * Time.deltaTime);
-            creatureVoice.pitch = stunNormalizedTimer > 0f ? 0.8f : 1f;
+            if (stunNormalizedTimer > 0f) creatureVoice.pitch = 0.8f;
+            else if (currentBehaviourStateIndex == Newborn) creatureVoice.pitch = Mathf.Lerp(1.9f, 1f, GrowK); // 새끼 목소리 -> 점점 굵어짐
+            else creatureVoice.pitch = 1f;
         }
 
         public void LateUpdate()
         {
+            UpdateGrowth();
             Animate(Time.deltaTime);
+            PosePrey();
             if (carriedPlayer != null && !carriedPlayer.isPlayerDead)
             {
                 PoseCarriedPlayer();
@@ -375,9 +403,19 @@ namespace Jeongmonster
         {
             if (oldState == Carrying) ReleaseCarriedPlayer(false);
             if (oldState == EatingScrap) EndEatLocal(false);
+            if (oldState == EatingMonster) EndEatMonsterLocal(false);
             if (isEnemyDead) return;
             switch (newState)
             {
+                case Newborn:
+                    _growStart = Time.time;
+                    break;
+                case GivingBirth:
+                    _birthStart = Time.time;
+                    _birthPopped = false;
+                    PlayVoice(JeongmonsterAssets.RandomVoice(), 0.8f, 0.7f, true); // 끙...
+                    break;
+                case Hunting:
                 case Rushing:
                     // 걷기<->뛰기를 빠르게 오가도 비명이 겹치지 않게
                     PlayVoice(JeongmonsterAssets.RandomVoice(), 1f, Random.Range(0.95f, 1.08f), Time.time >= _voiceBusyUntil - 0.4f);
@@ -422,10 +460,10 @@ namespace Jeongmonster
             _voiceBusyUntil = Time.time + clip.length / Mathf.Max(0.1f, pitch);
         }
 
-        private void PlaySfx(AudioClip clip, float volume = 1f)
+        private void PlaySfx(AudioClip clip, float volume = 1f, float pitch = 0f)
         {
             if (clip == null || creatureSFX == null) return;
-            creatureSFX.pitch = Random.Range(0.9f, 1.1f);
+            creatureSFX.pitch = pitch > 0f ? pitch : Random.Range(0.9f, 1.1f);
             creatureSFX.PlayOneShot(clip, volume);
             WalkieTalkie.TransmitOneShotAudio(creatureSFX, clip, volume);
         }
@@ -437,7 +475,7 @@ namespace Jeongmonster
             base.OnCollideWithPlayer(other);
             if (isEnemyDead || stunNormalizedTimer > 0f || Time.time < _nextContact) return;
             int s = currentBehaviourStateIndex;
-            if (s == EatingScrap || s == Carrying || s == Fed || _carryActive) return;
+            if (IsBusy(s) || s == Fed || _carryActive) return;
             PlayerControllerB player = MeetsStandardPlayerCollisionConditions(other);
             if (player == null || player.inAnimationWithEnemy != null) return;
             _nextContact = Time.time + 0.75f;
@@ -471,8 +509,9 @@ namespace Jeongmonster
             }
             // 맞으면 때린 사람을 쫓아간다 (안고 있거나 먹는 중이면 무시)
             int s = currentBehaviourStateIndex;
-            if (playerWhoHit != null && s != Carrying && s != EatingScrap && !_carryActive && ValidTarget(playerWhoHit))
+            if (playerWhoHit != null && !IsBusy(s) && !_carryActive && ValidTarget(playerWhoHit))
             {
+                ReleasePrey();
                 StopSearch(_roam);
                 _satisfiedUntil = 0f;
                 ChaseTarget(playerWhoHit);
@@ -483,6 +522,8 @@ namespace Jeongmonster
         {
             ReleaseCarriedPlayer(true);
             EndEatLocal(true);
+            EndEatMonsterLocal(true);
+            if (IsServer) ReleasePrey();
             StopVoiceLoop();
             base.KillEnemy(destroy);
             if (destroy) return;

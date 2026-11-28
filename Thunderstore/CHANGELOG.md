@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+- Jeongmonster now hunts other monsters inside the facility and eats them (killable monsters by default).
+- After eating a monster it squats down and gives birth to a baby Jeongmonster. The baby grows from tiny to full size
+  in 3 seconds and then behaves like any other Jeongmonster.
+- New config section `Monsters`: `EatMonsters`, `EatUnkillableMonsters`, `BreedAfterEating`, `GrowTime`,
+  `MaxJeongmonsters`, `PreyRange`.
+
 ## 1.0.3
 - The monster voice now loops nonstop while it is alive (it starts again as soon as it ends).
 - Voice is twice as loud by default. Config `ScreamVolume` replaced by `VoiceVolume` (1.0 = original, default 2.0)

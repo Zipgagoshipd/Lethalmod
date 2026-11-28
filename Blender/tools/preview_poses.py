@@ -45,6 +45,14 @@ POSES = {
         "LowerLeg.L": (10, 0, 0), "LowerLeg.R": (35, 0, 0), "Spine": (3, 0, 0), "Chest": (3, 0, 0),
         "Neck": (0, 0, 0.3 * 18), "Head": (0, 0, 0.7 * 18), "Jaw": (4, 0, 0),
     },
+    # 출산(똥 싸는 자세) - AnimateBirth 의 sq=1 일 때. "_hips" = 골반 이동량
+    "birth_squat": {
+        "UpperLeg.L": (-80, 0, -12), "UpperLeg.R": (-80, 0, 12), "LowerLeg.L": (133.6, 0, 0), "LowerLeg.R": (133.6, 0, 0),
+        "Foot.L": (-53.6, 0, 0), "Foot.R": (-53.6, 0, 0), "Spine": (26, 0, 0), "Chest": (12, 0, 0),
+        "UpperArm.L": (-28, 0, 14), "UpperArm.R": (-28, 0, -14), "LowerArm.L": (-25, 0, 0), "LowerArm.R": (-25, 0, 0),
+        "Neck": (0.35 * -14, 0, 0.3 * 10), "Head": (0.65 * -14, 0, 0.7 * 10), "Jaw": (0, 0, 0),
+        "_hips": (0, -0.437, 0),
+    },
     "rushing": {
         "UpperArm.L": (50, 0, -5), "UpperArm.R": (-50, 0, 5), "LowerArm.L": (-80, 0, 0), "LowerArm.R": (-80, 0, 0),
         "UpperLeg.L": (-45, 0, 0), "UpperLeg.R": (45, 0, 0), "LowerLeg.L": (20, 0, 0), "LowerLeg.R": (75, 0, 0),
@@ -112,6 +120,8 @@ def skin(bones, rec, pose):
         local = np.eye(4)
         local[:3, :3] = unity_euler(*pose.get(name, (0, 0, 0)))
         local[:3, 3] = pos - (bones[parent][2] if parent >= 0 else 0)
+        if name == "Hips" and "_hips" in pose:
+            local[:3, 3] += np.array(pose["_hips"])
         world[i] = (world[parent] @ local) if parent >= 0 else local
     mats = []
     for i, (_, _, pos) in enumerate(bones):

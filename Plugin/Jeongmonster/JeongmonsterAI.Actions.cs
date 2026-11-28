@@ -48,10 +48,11 @@ namespace Jeongmonster
         {
             if (isEnemyDead || item == null || item.NetworkObject == null || !item.NetworkObject.IsSpawned) return;
             int s = currentBehaviourStateIndex;
-            if (s == EatingScrap || s == Carrying || s == Fed || _carryActive) return;
+            if (IsBusy(s) || s == Fed || _carryActive) return;
             if (item.isHeldByEnemy) return;
             if (item.isHeld && item.playerHeldBy != null && item.playerHeldBy != player) return; // 다른 사람이 이미 주웠음
 
+            ReleasePrey();
             StopSearch(_roam);
             StopMoving();
             targetPlayer = player;
@@ -65,12 +66,12 @@ namespace Jeongmonster
         {
             if (isEnemyDead || stunNormalizedTimer > 0f || player == null) return;
             int s = currentBehaviourStateIndex;
-            if (s == EatingScrap || s == Carrying || _carryActive) return;
-            if (s == Fed) return;
+            if (IsBusy(s) || s == Fed || _carryActive) return;
             if (player.isPlayerDead || !player.isPlayerControlled || player.inAnimationWithEnemy != null) return;
             if (HasScrap(player)) return; // 그새 폐품을 들었으면 폐품 쪽 규칙을 따른다
             if (Vector3.Distance(player.transform.position, transform.position) > 3.5f * Scale + 1f) return;
 
+            ReleasePrey();
             StopSearch(_roam);
             StopMoving();
             targetPlayer = player;

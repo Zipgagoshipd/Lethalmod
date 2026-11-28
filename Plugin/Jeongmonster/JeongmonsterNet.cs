@@ -9,7 +9,7 @@ namespace Jeongmonster
     ///
     /// 클라이언트 -> 서버 : RequestCarry(플레이어 번호), TakeScrap(플레이어 번호, 아이템 NetworkObjectId)
     ///                      피해자 본인의 클라이언트만 보낼 수 있다 (서버가 보낸 사람을 확인).
-    /// 서버 -> 모두      : BeginCarry, BeginEatScrap, CancelCarry
+    /// 서버 -> 모두      : BeginCarry, BeginEatScrap, CancelCarry, BeginEatMonster
     /// </summary>
     internal static class JeongmonsterNet
     {
@@ -22,6 +22,7 @@ namespace Jeongmonster
             BeginCarry = 10,
             BeginEatScrap = 11,
             CancelCarry = 12,
+            BeginEatMonster = 13,
         }
 
         private static CustomMessagingManager _registeredOn;
@@ -107,6 +108,14 @@ namespace Jeongmonster
             return no.GetComponent<JeongmonsterAI>();
         }
 
+        public static EnemyAI FindEnemy(ulong id)
+        {
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || nm.SpawnManager == null) return null;
+            if (!nm.SpawnManager.SpawnedObjects.TryGetValue(id, out NetworkObject no) || no == null) return null;
+            return no.GetComponentInChildren<EnemyAI>();
+        }
+
         public static GrabbableObject FindItem(ulong itemId)
         {
             NetworkManager nm = NetworkManager.Singleton;
@@ -153,6 +162,9 @@ namespace Jeongmonster
                     break;
                 case Op.CancelCarry:
                     ai.ReleaseCarriedPlayer(true);
+                    break;
+                case Op.BeginEatMonster:
+                    ai.BeginEatMonsterLocal(FindEnemy(arg));
                     break;
             }
         }

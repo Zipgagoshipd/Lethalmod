@@ -137,9 +137,9 @@ namespace Jeongmonster
             _modelRoot.localPosition = Vector3.Lerp(_modelRoot.localPosition, Vector3.zero, 1f - Mathf.Exp(-10f * dt));
 
             int s = currentBehaviourStateIndex;
-            bool running = s == Rushing;
+            bool running = s == Rushing || s == Hunting;
             bool carrying = _carryActive;
-            bool eating = _eatItem != null || s == EatingScrap;
+            bool eating = _eatItem != null || s == EatingScrap || s == EatingMonster || _eatPrey != null;
 
             // ---------------- 걷기/뛰기 사이클
             float stride = running ? 1.9f : 1.15f;
@@ -176,8 +176,17 @@ namespace Jeongmonster
             Vector3 headRot = new Vector3(4f + Mathf.Sin(now * 0.9f) * 5f, Mathf.Sin(now * 0.55f) * 25f, 14f + Mathf.Sin(now * 0.7f) * 6f);
             if (now < _twitchUntil) headRot += _twitch;
 
-            PlayerControllerB lookAt = null;
-            if (s == Staring || s == Stalking || s == Rushing) lookAt = VisualTarget();
+            Vector3? lookPos = null;
+            if (s == Staring || s == Stalking || s == Rushing)
+            {
+                PlayerControllerB vt = VisualTarget();
+                if (vt != null) lookPos = PlayerHead(vt);
+            }
+            else if (s == Hunting)
+            {
+                EnemyAI vp = VisualPrey();
+                if (vp != null) lookPos = vp.transform.position + Vector3.up * 0.7f;
+            }
 
             if (s == Staring)
             {
@@ -202,7 +211,7 @@ namespace Jeongmonster
                 headRot = new Vector3(0f, 0f, 18f + Mathf.Sin(now * 1.3f) * 4f);
                 Set(_jaw, 4f);
             }
-            else if (s == Rushing)
+            else if (s == Rushing || s == Hunting)
             {
                 // 비명을 지르며 고개를 마구 흔들고 달려옴
                 headRot = new Vector3(Mathf.Sin(now * 29f) * 10f, Mathf.Sin(now * 37f) * 14f, Mathf.Sin(now * 23f) * 18f);
@@ -210,15 +219,17 @@ namespace Jeongmonster
                 rate = 22f;
             }
 
-            if (lookAt != null)
+            if (lookPos.HasValue)
             {
-                Vector2 la = LookAngles(PlayerHead(lookAt), lean);
+                Vector2 la = LookAngles(lookPos.Value, lean);
                 headRot.x += la.y;
                 headRot.y = headRot.y * 0.2f + la.x;
             }
 
             if (eating) AnimateEatScrap(now, ref headRot, ref rate);
             if (carrying) AnimateCarry(now, ref headRot, ref hipsOffset, ref rate);
+            if (s == GivingBirth) AnimateBirth(now, ref headRot, ref hipsOffset, ref rate);
+            if (s == Newborn) AnimateNewborn(now, ref headRot, ref rate);
 
             if (_flinch > 0f)
             {
@@ -240,6 +251,65 @@ namespace Jeongmonster
             foreach (KeyValuePair<Transform, Vector3> kv in _pose)
                 kv.Key.localRotation = Quaternion.Slerp(kv.Key.localRotation, Quaternion.Euler(kv.Value), k);
             _hips.localPosition = Vector3.Lerp(_hips.localPosition, _hipsBasePos + hipsOffset, k);
+        }
+
+        /// <summary>
+        /// 출산: 똥 싸듯 깊게 쪼그려 앉아 손을 무릎에 얹고 힘을 줌(점점 심하게 떨림) → 뿅 하고 새끼가 나옴 → 일어섬.
+        /// 쪼그림 각도는 발이 바닥에 붙어 있도록 다리 길이로 계산한 값 (허벅지 -80, 무릎 133.6, 발목 -53.6, 골반 -0.437).
+        /// </summary>
+        private void AnimateBirth(float now, ref Vector3 headRot, ref Vector3 hipsOffset, ref float rate)
+        {
+            float t = now - _birthStart;
+            float down = Mathf.Clamp01(t / 0.6f);
+            float up = Mathf.Clamp01((t - (BirthPop + 0.35f)) / (BirthEnd - BirthPop - 0.35f));
+            float sq = Mathf.SmoothStep(0f, 1f, down) * (1f - Mathf.SmoothStep(0f, 1f, up));
+            float strain = t < BirthPop ? Mathf.Clamp01(t / BirthPop) : Mathf.Max(0f, 1f - (t - BirthPop) * 3f);
+            float shake = strain * strain;
+            Set(_upLegL, -80f * sq, 0f, -12f * sq);
+            Set(_upLegR, -80f * sq, 0f, 12f * sq);
+            Set(_loLegL, 133.6f * sq);
+            Set(_loLegR, 133.6f * sq);
+            Set(_footL, -53.6f * sq);
+            Set(_footR, -53.6f * sq);
+            bool pop = t >= BirthPop && t < BirthPop + 0.18f;
+            hipsOffset = new Vector3(0f, -0.437f * sq + (pop ? 0.04f : 0f), 0f);
+            float tremble = Random.Range(-1f, 1f) * 5f * shake;
+            Set(_spine, 26f * sq + tremble, 0f, Random.Range(-1f, 1f) * 3f * shake);
+            Set(_chest, 12f * sq - (pop ? 10f : 0f));
+            Set(_upArmL, -28f * sq, 0f, 14f * sq);
+            Set(_upArmR, -28f * sq, 0f, -14f * sq);
+            Set(_loArmL, -25f * sq);
+            Set(_loArmR, -25f * sq);
+            Set(_handL, 0f);
+            Set(_handR, 0f);
+            headRot = new Vector3(-14f * sq + Random.Range(-1f, 1f) * 6f * shake, Random.Range(-1f, 1f) * 8f * shake,
+                                  10f + Random.Range(-1f, 1f) * 8f * shake);
+            Set(_jaw, pop || (t > BirthPop && t < BirthPop + 0.6f) ? 28f : 0f); // 힘줄 땐 이를 악물고, 나올 때 입을 쩍
+            rate = 14f;
+        }
+
+        /// <summary>새끼: 자라는 동안 경련하듯 팔다리와 고개를 마구 떨고 울부짖음 (자랄수록 잦아듦)</summary>
+        private void AnimateNewborn(float now, ref Vector3 headRot, ref float rate)
+        {
+            float amp = 1f - 0.6f * GrowK;
+            if (now >= _nextTwitch)
+            {
+                _twitch = new Vector3(Random.Range(-25f, 25f), Random.Range(-50f, 50f), Random.Range(-35f, 35f)) * amp;
+                _twitchUntil = now + 0.2f;
+                _nextTwitch = now + Random.Range(0.08f, 0.2f);
+            }
+            headRot = _twitch;
+            Set(_upArmL, Mathf.Sin(now * 17f) * 35f * amp - 20f, 0f, -20f * amp);
+            Set(_upArmR, Mathf.Sin(now * 19f + 1f) * 35f * amp - 20f, 0f, 20f * amp);
+            Set(_loArmL, -40f * amp);
+            Set(_loArmR, -40f * amp);
+            Set(_upLegL, -15f * amp);
+            Set(_upLegR, -10f * amp);
+            Set(_loLegL, 25f * amp);
+            Set(_loLegR, 20f * amp);
+            Set(_spine, Mathf.Sin(now * 13f) * 8f * amp);
+            Set(_jaw, 8f + Mathf.Abs(Mathf.Sin(now * 11f)) * 20f * amp);
+            rate = 25f;
         }
 
         private void AnimateEatScrap(float now, ref Vector3 headRot, ref float rate)
