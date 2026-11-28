@@ -2,7 +2,7 @@ using GameNetcodeStuff;
 using Unity.Collections;
 using Unity.Netcode;
 
-namespace Grinner
+namespace Jeongmonster
 {
     /// <summary>
     /// 괴물 전용 네트워크 메시지 (Netcode 의 Named Message 사용 -> NetcodePatcher 없이 동작).
@@ -11,9 +11,9 @@ namespace Grinner
     ///                      피해자 본인의 클라이언트만 보낼 수 있다 (서버가 보낸 사람을 확인).
     /// 서버 -> 모두      : BeginCarry, BeginEatScrap, CancelCarry
     /// </summary>
-    internal static class GrinnerNet
+    internal static class JeongmonsterNet
     {
-        private const string MessageName = "Grinner.Net.v1";
+        private const string MessageName = "Jeongmonster.Net.v1";
 
         public enum Op : byte
         {
@@ -37,7 +37,7 @@ namespace Grinner
 
         // ------------------------------------------------------------------ 보내기
 
-        public static void SendToServer(Op op, GrinnerAI ai, int playerIndex, ulong arg = 0)
+        public static void SendToServer(Op op, JeongmonsterAI ai, int playerIndex, ulong arg = 0)
         {
             EnsureRegistered();
             NetworkManager nm = NetworkManager.Singleton;
@@ -55,7 +55,7 @@ namespace Grinner
         }
 
         /// <summary>서버 전용: 모든 클라이언트(호스트 자신 포함)에게 알린다.</summary>
-        public static void Broadcast(Op op, GrinnerAI ai, int playerIndex, ulong arg = 0)
+        public static void Broadcast(Op op, JeongmonsterAI ai, int playerIndex, ulong arg = 0)
         {
             EnsureRegistered();
             NetworkManager nm = NetworkManager.Singleton;
@@ -99,12 +99,12 @@ namespace Grinner
             }
         }
 
-        private static GrinnerAI FindAI(ulong enemyId)
+        private static JeongmonsterAI FindAI(ulong enemyId)
         {
             NetworkManager nm = NetworkManager.Singleton;
             if (nm == null || nm.SpawnManager == null) return null;
             if (!nm.SpawnManager.SpawnedObjects.TryGetValue(enemyId, out NetworkObject no) || no == null) return null;
-            return no.GetComponent<GrinnerAI>();
+            return no.GetComponent<JeongmonsterAI>();
         }
 
         public static GrabbableObject FindItem(ulong itemId)
@@ -123,7 +123,7 @@ namespace Grinner
 
         private static void HandleServer(ulong sender, Op op, ulong enemyId, int playerIndex, ulong arg)
         {
-            GrinnerAI ai = FindAI(enemyId);
+            JeongmonsterAI ai = FindAI(enemyId);
             PlayerControllerB player = Player(playerIndex);
             if (ai == null || player == null) return;
             // 피해자 본인만 자기 자신에 대한 요청을 보낼 수 있다
@@ -141,7 +141,7 @@ namespace Grinner
 
         private static void HandleClient(Op op, ulong enemyId, int playerIndex, ulong arg)
         {
-            GrinnerAI ai = FindAI(enemyId);
+            JeongmonsterAI ai = FindAI(enemyId);
             if (ai == null) return;
             switch (op)
             {

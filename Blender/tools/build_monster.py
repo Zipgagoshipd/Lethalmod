@@ -1,5 +1,5 @@
 """
-Grinner 괴물 모델 빌드 (Blender 4.2+ / MPFB2 확장 필요, 헤드리스 실행)
+Jeongmonster 괴물 모델 빌드 (Blender 4.2+ / MPFB2 확장 필요, 헤드리스 실행)
 
   blender -b -P Blender/tools/build_monster.py -- [--render]
 
@@ -13,8 +13,8 @@ Grinner 괴물 모델 빌드 (Blender 4.2+ / MPFB2 확장 필요, 헤드리스 �
   3. 눈 구멍을 메우고, 정수리 쪽을 부풀려 머리숱 볼륨을 만듦
   4. 사진의 눈/코/입/턱 특징점을 3D 머리의 같은 위치에 맞춰(Thin Plate Spline) 얼굴을 투영,
      피부 텍스처에 구워 넣음 (Cycles bake)
-  5. 모드가 읽는 스키닝 메쉬(grinner_model.bin) + 텍스처(jpg)를 Plugin/Grinner/Assets 로 내보냄
-  6. 편집용 Grinner.blend / Grinner.fbx / Grinner.glb, 미리보기 렌더(--render)
+  5. 모드가 읽는 스키닝 메쉬(jeongmonster_model.bin) + 텍스처(jpg)를 Plugin/Jeongmonster/Assets 로 내보냄
+  6. 편집용 Jeongmonster.blend / Jeongmonster.fbx / Jeongmonster.glb, 미리보기 렌더(--render)
 
 좌표: Blender Z-up, 캐릭터는 -Y 를 바라봄. 내보낼 때 Unity 좌표(Y-up, +Z 정면, 왼손)로 변환한다.
 """
@@ -35,7 +35,7 @@ from bl_ext.user_default.mpfb.services.locationservice import LocationService
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # .../Blender
 REPO = os.path.dirname(ROOT)
 OUT = os.path.join(ROOT, "output")
-ASSETS = os.path.join(REPO, "Plugin", "Grinner", "Assets")
+ASSETS = os.path.join(REPO, "Plugin", "Jeongmonster", "Assets")
 
 with open(os.path.join(OUT, "face_info.json")) as f:
     FACE = json.load(f)
@@ -77,7 +77,7 @@ BONES = [
 
 
 def log(*a):
-    print("[Grinner]", *a, flush=True)
+    print("[Jeongmonster]", *a, flush=True)
 
 
 def smoothstep(e0, e1, x):
@@ -657,8 +657,8 @@ def to_unity(v, s):
 
 def export_model(rig, parts, path, scale):
     """
-    grinner_model.bin (리틀엔디언)
-      "GRNR" int32 version=1
+    jeongmonster_model.bin (리틀엔디언)
+      "JMON" int32 version=1
       int32 boneCount, [string name, int32 parent, float3 position]
       int32 vertexCount, [float3 pos, float3 normal, float2 uv, int32x4 bone, float32x4 weight]
       int32 submeshCount, [string material, int32 indexCount, int32[] indices]
@@ -731,7 +731,7 @@ def export_model(rig, parts, path, scale):
         f.write(b)
 
     with open(path, "wb") as f:
-        f.write(b"GRNR")
+        f.write(b"JMON")
         f.write(struct.pack("<i", 1))
         f.write(struct.pack("<i", len(BONES)))
         for name, parent, mh in BONES:
@@ -819,8 +819,8 @@ def main():
     cloth_img = make_clothes_texture(data)
     shoes_img = bpy.data.images.load(os.path.join(data, "clothes/shoes05/shoes05_diffuse.png"))
 
-    save_image(baked, os.path.join(OUT, "grinner_skin.png"))
-    save_image(cloth_img, os.path.join(OUT, "grinner_clothes.png"))
+    save_image(baked, os.path.join(OUT, "jeongmonster_skin.png"))
+    save_image(cloth_img, os.path.join(OUT, "jeongmonster_clothes.png"))
     save_image(baked, os.path.join(ASSETS, "skin.jpg"), "JPEG", 2048, 90)
     save_image(cloth_img, os.path.join(ASSETS, "clothes.jpg"), "JPEG", 1024, 88)
     save_image(shoes_img, os.path.join(ASSETS, "shoes.jpg"), "JPEG", 512, 88)
@@ -834,7 +834,7 @@ def main():
     scale = TARGET_HEIGHT / height
     log(f"original height {height:.3f} m -> scale {scale:.3f}")
     export_model(rig, [(body, "Skin"), (clothes[0], "Clothes"), (clothes[1], "Shoes")],
-                 os.path.join(ASSETS, "grinner_model.bin"), scale)
+                 os.path.join(ASSETS, "jeongmonster_model.bin"), scale)
 
     for m in meshes:
         mod = m.modifiers.new("Armature", "ARMATURE")
@@ -846,7 +846,7 @@ def main():
         render_previews(meshes, TARGET_HEIGHT)
 
     # 구운(생성된) 이미지를 저장해 둔 PNG 파일로 바꿔 연결 -> .blend 패킹 / FBX 텍스처 포함이 되도록
-    for img, fname in ((baked, "grinner_skin.png"), (cloth_img, "grinner_clothes.png")):
+    for img, fname in ((baked, "jeongmonster_skin.png"), (cloth_img, "jeongmonster_clothes.png")):
         img.filepath_raw = os.path.join(OUT, fname)
         img.file_format = "PNG"
         img.source = "FILE"
@@ -859,9 +859,9 @@ def main():
                 img.pack()
             except RuntimeError as e:
                 log("could not pack", img.name, e)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "Grinner.blend"), compress=True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "Grinner.glb"), export_format="GLB")
-    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, "Grinner.fbx"), path_mode="COPY", embed_textures=True,
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "Jeongmonster.blend"), compress=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "Jeongmonster.glb"), export_format="GLB")
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, "Jeongmonster.fbx"), path_mode="COPY", embed_textures=True,
                              add_leaf_bones=False)
     log("done")
 

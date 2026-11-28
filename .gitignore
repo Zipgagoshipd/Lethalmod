@@ -8,9 +8,9 @@ Blender/output/face_projection.png
 Blender/output/face_head_mask.png
 Blender/output/face_head_alpha.png
 Blender/output/face_mask_debug.png
-Blender/output/grinner_skin.png
-Blender/output/grinner_clothes.png
-Blender/output/Grinner.glb
+Blender/output/jeongmonster_skin.png
+Blender/output/jeongmonster_clothes.png
+Blender/output/Jeongmonster.glb
 Blender/output/*.blend1
 
 # IDE

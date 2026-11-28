@@ -3,7 +3,7 @@ using GameNetcodeStuff;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace Grinner
+namespace Jeongmonster
 {
     /// <summary>
     /// 코드로 뼈를 움직이는 애니메이션 (Animator 컨트롤러 없이).
@@ -13,7 +13,7 @@ namespace Grinner
     ///   Z 회전 + : 아래로 뻗은 뼈의 끝이 오른쪽(+X)으로
     /// 왼쪽(.L) 팔다리는 -X 쪽에 있다.
     /// </summary>
-    public partial class GrinnerAI
+    public partial class JeongmonsterAI
     {
         private Transform _modelRoot, _hips, _spine, _chest, _neck, _head, _jaw;
         private Transform _clavL, _clavR, _upArmL, _upArmR, _loArmL, _loArmR, _handL, _handR;

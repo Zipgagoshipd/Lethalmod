@@ -1,4 +1,4 @@
-# Grinner
+# Jeongmonster
 
 A short, disturbingly human monster with a face frozen in a wide, laughing grin.
 It wanders the facility giggling to itself... until it notices you.
@@ -28,7 +28,7 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 
 ## Configuration
 
-`BepInEx/config/lethalmod.grinner.cfg` (created after the first launch):
+`BepInEx/config/lethalmod.jeongmonster.cfg` (created after the first launch):
 
 | Section | Setting | Default | |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 The host's AI settings are used, so it is best if everyone uses the same config.
 
 ### Custom voice
-Put a file named `scream.ogg`, `scream.wav` or `scream.mp3` next to `Grinner.dll` to replace the built-in voice.
+Put a file named `scream.ogg`, `scream.wav` or `scream.mp3` next to `Jeongmonster.dll` to replace the built-in voice.
 
 ## Credits
 - Human base model, clothes and skin: [MakeHuman](http://www.makehumancommunity.org) system assets (CC0), generated with MPFB.

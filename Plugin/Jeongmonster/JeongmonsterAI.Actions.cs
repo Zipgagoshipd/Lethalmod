@@ -3,10 +3,10 @@ using GameNetcodeStuff;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace Grinner
+namespace Jeongmonster
 {
     /// <summary>폐품 빼앗아 먹기 / 공주님 안기 후 잡아먹기</summary>
-    public partial class GrinnerAI
+    public partial class JeongmonsterAI
     {
         // ================================================================ 폐품: 피해자 클라이언트
 
@@ -26,7 +26,7 @@ namespace Grinner
             if (!player.isPlayerDead)
                 StartCoroutine(Knockback(player, push));
             if (item != null && item.NetworkObject != null)
-                GrinnerNet.SendToServer(GrinnerNet.Op.TakeScrap, this, PlayerIndex(player), item.NetworkObjectId);
+                JeongmonsterNet.SendToServer(JeongmonsterNet.Op.TakeScrap, this, PlayerIndex(player), item.NetworkObjectId);
         }
 
         private IEnumerator Knockback(PlayerControllerB player, Vector3 dir)
@@ -58,7 +58,7 @@ namespace Grinner
             _serverEatItem = item;
             _serverEatEnd = Time.time + Mathf.Max(1.5f, Cfg.EatScrapTime.Value);
             GoState(EatingScrap);
-            GrinnerNet.Broadcast(GrinnerNet.Op.BeginEatScrap, this, PlayerIndex(player), item.NetworkObjectId);
+            JeongmonsterNet.Broadcast(JeongmonsterNet.Op.BeginEatScrap, this, PlayerIndex(player), item.NetworkObjectId);
         }
 
         internal void ServerTryBeginCarry(PlayerControllerB player)
@@ -81,7 +81,7 @@ namespace Grinner
             d.y = 0f;
             if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(d);
             GoState(Carrying);
-            GrinnerNet.Broadcast(GrinnerNet.Op.BeginCarry, this, PlayerIndex(player));
+            JeongmonsterNet.Broadcast(JeongmonsterNet.Op.BeginCarry, this, PlayerIndex(player));
         }
 
         /// <summary>서버: 먹기/안기 끝나는 시점 처리</summary>
@@ -109,14 +109,14 @@ namespace Grinner
                 {
                     // 연출 도중 피해자가 사라짐 (접속 종료 등)
                     _carryTargetServer = null;
-                    GrinnerNet.Broadcast(GrinnerNet.Op.CancelCarry, this, -1);
+                    JeongmonsterNet.Broadcast(JeongmonsterNet.Op.CancelCarry, this, -1);
                     BackToRoaming();
                 }
                 else if (stunNormalizedTimer > 0f && t < CarryKill)
                 {
                     // 기절하면 놓친다
                     _carryTargetServer = null;
-                    GrinnerNet.Broadcast(GrinnerNet.Op.CancelCarry, this, -1);
+                    JeongmonsterNet.Broadcast(JeongmonsterNet.Op.CancelCarry, this, -1);
                     BackToRoaming();
                 }
             }
@@ -143,7 +143,7 @@ namespace Grinner
             try { item.GrabItemFromEnemy(this); }
             catch (System.Exception e) { Plugin.Log.LogDebug("GrabItemFromEnemy: " + e.Message); }
 
-            PlayVoice(GrinnerAssets.RandomVoice(), 0.8f, 1.15f, true);
+            PlayVoice(JeongmonsterAssets.RandomVoice(), 0.8f, 1.15f, true);
         }
 
         private void UpdateEatLocal(float now)
@@ -155,7 +155,7 @@ namespace Grinner
             _eatItem.transform.localScale = _eatItemScale * Mathf.Lerp(1f, 0.08f, progress);
             if (t > 0.8f && t < dur - 0.25f && now >= _nextCrunch)
             {
-                PlaySfx(GrinnerAssets.RandomCrunch(), 0.9f);
+                PlaySfx(JeongmonsterAssets.RandomCrunch(), 0.9f);
                 _nextCrunch = now + Random.Range(0.32f, 0.55f);
             }
             if (t > dur + 1.5f) EndEatLocal(false); // 서버가 아이템을 지웠어야 하는 시점 (안전장치)
@@ -236,12 +236,12 @@ namespace Grinner
             if (!_carryGiggled && t >= CarryGiggle)
             {
                 _carryGiggled = true;
-                PlayVoice(GrinnerAssets.RandomVoice(), 0.55f, 0.78f, true); // 낮고 느린 웃음
+                PlayVoice(JeongmonsterAssets.RandomVoice(), 0.55f, 0.78f, true); // 낮고 느린 웃음
             }
             if (!_carryScreamed && t >= CarryScream)
             {
                 _carryScreamed = true;
-                PlayVoice(GrinnerAssets.LoudestVoice, 1f, 1f, true);
+                PlayVoice(JeongmonsterAssets.LoudestVoice, 1f, 1f, true);
                 if (IsLocal(p))
                 {
                     HUDManager.Instance.ShakeCamera(ScreenShakeType.VeryStrong);
@@ -251,7 +251,7 @@ namespace Grinner
             if (_carryBites < 3 && t >= CarryBite1 + _carryBites * CarryBiteGap)
             {
                 _carryBites++;
-                PlaySfx(GrinnerAssets.RandomCrunch(), 1f);
+                PlaySfx(JeongmonsterAssets.RandomCrunch(), 1f);
                 if (IsLocal(p)) HUDManager.Instance.ShakeCamera(ScreenShakeType.Big);
             }
             if (!_carryKilled && t >= CarryKill)

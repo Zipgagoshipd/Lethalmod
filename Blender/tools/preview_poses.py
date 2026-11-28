@@ -3,7 +3,7 @@
 
   blender -b -P Blender/tools/preview_poses.py
 
-grinner_model.bin 을 읽어서 GrinnerAI.Animation.cs 와 같은 뼈 각도(Unity 오일러, 도)로
+jeongmonster_model.bin 을 읽어서 JeongmonsterAI.Animation.cs 와 같은 뼈 각도(Unity 오일러, 도)로
 선형 블렌드 스키닝을 직접 계산하고, 결과를 Blender/output/pose_*.jpg 로 렌더링한다.
 공주님 안기 자세에는 플레이어 크기의 막대 인형을 같이 그려서 구도를 확인한다.
 (각도는 C# 코드에서 복사한 값이므로, 코드를 바꾸면 여기도 맞춰줄 것)
@@ -19,9 +19,9 @@ from mathutils import Vector
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(ROOT)
 OUT = os.path.join(ROOT, "output")
-ASSETS = os.path.join(REPO, "Plugin", "Grinner", "Assets")
+ASSETS = os.path.join(REPO, "Plugin", "Jeongmonster", "Assets")
 
-# GrinnerAI.Animation.cs 의 자세들 (Unity Euler x, y, z)
+# JeongmonsterAI.Animation.cs 의 자세들 (Unity Euler x, y, z)
 POSES = {
     "carry_stare": {
         "UpperArm.L": (-53, -1.2, -2.5), "UpperArm.R": (-50.2, 1.5, 2.3), "LowerArm.L": (-16.5, -5.5, 0), "LowerArm.R": (-18.2, 5.3, 0),
@@ -52,7 +52,7 @@ POSES = {
     },
 }
 
-# GrinnerAI.CarryHeadStare / CarryHeadBite (안긴 플레이어 눈 위치)
+# JeongmonsterAI.CarryHeadStare / CarryHeadBite (안긴 플레이어 눈 위치)
 CARRY_HEAD = {"carry_stare": (np.array([-0.30, 0.98, 0.34]), 0.0), "carry_bite": (np.array([-0.13, 1.07, 0.27]), 1.0)}
 VICTIM_EYE = 2.0
 
@@ -158,7 +158,7 @@ def tex_material(name, path):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bones, rec, subs = read_model(os.path.join(ASSETS, "grinner_model.bin"))
+    bones, rec, subs = read_model(os.path.join(ASSETS, "jeongmonster_model.bin"))
     mats = [tex_material(n, os.path.join(ASSETS, f)) for n, f in
             (("Skin", "skin.jpg"), ("Clothes", "clothes.jpg"), ("Shoes", "shoes.jpg"))]
     # UV 적용을 위해 루프 UV 설정
@@ -191,14 +191,14 @@ def main():
 
     for pose_name, pose in POSES.items():
         verts, world_m = skin(bones, rec, pose)
-        ob = make_mesh("Grinner_" + pose_name, to_blender(verts), subs, mats)
+        ob = make_mesh("Jeongmonster_" + pose_name, to_blender(verts), subs, mats)
         uvl = ob.data.uv_layers.new(name="UVMap")
         loop_v = np.empty(len(ob.data.loops), np.int32)
         ob.data.loops.foreach_get("vertex_index", loop_v)
         uvl.data.foreach_set("uv", uv_all[loop_v].astype(np.float32).ravel())
         extra = []
         if pose_name.startswith("carry"):
-            # 플레이어 크기 막대 인형: GrinnerAI.PoseCarriedPlayer 와 같은 계산 (눈 위치 기준)
+            # 플레이어 크기 막대 인형: JeongmonsterAI.PoseCarriedPlayer 와 같은 계산 (눈 위치 기준)
             eye, bite = CARRY_HEAD[pose_name]
             right, up = np.array([1, 0, 0.]), np.array([0, 1, 0.])
             body_up = -right + up * (0.12 + 0.25 * bite)

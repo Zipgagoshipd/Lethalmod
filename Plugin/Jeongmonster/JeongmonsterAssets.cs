@@ -5,16 +5,16 @@ using System.Reflection;
 using UnityEngine;
 using UnityEngine.Audio;
 
-namespace Grinner
+namespace Jeongmonster
 {
     /// <summary>
     /// 모델/텍스처/소리(전부 DLL 에 내장)와 머티리얼, 오디오 믹서를 관리한다.
     /// 머티리얼/믹서/바닐라 효과음은 게임 씬이 로드된 뒤(괴물이 처음 나타날 때) 준비한다.
     /// 모드 폴더에 scream.ogg / scream.wav / scream.mp3 를 두면 내장 괴성 대신 그 파일을 쓴다.
     /// </summary>
-    internal static class GrinnerAssets
+    internal static class JeongmonsterAssets
     {
-        public static GrinnerModelData Model;
+        public static JeongmonsterModelData Model;
         public static Texture2D SkinTex, ClothesTex, ShoesTex;
 
         /// <summary>괴성 전체</summary>
@@ -33,7 +33,7 @@ namespace Grinner
 
         private static byte[] Resource(string name)
         {
-            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Grinner." + name))
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Jeongmonster." + name))
             {
                 if (s == null) throw new FileNotFoundException("embedded resource missing: " + name);
                 using (var ms = new MemoryStream())
@@ -46,7 +46,7 @@ namespace Grinner
 
         private static Texture2D LoadTexture(string name)
         {
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "Grinner_" + name };
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "Jeongmonster_" + name };
             tex.LoadImage(Resource(name), true);
             tex.wrapMode = TextureWrapMode.Clamp;
             tex.filterMode = FilterMode.Trilinear;
@@ -56,7 +56,7 @@ namespace Grinner
 
         public static void Load(string pluginDir)
         {
-            using (var ms = new MemoryStream(Resource("grinner_model.bin")))
+            using (var ms = new MemoryStream(Resource("jeongmonster_model.bin")))
                 Model = ModelLoader.Load(ms);
             SkinTex = LoadTexture("skin.jpg");
             ClothesTex = LoadTexture("clothes.jpg");
@@ -67,7 +67,7 @@ namespace Grinner
             if (Scream != null)
                 Plugin.Log.LogInfo($"Using custom scream sound '{Scream.name}' from the mod folder.");
             else
-                Scream = AudioLoader.LoadWav(Resource("scream.wav"), "GrinnerScream");
+                Scream = AudioLoader.LoadWav(Resource("scream.wav"), "JeongmonsterScream");
 
             Voices = AudioLoader.SplitBySilence(Scream);
             if (Voices.Count == 0) Voices.Add(Scream);
@@ -107,7 +107,7 @@ namespace Grinner
                 if (m.HasProperty("_NormalMap")) m.SetTexture("_NormalMap", null);
                 m.DisableKeyword("_NORMALMAP");
             }
-            m.name = "Grinner_" + name;
+            m.name = "Jeongmonster_" + name;
             SetIfHas(m, "_BaseColorMap", tex);
             SetIfHas(m, "_MainTex", tex);
             SetIfHas(m, "_BaseColor", Color.white);
@@ -138,7 +138,7 @@ namespace Grinner
                 if (_radar != null) return _radar;
                 Shader unlit = Shader.Find("HDRP/Unlit");
                 _radar = unlit != null ? new Material(unlit) : new Material(GetMaterial("Skin"));
-                _radar.name = "GrinnerRadarDot";
+                _radar.name = "JeongmonsterRadarDot";
                 SetIfHas(_radar, "_UnlitColor", Color.red);
                 SetIfHas(_radar, "_BaseColorMap", Texture2D.whiteTexture);
                 SetIfHas(_radar, "_BaseColor", Color.red);
@@ -156,7 +156,7 @@ namespace Grinner
             foreach (SkinnedMeshRenderer smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 smr.sharedMaterials = Model.Materials.Select(GetMaterial).ToArray();
             foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>(true))
-                if (r.gameObject.name == GrinnerPrefab.RadarDotName)
+                if (r.gameObject.name == JeongmonsterPrefab.RadarDotName)
                     r.sharedMaterial = RadarMaterial;
         }
 
@@ -165,7 +165,7 @@ namespace Grinner
         /// <summary>
         /// 바닐라 적에게서 오디오 믹서 그룹(게임 볼륨 설정 적용)과 물어뜯는 소리를 빌려온다.
         /// </summary>
-        public static void SetupAudio(GrinnerAI ai)
+        public static void SetupAudio(JeongmonsterAI ai)
         {
             if (!_searchedVanilla && StartOfRound.Instance != null)
             {

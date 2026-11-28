@@ -3,14 +3,14 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Grinner
+namespace Jeongmonster
 {
     /// <summary>
-    /// build_monster.py 가 만든 grinner_model.bin 을 읽어서 스키닝 메쉬 + 뼈 정보로 만든다.
+    /// build_monster.py 가 만든 jeongmonster_model.bin 을 읽어서 스키닝 메쉬 + 뼈 정보로 만든다.
     /// 좌표는 이미 Unity 기준(Y 위, +Z 정면)이고 단위는 미터.
     /// 모든 뼈의 기본 회전은 0(모델 축과 같음)이라서, 코드에서 뼈를 돌릴 때 X=앞뒤 끄덕임, Y=좌우 돌림, Z=옆 기울임 으로 생각하면 된다.
     /// </summary>
-    internal class GrinnerModelData
+    internal class JeongmonsterModelData
     {
         public string[] BoneNames;
         public int[] BoneParents;
@@ -31,16 +31,16 @@ namespace Grinner
 
         private static Vector3 ReadVec3(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
 
-        public static GrinnerModelData Load(Stream stream)
+        public static JeongmonsterModelData Load(Stream stream)
         {
             using (var r = new BinaryReader(stream))
             {
-                if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "GRNR")
-                    throw new InvalidDataException("grinner_model.bin: bad magic");
+                if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "JMON")
+                    throw new InvalidDataException("jeongmonster_model.bin: bad magic");
                 int version = r.ReadInt32();
-                if (version != 1) throw new InvalidDataException("grinner_model.bin: unsupported version " + version);
+                if (version != 1) throw new InvalidDataException("jeongmonster_model.bin: unsupported version " + version);
 
-                var data = new GrinnerModelData();
+                var data = new JeongmonsterModelData();
                 int boneCount = r.ReadInt32();
                 data.BoneNames = new string[boneCount];
                 data.BoneParents = new int[boneCount];
@@ -83,7 +83,7 @@ namespace Grinner
                     subs[s] = idx;
                 }
 
-                var mesh = new Mesh { name = "GrinnerBody" };
+                var mesh = new Mesh { name = "JeongmonsterBody" };
                 if (vertexCount > 65000) mesh.indexFormat = IndexFormat.UInt32;
                 mesh.vertices = pos;
                 mesh.normals = nrm;

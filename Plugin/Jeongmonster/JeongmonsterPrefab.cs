@@ -2,12 +2,12 @@ using LethalLib.Modules;
 using UnityEngine;
 using UnityEngine.AI;
 
-namespace Grinner
+namespace Jeongmonster
 {
     /// <summary>
     /// 적 프리팹과 EnemyType 을 코드로 조립한다 (Unity 에디터/에셋번들 불필요).
     ///
-    /// GrinnerEnemy (NetworkObject, NavMeshAgent, Animator, GrinnerAI, AudioSource=SFX)
+    /// JeongmonsterEnemy (NetworkObject, NavMeshAgent, Animator, JeongmonsterAI, AudioSource=SFX)
     ///  ├ ModelRoot (크기 조절 / 죽을 때 넘어짐)
     ///  │  ├ Body (SkinnedMeshRenderer)
     ///  │  ├ Hips ─ Spine ─ Chest ─ Neck ─ Head ─ Jaw ... (뼈 20개, 기본 회전 0)
@@ -18,14 +18,14 @@ namespace Grinner
     ///  ├ ScanNode
     ///  └ RadarDot
     /// </summary>
-    internal static class GrinnerPrefab
+    internal static class JeongmonsterPrefab
     {
         public const string RadarDotName = "RadarDot";
         public const float ModelHeight = 1.35f;
 
         public static EnemyType Build()
         {
-            GrinnerConfig cfg = Plugin.Cfg;
+            JeongmonsterConfig cfg = Plugin.Cfg;
             float scale = Mathf.Max(0.1f, cfg.ModelScale.Value);
 
             int enemiesLayer = Layer("Enemies", 19);
@@ -34,7 +34,7 @@ namespace Grinner
 
             // -------------------------------------------------- EnemyType
             var type = ScriptableObject.CreateInstance<EnemyType>();
-            type.name = "GrinnerEnemyType";
+            type.name = "JeongmonsterEnemyType";
             type.enemyName = cfg.MonsterName.Value;
             type.probabilityCurve = AnimationCurve.Constant(0f, 1f, 1f);
             type.numberSpawnedFalloff = AnimationCurve.Constant(0f, 10f, 1f);
@@ -61,14 +61,14 @@ namespace Grinner
             type.WaterType = EnemyWaterType.LandOnly;
             type.timeToPlayAudio = 0.5f;
             type.loudnessMultiplier = 1f;
-            type.hitEnemyVoiceSFX = GrinnerAssets.Silence;
-            type.stunSFX = GrinnerAssets.Silence;
-            type.deathSFX = GrinnerAssets.Silence;
+            type.hitEnemyVoiceSFX = JeongmonsterAssets.Silence;
+            type.stunSFX = JeongmonsterAssets.Silence;
+            type.deathSFX = JeongmonsterAssets.Silence;
             type.miscAnimations = new MiscAnimation[0];
-            type.audioClips = new[] { GrinnerAssets.Scream };
+            type.audioClips = new[] { JeongmonsterAssets.Scream };
 
             // -------------------------------------------------- root
-            GameObject prefab = NetworkPrefabs.CreateNetworkPrefab("GrinnerEnemy");
+            GameObject prefab = NetworkPrefabs.CreateNetworkPrefab("JeongmonsterEnemy");
             prefab.layer = enemiesLayer;
             type.enemyPrefab = prefab;
 
@@ -97,7 +97,7 @@ namespace Grinner
             modelRoot.transform.SetParent(prefab.transform, false);
             modelRoot.transform.localScale = Vector3.one * scale;
 
-            GrinnerModelData model = GrinnerAssets.Model;
+            JeongmonsterModelData model = JeongmonsterAssets.Model;
             var bones = new Transform[model.BoneNames.Length];
             for (int i = 0; i < bones.Length; i++)
             {
@@ -135,7 +135,7 @@ namespace Grinner
             // 안긴 플레이어의 눈(카메라)이 놓일 자리: 괴물 가슴 앞 왼쪽 아래 -> 괴물이 위에서 내려다보게 됨
             var carry = new GameObject("CarryPoint").transform;
             carry.SetParent(modelRoot.transform, false);
-            carry.localPosition = GrinnerAI.CarryHeadStare;
+            carry.localPosition = JeongmonsterAI.CarryHeadStare;
 
             var voiceObj = new GameObject("Voice");
             voiceObj.transform.SetParent(head, false);
@@ -144,13 +144,13 @@ namespace Grinner
             Setup3DAudio(voice, cfg.ScreamVolume.Value, cfg.ScreamDistance.Value);
 
             // -------------------------------------------------- AI
-            GrinnerAI ai = prefab.AddComponent<GrinnerAI>();
+            JeongmonsterAI ai = prefab.AddComponent<JeongmonsterAI>();
             ai.enemyType = type;
             ai.eye = eye;
             ai.creatureVoice = voice;
             ai.creatureSFX = sfx;
             ai.creatureAnimator = animator;
-            ai.dieSFX = GrinnerAssets.Silence;
+            ai.dieSFX = JeongmonsterAssets.Silence;
             ai.enemyHP = Mathf.Max(1, cfg.Health.Value);
             ai.AIIntervalTime = 0.2f;
             ai.enemyBehaviourStates = new[]
@@ -216,7 +216,7 @@ namespace Grinner
         private static EnemyBehaviourState State(string name) => new EnemyBehaviourState
         {
             name = name,
-            parameterString = "grinner" + name,
+            parameterString = "jeongmonster" + name,
             IsAnimTrigger = false,
             boolValue = false,
             playOneShotVoice = false,

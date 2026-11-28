@@ -8,7 +8,7 @@ using System.Threading;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace Grinner
+namespace Jeongmonster
 {
     /// <summary>
     /// 소리 불러오기. WAV 는 직접 파싱(파일/임베드 둘 다), OGG/MP3 는 Unity 디코더(UnityWebRequest) 사용.
@@ -215,7 +215,7 @@ namespace Grinner
                 float thump = Mathf.Sin(2 * Mathf.PI * 70f * t) * Mathf.Exp(-t * 25f);
                 s[i] = Mathf.Clamp((lp * 0.8f + crackle) * env + thump * 0.6f, -1f, 1f);
             }
-            var clip = AudioClip.Create("GrinnerCrunch" + seed, n, 1, rate, false);
+            var clip = AudioClip.Create("JeongmonsterCrunch" + seed, n, 1, rate, false);
             clip.SetData(s, 0);
             return clip;
         }
@@ -223,7 +223,7 @@ namespace Grinner
         /// <summary>null AudioClip 경고를 피하려고 쓰는 아주 짧은 무음 클립.</summary>
         public static AudioClip CreateSilence()
         {
-            var clip = AudioClip.Create("GrinnerSilence", 256, 1, 44100, false);
+            var clip = AudioClip.Create("JeongmonsterSilence", 256, 1, 44100, false);
             clip.SetData(new float[256], 0);
             return clip;
         }

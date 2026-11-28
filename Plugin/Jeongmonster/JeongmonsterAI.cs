@@ -4,10 +4,10 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Random = UnityEngine.Random;
 
-namespace Grinner
+namespace Jeongmonster
 {
     /// <summary>
-    /// Grinner 괴물 AI.
+    /// Jeongmonster 괴물 AI.
     ///
     /// 행동 규칙
     ///  - 폐품(scrap)을 든 플레이어: 미친 듯이 "뛰어와서" 20 피해 + 밀쳐내고, 들고 있던 폐품을 빼앗아
@@ -17,10 +17,10 @@ namespace Grinner
     ///    안겨 있는 동안 다른 플레이어가 괴물을 기절시키거나 죽이면 풀려난다.
     ///
     /// AI 판단은 호스트(오너)가 하고, 상태 번호(currentBehaviourStateIndex)는 바닐라 RPC 로,
-    /// 안기/폐품 먹기 같은 이벤트는 GrinnerNet(Named Message)으로 모두에게 동기화한다.
+    /// 안기/폐품 먹기 같은 이벤트는 JeongmonsterNet(Named Message)으로 모두에게 동기화한다.
     /// 플레이어에게 닿았는지는 그 플레이어 본인의 클라이언트가 판단한다 (바닐라 적과 같은 방식).
     /// </summary>
-    public partial class GrinnerAI : EnemyAI
+    public partial class JeongmonsterAI : EnemyAI
     {
         internal const int Roaming = 0, Staring = 1, Stalking = 2, Rushing = 3, EatingScrap = 4, Carrying = 5, Fed = 6;
 
@@ -32,7 +32,7 @@ namespace Grinner
         internal static readonly Vector3 CarryHeadStare = new Vector3(-0.30f, 0.98f, 0.34f);
         internal static readonly Vector3 CarryHeadBite = new Vector3(-0.13f, 1.07f, 0.27f);
 
-        private GrinnerConfig Cfg => Plugin.Cfg;
+        private JeongmonsterConfig Cfg => Plugin.Cfg;
 
         // ---------------------------------------------------------------- AI (오너 전용)
         private AISearchRoutine _roam;
@@ -77,8 +77,8 @@ namespace Grinner
         public override void Start()
         {
             FindRig();
-            GrinnerAssets.ApplyMaterials(gameObject);
-            GrinnerAssets.SetupAudio(this);
+            JeongmonsterAssets.ApplyMaterials(gameObject);
+            JeongmonsterAssets.SetupAudio(this);
             _scanNode = GetComponentInChildren<ScanNodeProperties>();
             if (_scanNode != null && Plugin.InfoNode != null) _scanNode.creatureScanID = Plugin.InfoNode.creatureFileID;
             _roam = new AISearchRoutine();
@@ -94,7 +94,7 @@ namespace Grinner
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
-            GrinnerNet.EnsureRegistered();
+            JeongmonsterNet.EnsureRegistered();
         }
 
         public override void OnDestroy()
@@ -277,11 +277,11 @@ namespace Grinner
             {
                 case Rushing:
                     // 걷기<->뛰기를 빠르게 오가도 비명이 겹치지 않게
-                    PlayVoice(GrinnerAssets.RandomVoice(), 1f, Random.Range(0.95f, 1.08f), Time.time >= _voiceBusyUntil - 0.4f);
+                    PlayVoice(JeongmonsterAssets.RandomVoice(), 1f, Random.Range(0.95f, 1.08f), Time.time >= _voiceBusyUntil - 0.4f);
                     _nextRushScream = Time.time + Random.Range(2.5f, 4.5f);
                     break;
                 case Stalking:
-                    PlayVoice(GrinnerAssets.RandomVoice(), 0.45f, 0.82f, false);
+                    PlayVoice(JeongmonsterAssets.RandomVoice(), 0.45f, 0.82f, false);
                     break;
                 case Staring:
                     _flinch = 0f;
@@ -295,13 +295,13 @@ namespace Grinner
             int s = currentBehaviourStateIndex;
             if (s == Rushing && now >= _nextRushScream)
             {
-                PlayVoice(GrinnerAssets.RandomVoice(), 1f, Random.Range(0.95f, 1.1f), false);
+                PlayVoice(JeongmonsterAssets.RandomVoice(), 1f, Random.Range(0.95f, 1.1f), false);
                 _nextRushScream = now + Random.Range(2.5f, 5f);
             }
             else if ((s == Roaming || s == Stalking || s == Fed) && now >= _nextAmbientVoice)
             {
                 // 멀리서 들리는 낮은 웃음/중얼거림
-                PlayVoice(GrinnerAssets.RandomVoice(), s == Roaming ? 0.3f : 0.5f, Random.Range(0.78f, 0.92f), false);
+                PlayVoice(JeongmonsterAssets.RandomVoice(), s == Roaming ? 0.3f : 0.5f, Random.Range(0.78f, 0.92f), false);
                 _nextAmbientVoice = now + Random.Range(10f, 22f);
             }
         }
@@ -340,7 +340,7 @@ namespace Grinner
             if (HasScrap(player))
                 StealScrapFrom(player);
             else
-                GrinnerNet.SendToServer(GrinnerNet.Op.RequestCarry, this, PlayerIndex(player));
+                JeongmonsterNet.SendToServer(JeongmonsterNet.Op.RequestCarry, this, PlayerIndex(player));
         }
 
         internal static int PlayerIndex(PlayerControllerB p) =>
@@ -357,7 +357,7 @@ namespace Grinner
             if (isEnemyDead) return;
             enemyHP -= force;
             _flinch = 0.35f;
-            PlayVoice(GrinnerAssets.RandomVoice(), 0.9f, Random.Range(1.15f, 1.3f), true);
+            PlayVoice(JeongmonsterAssets.RandomVoice(), 0.9f, Random.Range(1.15f, 1.3f), true);
             if (!IsOwner) return;
             if (enemyHP <= 0)
             {
@@ -381,7 +381,7 @@ namespace Grinner
             base.KillEnemy(destroy);
             if (destroy) return;
             _deathTime = 0f;
-            PlayVoice(GrinnerAssets.LoudestVoice, 1f, 0.62f, true);
+            PlayVoice(JeongmonsterAssets.LoudestVoice, 1f, 0.62f, true);
         }
 
         public override void CancelSpecialAnimationWithPlayer()
