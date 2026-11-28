@@ -1,0 +1,160 @@
+using GameNetcodeStuff;
+using Unity.Collections;
+using Unity.Netcode;
+
+namespace Grinner
+{
+    /// <summary>
+    /// 괴물 전용 네트워크 메시지 (Netcode 의 Named Message 사용 -> NetcodePatcher 없이 동작).
+    ///
+    /// 클라이언트 -> 서버 : RequestCarry(플레이어 번호), TakeScrap(플레이어 번호, 아이템 NetworkObjectId)
+    ///                      피해자 본인의 클라이언트만 보낼 수 있다 (서버가 보낸 사람을 확인).
+    /// 서버 -> 모두      : BeginCarry, BeginEatScrap, CancelCarry
+    /// </summary>
+    internal static class GrinnerNet
+    {
+        private const string MessageName = "Grinner.Net.v1";
+
+        public enum Op : byte
+        {
+            RequestCarry = 1,
+            TakeScrap = 2,
+            BeginCarry = 10,
+            BeginEatScrap = 11,
+            CancelCarry = 12,
+        }
+
+        private static CustomMessagingManager _registeredOn;
+
+        public static void EnsureRegistered()
+        {
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || nm.CustomMessagingManager == null) return;
+            if (_registeredOn == nm.CustomMessagingManager) return;
+            nm.CustomMessagingManager.RegisterNamedMessageHandler(MessageName, OnMessage);
+            _registeredOn = nm.CustomMessagingManager;
+        }
+
+        // ------------------------------------------------------------------ 보내기
+
+        public static void SendToServer(Op op, GrinnerAI ai, int playerIndex, ulong arg = 0)
+        {
+            EnsureRegistered();
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || ai == null || ai.NetworkObject == null) return;
+            if (nm.IsServer)
+            {
+                HandleServer(nm.LocalClientId, op, ai.NetworkObjectId, playerIndex, arg);
+                return;
+            }
+            using (var w = new FastBufferWriter(32, Allocator.Temp))
+            {
+                Write(w, op, ai.NetworkObjectId, playerIndex, arg);
+                nm.CustomMessagingManager.SendNamedMessage(MessageName, NetworkManager.ServerClientId, w);
+            }
+        }
+
+        /// <summary>서버 전용: 모든 클라이언트(호스트 자신 포함)에게 알린다.</summary>
+        public static void Broadcast(Op op, GrinnerAI ai, int playerIndex, ulong arg = 0)
+        {
+            EnsureRegistered();
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer) return;
+            HandleClient(op, ai.NetworkObjectId, playerIndex, arg);
+            using (var w = new FastBufferWriter(32, Allocator.Temp))
+            {
+                Write(w, op, ai.NetworkObjectId, playerIndex, arg);
+                foreach (ulong id in nm.ConnectedClientsIds)
+                {
+                    if (id == nm.LocalClientId) continue;
+                    nm.CustomMessagingManager.SendNamedMessage(MessageName, id, w);
+                }
+            }
+        }
+
+        private static void Write(FastBufferWriter w, Op op, ulong enemyId, int playerIndex, ulong arg)
+        {
+            w.WriteValueSafe((byte)op);
+            w.WriteValueSafe(enemyId);
+            w.WriteValueSafe(playerIndex);
+            w.WriteValueSafe(arg);
+        }
+
+        // ------------------------------------------------------------------받기
+
+        private static void OnMessage(ulong sender, FastBufferReader r)
+        {
+            r.ReadValueSafe(out byte op);
+            r.ReadValueSafe(out ulong enemyId);
+            r.ReadValueSafe(out int playerIndex);
+            r.ReadValueSafe(out ulong arg);
+            NetworkManager nm = NetworkManager.Singleton;
+            if (op < 10)
+            {
+                if (nm != null && nm.IsServer) HandleServer(sender, (Op)op, enemyId, playerIndex, arg);
+            }
+            else if (sender == NetworkManager.ServerClientId)
+            {
+                HandleClient((Op)op, enemyId, playerIndex, arg);
+            }
+        }
+
+        private static GrinnerAI FindAI(ulong enemyId)
+        {
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || nm.SpawnManager == null) return null;
+            if (!nm.SpawnManager.SpawnedObjects.TryGetValue(enemyId, out NetworkObject no) || no == null) return null;
+            return no.GetComponent<GrinnerAI>();
+        }
+
+        public static GrabbableObject FindItem(ulong itemId)
+        {
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || nm.SpawnManager == null) return null;
+            if (!nm.SpawnManager.SpawnedObjects.TryGetValue(itemId, out NetworkObject no) || no == null) return null;
+            return no.GetComponent<GrabbableObject>();
+        }
+
+        public static PlayerControllerB Player(int index)
+        {
+            var all = StartOfRound.Instance != null ? StartOfRound.Instance.allPlayerScripts : null;
+            return all != null && index >= 0 && index < all.Length ? all[index] : null;
+        }
+
+        private static void HandleServer(ulong sender, Op op, ulong enemyId, int playerIndex, ulong arg)
+        {
+            GrinnerAI ai = FindAI(enemyId);
+            PlayerControllerB player = Player(playerIndex);
+            if (ai == null || player == null) return;
+            // 피해자 본인만 자기 자신에 대한 요청을 보낼 수 있다
+            if (player.actualClientId != sender) return;
+            switch (op)
+            {
+                case Op.RequestCarry:
+                    ai.ServerTryBeginCarry(player);
+                    break;
+                case Op.TakeScrap:
+                    ai.ServerTryBeginEatScrap(player, FindItem(arg));
+                    break;
+            }
+        }
+
+        private static void HandleClient(Op op, ulong enemyId, int playerIndex, ulong arg)
+        {
+            GrinnerAI ai = FindAI(enemyId);
+            if (ai == null) return;
+            switch (op)
+            {
+                case Op.BeginCarry:
+                    ai.BeginCarryLocal(Player(playerIndex));
+                    break;
+                case Op.BeginEatScrap:
+                    ai.BeginEatScrapLocal(Player(playerIndex), FindItem(arg));
+                    break;
+                case Op.CancelCarry:
+                    ai.ReleaseCarriedPlayer(true);
+                    break;
+            }
+        }
+    }
+}

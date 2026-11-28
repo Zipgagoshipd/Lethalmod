@@ -1,0 +1,19 @@
+# build output
+bin/
+obj/
+dist/
+
+# regenerable intermediates (python3 Blender/tools/make_face_texture.py / build_monster.py)
+Blender/output/face_projection.png
+Blender/output/face_head_mask.png
+Blender/output/face_head_alpha.png
+Blender/output/face_mask_debug.png
+Blender/output/grinner_skin.png
+Blender/output/grinner_clothes.png
+Blender/output/Grinner.glb
+Blender/output/*.blend1
+
+# IDE
+.vs/
+.idea/
+*.user

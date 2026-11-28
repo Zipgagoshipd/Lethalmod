@@ -1,0 +1,81 @@
+using BepInEx.Configuration;
+
+namespace Grinner
+{
+    /// <summary>
+    /// BepInEx/config/lethalmod.grinner.cfg 로 저장되는 설정.
+    /// 괴물 AI 는 호스트가 돌리므로 속도/체력 같은 값은 호스트 설정이 적용된다. 모든 플레이어가 같은 설정을 쓰는 걸 권장.
+    /// </summary>
+    internal class GrinnerConfig
+    {
+        public readonly ConfigEntry<string> MonsterName;
+        public readonly ConfigEntry<int> SpawnWeight;
+        public readonly ConfigEntry<int> MaxCount;
+        public readonly ConfigEntry<float> PowerLevel;
+
+        public readonly ConfigEntry<int> Health;
+        public readonly ConfigEntry<float> RoamSpeed;
+        public readonly ConfigEntry<float> WalkSpeed;
+        public readonly ConfigEntry<float> RunSpeed;
+        public readonly ConfigEntry<float> StareTime;
+        public readonly ConfigEntry<float> LoseInterestTime;
+        public readonly ConfigEntry<int> SightRange;
+
+        public readonly ConfigEntry<int> ScrapDamage;
+        public readonly ConfigEntry<float> Knockback;
+        public readonly ConfigEntry<float> EatScrapTime;
+        public readonly ConfigEntry<float> SatisfiedTime;
+        public readonly ConfigEntry<bool> AnyItemCounts;
+
+        public readonly ConfigEntry<float> ModelScale;
+
+        public readonly ConfigEntry<float> ScreamVolume;
+        public readonly ConfigEntry<float> ScreamDistance;
+
+        public GrinnerConfig(ConfigFile cfg)
+        {
+            MonsterName = cfg.Bind("General", "MonsterName", "Grinner",
+                "Name shown on the scanner and in the terminal bestiary.");
+            SpawnWeight = cfg.Bind("Spawning", "SpawnWeight", 30,
+                "Spawn weight on every moon (vanilla enemies use roughly 1-100). 0 disables natural spawning.");
+            MaxCount = cfg.Bind("Spawning", "MaxCount", 2,
+                "Maximum number alive at the same time.");
+            PowerLevel = cfg.Bind("Spawning", "PowerLevel", 1f,
+                "How much of the moon's indoor power budget one Grinner uses.");
+
+            Health = cfg.Bind("Stats", "Health", 4,
+                "Hit points. A shovel hit does 1 damage.");
+            RoamSpeed = cfg.Bind("Stats", "RoamSpeed", 2.4f,
+                "Speed while wandering around.");
+            WalkSpeed = cfg.Bind("Stats", "WalkSpeed", 3.0f,
+                "Speed while WALKING toward a player who is NOT holding scrap (slow, but deadly if it reaches you).");
+            RunSpeed = cfg.Bind("Stats", "RunSpeed", 9.5f,
+                "Speed while RUNNING at a player who is holding scrap.");
+            StareTime = cfg.Bind("Stats", "StareTime", 0.9f,
+                "Seconds it stands still staring at a player before it comes for them.");
+            LoseInterestTime = cfg.Bind("Stats", "LoseInterestTime", 7f,
+                "Seconds without seeing its target before it gives up.");
+            SightRange = cfg.Bind("Stats", "SightRange", 25,
+                "How far it can see players.");
+
+            ScrapDamage = cfg.Bind("Scrap", "ScrapDamage", 20,
+                "Damage dealt when it catches a player who is holding scrap.");
+            Knockback = cfg.Bind("Scrap", "Knockback", 14f,
+                "How hard it shoves that player away (initial push speed).");
+            EatScrapTime = cfg.Bind("Scrap", "EatScrapTime", 4.5f,
+                "Seconds it spends eating the stolen scrap in front of the player.");
+            SatisfiedTime = cfg.Bind("Scrap", "SatisfiedTime", 15f,
+                "After eating (scrap or a player) it ignores players for this many seconds.");
+            AnyItemCounts = cfg.Bind("Scrap", "AnyItemCounts", false,
+                "If true, any held item (flashlight, shovel...) counts as 'holding scrap'. If false, only scrap items do.");
+
+            ModelScale = cfg.Bind("Visual", "ModelScale", 1.0f,
+                "Model size multiplier. 1.0 = about 1.35 m tall.");
+
+            ScreamVolume = cfg.Bind("Audio", "ScreamVolume", 1.0f,
+                "Monster voice volume (0 - 1).");
+            ScreamDistance = cfg.Bind("Audio", "ScreamDistance", 45f,
+                "How far away the monster voice can be heard.");
+        }
+    }
+}
