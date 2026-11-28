@@ -48,14 +48,36 @@ build.sh / build.ps1          DLL 빌드 + 썬더스토어 zip 생성
 2. 빌드
    - Windows: `powershell -ExecutionPolicy Bypass -File build.ps1`
    - Linux/macOS: `./build.sh`
-3. `dist/Jeongmonster-1.0.3.zip` 이 업로드할 파일입니다.
-   <https://thunderstore.io/c/lethal-company/create/> 에서 팀(namespace)을 만들고 zip 을 올리면 됩니다.
-   의존성(BepInExPack, LethalLib)은 `manifest.json` 에 적혀 있어서 모드 매니저가 자동으로 설치합니다.
-4. 버전을 올릴 때는 `Thunderstore/manifest.json` 의 `version_number`, `Plugin/Jeongmonster/Plugin.cs` 의 `Version`,
-   `CHANGELOG.md` 를 같이 바꿔주세요.
+3. `dist/Jeongmonster-<버전>.zip` 이 업로드할 파일입니다 (압축을 풀지 말고 그대로 올립니다).
 
 > 게임 DLL 은 NuGet 의 `LethalCompany.GameLibs.Steam` (v81 기준) 을 참조하므로 게임을 설치하지 않아도 빌드됩니다.
 > 게임이 크게 업데이트되면 `Jeongmonster.csproj` 의 버전을 올려서 다시 빌드하면 됩니다.
+
+### 올리기 전에: 게임에서 테스트
+
+썬더스토어 규칙상 **테스트하지 않았거나 동작하지 않는 AI 생성 모드는 삭제될 수 있습니다.**
+r2modman(또는 Thunderstore Mod Manager)에서 새 프로필을 만들고 BepInExPack, LethalLib 을 설치한 뒤,
+Settings → **Import local mod** 로 zip 을 넣어서 실제로 동작하는지 확인하고 올리세요.
+(로컬로 넣은 모드는 의존 모드를 자동 설치하지 않으므로 위 두 개를 먼저 깔아야 합니다.)
+
+### 처음 올릴 때 / 업데이트할 때 (같은 페이지)
+
+1. <https://thunderstore.io/package/create/> 에 로그인 (Discord/GitHub/Overwolf)
+2. **Team**: 처음이면 <https://thunderstore.io/teams/> 에서 팀을 만듭니다 (팀 이름은 나중에 못 바꿈).
+   업데이트할 때는 **처음 올린 것과 같은 팀**을 골라야 합니다.
+3. **Upload file**: `Jeongmonster-<버전>.zip`
+4. **Communities**: Lethal Company
+5. **Categories**: `Monsters`, `BepInEx`, `Mods`, 그리고 **`AI Generated`** (AI 가 만든 코드/에셋이 들어간 모드는 이 분류를 달도록 규칙에 있음).
+   업데이트 때는 비워 두면 처음 고른 분류가 그대로 쓰입니다.
+6. **Contains NSFW content**: 아니오 (업로드할 때마다 다시 골라야 함)
+7. Submit → 완료 화면의 링크로 바로 확인. 커뮤니티 목록에는 몇 분, 모드 매니저에는 최대 35분 정도 걸려서 보입니다.
+
+업데이트 규칙:
+- `manifest.json` 의 `name`(Jeongmonster)은 절대 바꾸지 말 것. 바꾸면 업데이트가 아니라 새 패키지가 됩니다.
+- `version_number` 는 이전보다 높아야 합니다 (1.0.3 → 1.0.4 …, 1.0.10 은 1.0.9 보다 높음).
+  이 저장소에서는 `Thunderstore/manifest.json`, `Plugin/Jeongmonster/Plugin.cs` 의 `Version`, `Jeongmonster.csproj` 의 `Version`,
+  `Thunderstore/CHANGELOG.md` 를 같이 올리면 됩니다.
+- 한 번 올린 버전은 수정/교체가 안 됩니다 (README/CHANGELOG 만 사이트에서 수정 가능). 고치려면 새 버전을 올립니다.
 
 ## 설정
 
