@@ -69,6 +69,9 @@ namespace Jeongmonster
             else
                 Scream = AudioLoader.LoadWav(Resource("scream.wav"), "JeongmonsterScream");
 
+            // 음량 (기본 2배)
+            AudioLoader.Amplify(Scream, Mathf.Clamp(Plugin.Cfg.VoiceVolume.Value, 0f, 4f));
+
             Voices = AudioLoader.SplitBySilence(Scream);
             if (Voices.Count == 0) Voices.Add(Scream);
             LoudestVoice = Voices.OrderByDescending(Loudness).First();
@@ -201,8 +204,8 @@ namespace Jeongmonster
 
             if (_mixer != null)
             {
-                if (ai.creatureVoice != null) ai.creatureVoice.outputAudioMixerGroup = _mixer;
-                if (ai.creatureSFX != null) ai.creatureSFX.outputAudioMixerGroup = _mixer;
+                foreach (AudioSource src in ai.GetComponentsInChildren<AudioSource>(true))
+                    src.outputAudioMixerGroup = _mixer;
             }
         }
     }

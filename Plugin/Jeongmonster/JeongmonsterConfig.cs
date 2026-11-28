@@ -32,7 +32,8 @@ namespace Jeongmonster
 
         public readonly ConfigEntry<float> SizeRelativeToPlayer;
 
-        public readonly ConfigEntry<float> ScreamVolume;
+        public readonly ConfigEntry<float> VoiceVolume;
+        public readonly ConfigEntry<bool> ContinuousVoice;
         public readonly ConfigEntry<float> ScreamDistance;
 
         public JeongmonsterConfig(ConfigFile cfg)
@@ -81,8 +82,12 @@ namespace Jeongmonster
             SizeRelativeToPlayer = cfg.Bind("Visual", "SizeRelativeToPlayer", 1.0f,
                 "Height compared to a player. 1.0 = exactly as tall as a player (eye to eye), 1.2 = 20% taller.");
 
-            ScreamVolume = cfg.Bind("Audio", "ScreamVolume", 1.0f,
-                "Monster voice volume (0 - 1).");
+            VoiceVolume = cfg.Bind("Audio", "VoiceVolume", 2.0f,
+                "Monster voice loudness. 1.0 = the original sound file, 2.0 = twice as loud (default). Up to 4.0. " +
+                "Values above 1 are boosted with a limiter so it does not distort badly.");
+            ContinuousVoice = cfg.Bind("Audio", "ContinuousVoice", true,
+                "Play the monster voice nonstop on a loop: as soon as it ends it starts again. " +
+                "If false it only screams at certain moments (spotting you, attacking, getting hit...).");
             ScreamDistance = cfg.Bind("Audio", "ScreamDistance", 45f,
                 "How far away the monster voice can be heard.");
         }

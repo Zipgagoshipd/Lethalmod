@@ -11,7 +11,7 @@ namespace Jeongmonster
     ///  ├ ModelRoot (크기 조절 / 죽을 때 넘어짐)
     ///  │  ├ Body (SkinnedMeshRenderer)
     ///  │  ├ Hips ─ Spine ─ Chest ─ Neck ─ Head ─ Jaw ... (뼈 20개, 기본 회전 0)
-    ///  │  │                            └ Head ─ Eye, Voice(AudioSource)
+    ///  │  │                            └ Head ─ Eye, Voice(반복 괴성), VoiceFx(순간 비명)
     ///  │  │                Chest ─ Clavicle ─ UpperArm ─ LowerArm ─ Hand ─ (Hand.R) ItemHold
     ///  │  └ CarryPoint (안아 든 플레이어의 눈 위치)
     ///  ├ Collision (트리거 + EnemyAICollisionDetect, 레이어 Enemies)
@@ -21,6 +21,7 @@ namespace Jeongmonster
     internal static class JeongmonsterPrefab
     {
         public const string RadarDotName = "RadarDot";
+        public const string VoiceFxName = "VoiceFx";
         /// <summary>내보낸 모델의 키 (모델 단위). 게임 안에서는 플레이어 키에 맞게 늘어난다.</summary>
         public const float ModelHeight = 1.35f;
 
@@ -141,8 +142,13 @@ namespace Jeongmonster
             var voiceObj = new GameObject("Voice");
             voiceObj.transform.SetParent(head, false);
             voiceObj.transform.localPosition = new Vector3(0f, -0.03f, 0.08f);
-            AudioSource voice = voiceObj.AddComponent<AudioSource>();
-            Setup3DAudio(voice, cfg.ScreamVolume.Value, cfg.ScreamDistance.Value);
+            AudioSource voice = voiceObj.AddComponent<AudioSource>();       // 계속 반복되는 괴성
+            Setup3DAudio(voice, 1f, cfg.ScreamDistance.Value);
+            var fxObj = new GameObject(VoiceFxName);
+            fxObj.transform.SetParent(head, false);
+            fxObj.transform.localPosition = new Vector3(0f, -0.03f, 0.08f);
+            AudioSource voiceFx = fxObj.AddComponent<AudioSource>();       // 순간 비명 (발견/얼굴 앞/맞음/죽음)
+            Setup3DAudio(voiceFx, 1f, cfg.ScreamDistance.Value);
 
             // -------------------------------------------------- AI
             JeongmonsterAI ai = prefab.AddComponent<JeongmonsterAI>();
@@ -231,7 +237,7 @@ namespace Jeongmonster
             src.spatialBlend = 1f;
             src.dopplerLevel = 0f;
             src.rolloffMode = AudioRolloffMode.Linear;
-            src.minDistance = 2f;
+            src.minDistance = 3f;
             src.maxDistance = Mathf.Max(5f, maxDistance);
             src.volume = Mathf.Clamp01(volume);
         }

@@ -50,6 +50,8 @@ namespace Jeongmonster
         private float _nextAmbientVoice;
         private float _nextRushScream;
         private float _voiceBusyUntil;
+        private AudioSource _fxVoice;
+        private bool _voiceLoop;
 
         // 안기
         internal PlayerControllerB carriedPlayer;
@@ -90,6 +92,9 @@ namespace Jeongmonster
             currentBehaviourState = enemyBehaviourStates[currentBehaviourStateIndex];
             _lastState = currentBehaviourStateIndex;
             _nextAmbientVoice = Time.time + Random.Range(6f, 15f);
+            Transform fx = FindDeep(transform, JeongmonsterPrefab.VoiceFxName);
+            _fxVoice = fx != null ? fx.GetComponent<AudioSource>() : null;
+            if (Cfg.ContinuousVoice.Value) StartVoiceLoop();
             if (IsOwner) StartSearch(transform.position, _roam);
         }
 
@@ -319,6 +324,41 @@ namespace Jeongmonster
             UpdateCarryLocal(now);
             UpdateEatLocal(now);
             UpdateAmbientVoice(now);
+            UpdateVoiceLoop();
+        }
+
+        // ================================================================ 괴성 반복
+
+        /// <summary>괴성을 끝나면 바로 다시 나오게 계속 반복 재생 (시작 지점은 개체마다 다르게)</summary>
+        private void StartVoiceLoop()
+        {
+            AudioClip clip = JeongmonsterAssets.Scream;
+            if (creatureVoice == null || clip == null) return;
+            creatureVoice.clip = clip;
+            creatureVoice.loop = true;
+            creatureVoice.pitch = 1f;
+            creatureVoice.volume = 1f;
+            creatureVoice.Play();
+            creatureVoice.time = Random.Range(0f, clip.length * 0.9f);
+            _voiceLoop = true;
+        }
+
+        private void StopVoiceLoop()
+        {
+            if (!_voiceLoop || creatureVoice == null) return;
+            _voiceLoop = false;
+            creatureVoice.loop = false;
+            creatureVoice.Stop();
+        }
+
+        private void UpdateVoiceLoop()
+        {
+            if (!_voiceLoop || creatureVoice == null) return;
+            if (!creatureVoice.isPlaying) creatureVoice.Play(); // 혹시 다른 코드가 멈췄으면 다시
+            // 순간 비명이 나오는 동안은 반복 소리를 살짝 줄여서 비명이 잘 들리게
+            float target = Time.time < _voiceBusyUntil ? 0.3f : 1f;
+            creatureVoice.volume = Mathf.MoveTowards(creatureVoice.volume, target, 3f * Time.deltaTime);
+            creatureVoice.pitch = stunNormalizedTimer > 0f ? 0.8f : 1f;
         }
 
         public void LateUpdate()
@@ -344,7 +384,7 @@ namespace Jeongmonster
                     _nextRushScream = Time.time + Random.Range(2.5f, 4.5f);
                     break;
                 case Stalking:
-                    PlayVoice(JeongmonsterAssets.RandomVoice(), 0.45f, 0.82f, false);
+                    if (!_voiceLoop) PlayVoice(JeongmonsterAssets.RandomVoice(), 0.45f, 0.82f, false);
                     break;
                 case Staring:
                     _flinch = 0f;
@@ -354,7 +394,7 @@ namespace Jeongmonster
 
         private void UpdateAmbientVoice(float now)
         {
-            if (isEnemyDead || stunNormalizedTimer > 0f) return;
+            if (isEnemyDead || stunNormalizedTimer > 0f || _voiceLoop) return; // 반복 재생 중이면 따로 안 냄
             int s = currentBehaviourStateIndex;
             if (s == Rushing && now >= _nextRushScream)
             {
@@ -369,14 +409,16 @@ namespace Jeongmonster
             }
         }
 
+        /// <summary>순간 비명 (반복 괴성과 별개의 소리 채널)</summary>
         internal void PlayVoice(AudioClip clip, float volume, float pitch, bool interrupt)
         {
-            if (clip == null || creatureVoice == null) return;
+            AudioSource src = _fxVoice != null ? _fxVoice : creatureVoice;
+            if (clip == null || src == null) return;
             if (!interrupt && Time.time < _voiceBusyUntil) return;
-            if (interrupt) creatureVoice.Stop();
-            creatureVoice.pitch = pitch;
-            creatureVoice.PlayOneShot(clip, volume);
-            WalkieTalkie.TransmitOneShotAudio(creatureVoice, clip, volume);
+            if (interrupt && src != creatureVoice) src.Stop();
+            src.pitch = pitch;
+            src.PlayOneShot(clip, volume);
+            WalkieTalkie.TransmitOneShotAudio(src, clip, volume);
             _voiceBusyUntil = Time.time + clip.length / Mathf.Max(0.1f, pitch);
         }
 
@@ -441,6 +483,7 @@ namespace Jeongmonster
         {
             ReleaseCarriedPlayer(true);
             EndEatLocal(true);
+            StopVoiceLoop();
             base.KillEnemy(destroy);
             if (destroy) return;
             _deathTime = 0f;

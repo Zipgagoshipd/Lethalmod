@@ -220,6 +220,25 @@ namespace Jeongmonster
             return clip;
         }
 
+        /// <summary>
+        /// 소리를 gain 배로 키운다 (1 = 그대로). 1 을 넘는 부분은 부드럽게 눌러서(리미터) 심하게 찢어지지 않게 한다.
+        /// </summary>
+        public static void Amplify(AudioClip clip, float gain)
+        {
+            if (clip == null || Mathf.Approximately(gain, 1f)) return;
+            var d = new float[clip.samples * clip.channels];
+            if (!clip.GetData(d, 0)) return;
+            const float knee = 0.75f;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float y = d[i] * gain;
+                float a = Mathf.Abs(y);
+                if (a > knee) y = Mathf.Sign(y) * (knee + (1f - knee) * (float)Math.Tanh((a - knee) / (1f - knee)));
+                d[i] = y;
+            }
+            clip.SetData(d, 0);
+        }
+
         /// <summary>null AudioClip 경고를 피하려고 쓰는 아주 짧은 무음 클립.</summary>
         public static AudioClip CreateSilence()
         {

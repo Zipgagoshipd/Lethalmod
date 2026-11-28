@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+- The monster voice now loops nonstop while it is alive (it starts again as soon as it ends).
+- Voice is twice as loud by default. Config `ScreamVolume` replaced by `VoiceVolume` (1.0 = original, default 2.0)
+  and new `ContinuousVoice` toggle.
+
 ## 1.0.2
 - Jeongmonster is now normal human size: it is automatically scaled to the same height as a player (eye to eye).
 - Config `ModelScale` replaced by `SizeRelativeToPlayer` (1.0 = same height as a player).

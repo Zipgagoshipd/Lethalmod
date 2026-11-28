@@ -17,6 +17,8 @@ It wanders the facility giggling to itself... until it notices you.
 - While you are being held, **your view is locked onto its face**.
 - Teammates can save you: **stunning it** (stun grenade, zap gun) or **killing it** makes it drop you.
 
+It never stops making its sound — you will hear it coming.
+
 **Exactly one Jeongmonster appears inside the facility every round** (it crawls out of a vent shortly after landing).
 
 After eating (scrap or a player) it is full for a while and ignores everyone.
@@ -45,7 +47,8 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 | Scrap | SatisfiedTime | 15 | seconds it ignores players after eating |
 | Scrap | AnyItemCounts | false | true = flashlights/shovels also count as "holding scrap" |
 | Visual | SizeRelativeToPlayer | 1.0 | height compared to a player (1.2 = 20% taller) |
-| Audio | ScreamVolume | 1.0 | monster voice volume |
+| Audio | VoiceVolume | 2.0 | voice loudness (1.0 = original sound, max 4.0) |
+| Audio | ContinuousVoice | true | the voice loops nonstop while it is alive |
 
 The host's AI settings are used, so it is best if everyone uses the same config.
 

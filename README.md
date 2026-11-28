@@ -20,8 +20,9 @@
 - **매 판 시설 안에 반드시 1마리**가 나옵니다 (착륙 후 10~90초 사이에 환풍구에서 기어 나옴, 회사 건물 제외).
   기본값(`MaxCount=1`)에서는 판마다 정확히 1마리입니다.
 - 먹고 나면 15초 동안 배가 불러서 플레이어를 무시합니다. 체력 4 (삽 4방).
-- 괴성은 보내주신 소리 파일(`Sounds/source/monster_voice.m4a`)을 구간별로 잘라서 상황마다 다르게 씁니다
-  (발견/돌진 비명, 배회 중 낮은 웃음, 안고 얼굴 앞 비명, 맞을 때, 죽을 때).
+- 괴성은 보내주신 소리 파일(`Sounds/source/monster_voice.m4a`)을 **원본의 2배 음량**으로, 살아 있는 동안
+  **끊김 없이 반복**합니다 (끝나면 바로 처음부터 다시). 발견/돌진, 안고 얼굴 앞, 맞을 때, 죽을 때는
+  같은 소리에서 잘라낸 비명이 추가로 나오고, 그동안은 반복 소리를 살짝 줄여서 비명이 잘 들리게 합니다.
   물어뜯는 소리는 게임 안의 바닐라 적 소리를 빌려 씁니다.
 
 ## 폴더 구조
@@ -47,7 +48,7 @@ build.sh / build.ps1          DLL 빌드 + 썬더스토어 zip 생성
 2. 빌드
    - Windows: `powershell -ExecutionPolicy Bypass -File build.ps1`
    - Linux/macOS: `./build.sh`
-3. `dist/Jeongmonster-1.0.2.zip` 이 업로드할 파일입니다.
+3. `dist/Jeongmonster-1.0.3.zip` 이 업로드할 파일입니다.
    <https://thunderstore.io/c/lethal-company/create/> 에서 팀(namespace)을 만들고 zip 을 올리면 됩니다.
    의존성(BepInExPack, LethalLib)은 `manifest.json` 에 적혀 있어서 모드 매니저가 자동으로 설치합니다.
 4. 버전을 올릴 때는 `Thunderstore/manifest.json` 의 `version_number`, `Plugin/Jeongmonster/Plugin.cs` 의 `Version`,
@@ -62,7 +63,8 @@ build.sh / build.ps1          DLL 빌드 + 썬더스토어 zip 생성
 `GuaranteedSpawn`(매 판 1마리 보장, 기본 켜짐), `GuaranteedSpawnDelayMin`/`Max`(착륙 후 몇 초 사이에 나올지),
 `MaxCount`(판마다 최대 마릿수, 기본 1), `SpawnWeight`(추가 자연 출현 빈도, MaxCount 가 2 이상일 때만 의미 있음), `Health`, `WalkSpeed`/`RunSpeed`, `ScrapDamage`(기본 20), `EatScrapTime`,
 `SatisfiedTime`, `AnyItemCounts`(손전등/삽 같은 도구도 "폐품"으로 칠지),
-`SizeRelativeToPlayer`(플레이어 대비 키, 1.0 = 같은 키, 1.2 = 20% 더 큼), `ScreamVolume`.
+`SizeRelativeToPlayer`(플레이어 대비 키, 1.0 = 같은 키, 1.2 = 20% 더 큼),
+`VoiceVolume`(괴성 음량, 1.0 = 원본, 기본 2.0 = 2배, 최대 4.0), `ContinuousVoice`(괴성 계속 반복, 기본 켜짐).
 AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합니다.
 
 ## 소리 / 얼굴 바꾸기

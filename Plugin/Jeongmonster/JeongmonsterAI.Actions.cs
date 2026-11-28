@@ -142,7 +142,7 @@ namespace Jeongmonster
             try { item.GrabItemFromEnemy(this); }
             catch (System.Exception e) { Plugin.Log.LogDebug("GrabItemFromEnemy: " + e.Message); }
 
-            PlayVoice(JeongmonsterAssets.RandomVoice(), 0.8f, 1.15f, true);
+            if (!_voiceLoop) PlayVoice(JeongmonsterAssets.RandomVoice(), 0.8f, 1.15f, true);
         }
 
         private void UpdateEatLocal(float now)
@@ -235,7 +235,7 @@ namespace Jeongmonster
             if (!_carryGiggled && t >= CarryGiggle)
             {
                 _carryGiggled = true;
-                PlayVoice(JeongmonsterAssets.RandomVoice(), 0.55f, 0.78f, true); // 낮고 느린 웃음
+                if (!_voiceLoop) PlayVoice(JeongmonsterAssets.RandomVoice(), 0.55f, 0.78f, true); // 낮고 느린 웃음
             }
             if (!_carryScreamed && t >= CarryScream)
             {
