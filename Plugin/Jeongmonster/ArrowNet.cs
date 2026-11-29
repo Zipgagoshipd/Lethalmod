@@ -357,7 +357,7 @@ namespace Jeongmonster
                     {
                         PlayerControllerB p = JeongmonsterNet.Player((int)shooterId);
                         ArrowProjectile.Launch(id, origin, dir, speed, Gravity, (int)shooterId, null, false);
-                        if (p != null && p.currentlyHeldObjectServer is BowItem bow) bow.PlayTwang();
+                        if (p != null && p.currentlyHeldObjectServer is BowItem bow) bow.OnRemoteShot();
                     }
                     break;
                 }
@@ -374,11 +374,7 @@ namespace Jeongmonster
                 {
                     r.ReadValueSafe(out ulong bowId);
                     r.ReadValueSafe(out int ammo);
-                    if (JeongmonsterNet.FindItem(bowId) is BowItem bow)
-                    {
-                        bow.Ammo = ammo;
-                        bow.RefreshText();
-                    }
+                    if (JeongmonsterNet.FindItem(bowId) is BowItem bow) bow.SetAmmo(ammo);
                     break;
                 }
             }

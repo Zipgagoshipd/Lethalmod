@@ -5,7 +5,7 @@ using UnityEngine.AI;
 namespace Jeongmonster
 {
     /// <summary>
-    /// 사람 모양 괴물(Jeongmonster, Yangmonster) 공통 프리팹 조립 (Unity 에디터/에셋번들 불필요).
+    /// 사람 모양 괴물(Jeongmonster, Yangmonster, Pigmonster) 공통 프리팹 조립 (Unity 에디터/에셋번들 불필요).
     ///
     /// [Prefab] (NetworkObject, NavMeshAgent, Animator, AI, AudioSource=SFX)
     ///  ├ ModelRoot (크기 조절 / 죽을 때 넘어짐)
@@ -252,13 +252,15 @@ namespace Jeongmonster
         /// <summary>
         /// 크기 배율에 맞춰 모델, 길찾기 크기, 충돌 상자, 스캔/레이더 위치를 맞춘다 (모든 사람형 괴물 공통).
         /// </summary>
-        public static void ApplySize(Transform root, Transform modelRoot, float s)
+        /// <param name="width">충돌 상자 폭/깊이 (모델 단위, 뚱뚱한 Pigmonster 는 더 넓게)</param>
+        /// <param name="navRadius">길찾기 반지름 (모델 단위)</param>
+        public static void ApplySize(Transform root, Transform modelRoot, float s, float width = 0.55f, float navRadius = 0.3f)
         {
             modelRoot.localScale = Vector3.one * s;
             var nav = root.GetComponent<NavMeshAgent>();
             if (nav != null)
             {
-                nav.radius = Mathf.Clamp(0.3f * s, 0.3f, 0.55f);
+                nav.radius = Mathf.Clamp(navRadius * s, 0.3f, navRadius * 1.85f);
                 nav.height = ModelHeight * s;
             }
             Transform col = root.Find("Collision");
@@ -266,7 +268,7 @@ namespace Jeongmonster
             if (box != null)
             {
                 box.center = new Vector3(0f, 0.68f, 0.05f) * s;
-                box.size = new Vector3(0.55f, 1.36f, 0.55f) * s;
+                box.size = new Vector3(width, 1.36f, width) * s;
             }
             Transform scan = root.Find("ScanNode");
             if (scan != null) scan.localPosition = new Vector3(0f, 0.95f, 0f) * s;

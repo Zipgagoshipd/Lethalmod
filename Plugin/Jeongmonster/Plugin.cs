@@ -16,7 +16,7 @@ namespace Jeongmonster
     {
         public const string Guid = "lethalmod.jeongmonster";
         public const string Name = "Jeongmonster";
-        public const string Version = "1.2.4";
+        public const string Version = "1.3.0";
 
         internal static ManualLogSource Log;
         internal static JeongmonsterConfig Cfg;
@@ -24,6 +24,8 @@ namespace Jeongmonster
         internal static TerminalNode InfoNode;
         internal static EnemyType YangEnemyType;
         internal static TerminalNode YangInfoNode;
+        internal static EnemyType PigEnemyType;
+        internal static TerminalNode PigInfoNode;
 
         private void Awake()
         {
@@ -50,10 +52,15 @@ namespace Jeongmonster
                 YangInfoNode = CreateYangInfoNode(Cfg.YangName.Value);
                 Enemies.RegisterEnemy(YangEnemyType, 0, Levels.LevelTypes.None, YangInfoNode, (TerminalKeyword)null);
 
+                // 세 번째 괴물 Pigmonster (고도비만, 폐품을 주워 먹고 돌진). 역시 자연 스폰 없이 매 판 1마리.
+                PigEnemyType = PigmonsterPrefab.Build();
+                PigInfoNode = CreatePigInfoNode(Cfg.PigName.Value);
+                Enemies.RegisterEnemy(PigEnemyType, 0, Levels.LevelTypes.None, PigInfoNode, (TerminalKeyword)null);
+
                 // 매 판 처음 1마리씩 (호스트에서만 동작)
                 JeongmonsterSpawner.Create();
 
-                Log.LogInfo($"{Name} {Version} loaded (Jeongmonster + Yangmonster + bow). Scream sound: " +
+                Log.LogInfo($"{Name} {Version} loaded (Jeongmonster + Yangmonster + Pigmonster + bow). Scream sound: " +
                             (JeongmonsterAssets.Scream != null ? JeongmonsterAssets.Scream.name : "NOT FOUND (put scream.ogg/.wav/.mp3 next to the dll)"));
             }
             catch (Exception e)
@@ -85,7 +92,32 @@ namespace Jeongmonster
                 "It is not very durable. A few shovel hits kill it, and stunning it makes it drop whoever it is holding. " +
                 "After eating it loses interest for a short while.\n\n" +
                 "Sigurd's note: if it starts WALKING toward you, grab some scrap. Losing your loot beats losing your life.\n\n" +
-                "It never touches the archers (see: Yangmonster). Not even when it is starving.\n\n";
+                "It never touches the archers (see: Yangmonster) or the fat ones (see: Pigmonster). Not even when it is starving.\n\n";
+            return node;
+        }
+
+        private static TerminalNode CreatePigInfoNode(string monsterName)
+        {
+            var node = ScriptableObject.CreateInstance<TerminalNode>();
+            node.name = "PigmonsterFile";
+            node.creatureName = monsterName;
+            node.clearPreviousText = true;
+            node.maxCharactersToType = 35;
+            node.displayText =
+                monsterName.ToUpperInvariant() + "\n\n" +
+                "Sigurd's danger level: 60%\n\n" +
+                "Scientific name: Homo porcus\n\n" +
+                "An enormously fat creature in glasses with a wide, toothy smile. It grunts the same sound over and over, " +
+                "every two seconds, so you will always know where it is.\n\n" +
+                "It is always hungry. It waddles around the facility looking for scrap lying on the floor, picks it up and " +
+                "EATS it. The scrap is gone. Every meal makes it a little bigger and a little tougher.\n\n" +
+                "It is slow, but do not let it get close. When it sees you it leans back, snorts and paws the floor, " +
+                "then throws its whole belly at you at full speed. A hit knocks you across the room and hurts badly. " +
+                "Even a casual bump of its belly pushes you away.\n\n" +
+                "After a charge it has to stop and catch its breath. That is your chance.\n\n" +
+                "It takes a lot of hits to bring down, but whatever it ate comes back out when it dies, same value.\n\n" +
+                "Every facility we have visited had exactly one of them.\n\n" +
+                "Sigurd's note: when it snorts, MOVE SIDEWAYS. Do not leave your loot on the floor.\n\n";
             return node;
         }
 

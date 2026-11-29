@@ -16,6 +16,7 @@ namespace Jeongmonster
     {
         public static readonly CharacterAssets Jeong = new CharacterAssets("Jeongmonster");
         public static readonly CharacterAssets Yang = new CharacterAssets("Yangmonster");
+        public static readonly CharacterAssets Pig = new CharacterAssets("Pigmonster", 0.2f);
 
         /// <summary>Jeongmonster 괴성 전체</summary>
         public static AudioClip Scream;
@@ -31,7 +32,10 @@ namespace Jeongmonster
         /// <summary>Yangmonster 대사 3개 (무음 부분을 잘라낸 것)</summary>
         public static List<AudioClip> YangVoices = new List<AudioClip>();
 
-        public static AudioClip BowTwang, BowDraw, ArrowHit;
+        /// <summary>Pigmonster 목소리 (사용자가 보낸 소리, 2초 간격으로 반복) / 돌진 예고 콧김 / 몸통 박치기</summary>
+        public static AudioClip PigVoice, PigSnort, PigSlam;
+
+        public static AudioClip BowTwang, BowDraw, ArrowHit, ArrowNock;
         public static Sprite BowIcon, ArrowIcon;
 
         private static readonly Dictionary<string, Material> _materials = new Dictionary<string, Material>();
@@ -87,6 +91,11 @@ namespace Jeongmonster
             Yang.ClothesTex = LoadTexture("yang_clothes.jpg");
             Yang.ShoesTex = Jeong.ShoesTex; // 같은 운동화
 
+            Pig.Model = LoadModel("pigmonster_model.bin");
+            Pig.SkinTex = LoadTexture("pig_skin.jpg");
+            Pig.ClothesTex = LoadTexture("pig_clothes.jpg");
+            Pig.ShoesTex = Jeong.ShoesTex;
+
             float gain = Mathf.Clamp(Plugin.Cfg.VoiceVolume.Value, 0f, 4f);
 
             Silence = AudioLoader.CreateSilence();
@@ -114,9 +123,16 @@ namespace Jeongmonster
                 YangVoices.Add(v);
             }
 
+            // Pigmonster: 목소리는 다른 괴물과 같은 크기로 맞춰 둔 파일이라 같은 배율
+            PigVoice = AudioLoader.LoadWav(Resource("pig_voice.wav"), "PigmonsterVoice");
+            AudioLoader.Amplify(PigVoice, gain);
+            PigSnort = AudioLoader.LoadWav(Resource("pig_snort.wav"), "PigmonsterSnort");
+            PigSlam = AudioLoader.LoadWav(Resource("pig_slam.wav"), "PigmonsterSlam");
+
             BowTwang = AudioLoader.LoadWav(Resource("bow_twang.wav"), "JeongmonsterBowTwang");
             BowDraw = AudioLoader.LoadWav(Resource("bow_draw.wav"), "JeongmonsterBowDraw");
             ArrowHit = AudioLoader.LoadWav(Resource("arrow_hit.wav"), "JeongmonsterArrowHit");
+            ArrowNock = AudioLoader.LoadWav(Resource("arrow_nock.wav"), "JeongmonsterArrowNock");
             BowIcon = LoadSprite("bow_icon.png");
             ArrowIcon = LoadSprite("arrow_icon.png");
         }
@@ -215,7 +231,7 @@ namespace Jeongmonster
                     foreach (SpawnableEnemyWithRarity e in list)
                     {
                         if (e == null || e.enemyType == null || e.enemyType.enemyPrefab == null) continue;
-                        if (e.enemyType == Plugin.EnemyType || e.enemyType == Plugin.YangEnemyType) continue;
+                        if (e.enemyType == Plugin.EnemyType || e.enemyType == Plugin.YangEnemyType || e.enemyType == Plugin.PigEnemyType) continue;
                         var vanilla = e.enemyType.enemyPrefab.GetComponent<EnemyAI>();
                         if (vanilla == null) continue;
                         if (_mixer == null && vanilla.creatureVoice != null)
@@ -224,6 +240,7 @@ namespace Jeongmonster
                         {
                             if (Plugin.EnemyType != null && Plugin.EnemyType.hitBodySFX == null) Plugin.EnemyType.hitBodySFX = e.enemyType.hitBodySFX;
                             if (Plugin.YangEnemyType != null && Plugin.YangEnemyType.hitBodySFX == null) Plugin.YangEnemyType.hitBodySFX = e.enemyType.hitBodySFX;
+                            if (Plugin.PigEnemyType != null && Plugin.PigEnemyType.hitBodySFX == null) Plugin.PigEnemyType.hitBodySFX = e.enemyType.hitBodySFX;
                         }
                         if (vanilla is MouthDogAI dog && dog.killPlayerSFX != null) vanillaCrunch.Add(dog.killPlayerSFX);
                         if (vanilla is CaveDwellerAI cave && cave.biteSFX != null) vanillaCrunch.Add(cave.biteSFX);

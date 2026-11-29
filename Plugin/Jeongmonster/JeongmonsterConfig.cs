@@ -58,6 +58,34 @@ namespace Jeongmonster
         public readonly ConfigEntry<float> YangLoseInterestTime;
         public readonly ConfigEntry<float> YangVoiceGap;
 
+        public readonly ConfigEntry<string> PigName;
+        public readonly ConfigEntry<float> PigPowerLevel;
+        public readonly ConfigEntry<bool> PigGuaranteedSpawn;
+        public readonly ConfigEntry<float> PigSpawnDelayMin;
+        public readonly ConfigEntry<float> PigSpawnDelayMax;
+        public readonly ConfigEntry<int> PigHealth;
+        public readonly ConfigEntry<float> PigRoamSpeed;
+        public readonly ConfigEntry<float> PigChaseSpeed;
+        public readonly ConfigEntry<int> PigSightRange;
+        public readonly ConfigEntry<float> PigLoseInterestTime;
+        public readonly ConfigEntry<float> PigChargeRange;
+        public readonly ConfigEntry<float> PigChargeWindup;
+        public readonly ConfigEntry<float> PigChargeSpeed;
+        public readonly ConfigEntry<float> PigChargeTime;
+        public readonly ConfigEntry<float> PigChargeCooldown;
+        public readonly ConfigEntry<float> PigRecoverTime;
+        public readonly ConfigEntry<int> PigSlamDamage;
+        public readonly ConfigEntry<int> PigBumpDamage;
+        public readonly ConfigEntry<float> PigKnockback;
+        public readonly ConfigEntry<bool> PigEatScrap;
+        public readonly ConfigEntry<float> PigEatTime;
+        public readonly ConfigEntry<int> PigFoodRange;
+        public readonly ConfigEntry<float> PigGrowthPerMeal;
+        public readonly ConfigEntry<float> PigMaxSize;
+        public readonly ConfigEntry<int> PigHealthPerMeal;
+        public readonly ConfigEntry<bool> PigDropEatenScrap;
+        public readonly ConfigEntry<float> PigVoiceGap;
+
         public readonly ConfigEntry<float> ArrowSpeed;
         public readonly ConfigEntry<float> BowShotInterval;
         public readonly ConfigEntry<int> ArrowsDropped;
@@ -119,7 +147,7 @@ namespace Jeongmonster
                 "How far away it notices other monsters to hunt.");
 
             VoiceVolume = cfg.Bind("Audio", "VoiceVolume", 2.0f,
-                "Monster voice loudness. 1.0 = the original sound file, 2.0 = twice as loud (default). Up to 4.0. " +
+                "Voice loudness of all monsters. 1.0 = the original sound file, 2.0 = twice as loud (default). Up to 4.0. " +
                 "Values above 1 are boosted with a limiter so it does not distort badly.");
             ContinuousVoice = cfg.Bind("Audio", "ContinuousVoice", true,
                 "Play the monster voice nonstop on a loop: as soon as it ends it starts again. " +
@@ -160,10 +188,66 @@ namespace Jeongmonster
             YangVoiceGap = cfg.Bind("Yangmonster", "VoiceGap", 2f,
                 "Seconds of silence between its voice lines (it says one of its 3 lines at random, over and over).");
 
+            PigName = cfg.Bind("Pigmonster", "Name", "Pigmonster",
+                "Name of the third monster (the fat one) on the scanner and in the bestiary.");
+            PigPowerLevel = cfg.Bind("Pigmonster", "PowerLevel", 1f,
+                "How much of the moon's indoor power budget the Pigmonster uses.");
+            PigGuaranteedSpawn = cfg.Bind("Pigmonster", "GuaranteedSpawn", true,
+                "Spawn exactly one Pigmonster inside the facility every round. It never spawns naturally. Host only.");
+            PigSpawnDelayMin = cfg.Bind("Pigmonster", "SpawnDelayMin", 30f,
+                "Earliest time (seconds after landing) for its spawn.");
+            PigSpawnDelayMax = cfg.Bind("Pigmonster", "SpawnDelayMax", 110f,
+                "Latest time (seconds after landing) for its spawn.");
+            PigHealth = cfg.Bind("Pigmonster", "Health", 8,
+                "Hit points (a shovel hit does 1). Arrows still follow the bow rules: headshot = dead, 2 body shots = dead.");
+            PigRoamSpeed = cfg.Bind("Pigmonster", "RoamSpeed", 2.2f,
+                "Speed while waddling around.");
+            PigChaseSpeed = cfg.Bind("Pigmonster", "ChaseSpeed", 3.4f,
+                "Speed while waddling after a player (slower than a walking player).");
+            PigSightRange = cfg.Bind("Pigmonster", "SightRange", 25,
+                "How far it can see players.");
+            PigLoseInterestTime = cfg.Bind("Pigmonster", "LoseInterestTime", 8f,
+                "Seconds without seeing its target before it gives up.");
+            PigChargeRange = cfg.Bind("Pigmonster", "ChargeRange", 11f,
+                "It starts a belly charge when it can see you from this close (and has a straight path to you).");
+            PigChargeWindup = cfg.Bind("Pigmonster", "ChargeWindup", 0.9f,
+                "Seconds it leans back and snorts before charging (your warning to get out of the way).");
+            PigChargeSpeed = cfg.Bind("Pigmonster", "ChargeSpeed", 13f,
+                "Speed of the charge.");
+            PigChargeTime = cfg.Bind("Pigmonster", "ChargeTime", 1.1f,
+                "Maximum seconds a charge lasts.");
+            PigChargeCooldown = cfg.Bind("Pigmonster", "ChargeCooldown", 4f,
+                "Minimum seconds between two charges.");
+            PigRecoverTime = cfg.Bind("Pigmonster", "RecoverTime", 2.2f,
+                "Seconds it stands bent over, out of breath, after a charge (your chance to hit it).");
+            PigSlamDamage = cfg.Bind("Pigmonster", "SlamDamage", 40,
+                "Damage when the charge hits you.");
+            PigBumpDamage = cfg.Bind("Pigmonster", "BumpDamage", 10,
+                "Damage when it simply bumps into you with its belly while chasing.");
+            PigKnockback = cfg.Bind("Pigmonster", "Knockback", 22f,
+                "How far the charge sends you flying (initial push speed). Bumps push half as hard.");
+            PigEatScrap = cfg.Bind("Pigmonster", "EatScrap", true,
+                "It looks for scrap lying on the floor inside the facility and eats it.");
+            PigEatTime = cfg.Bind("Pigmonster", "EatTime", 3.5f,
+                "Seconds it takes to pick up and eat one piece of scrap.");
+            PigFoodRange = cfg.Bind("Pigmonster", "FoodRange", 20,
+                "How far away it notices scrap on the floor.");
+            PigGrowthPerMeal = cfg.Bind("Pigmonster", "GrowthPerMeal", 0.06f,
+                "How much bigger it gets with every piece of scrap it eats (0.06 = 6%).");
+            PigMaxSize = cfg.Bind("Pigmonster", "MaxSize", 1.4f,
+                "It stops growing at this size (1.4 = 40% bigger than when it spawned).");
+            PigHealthPerMeal = cfg.Bind("Pigmonster", "HealthPerMeal", 1,
+                "Extra hit points for every piece of scrap it eats.");
+            PigDropEatenScrap = cfg.Bind("Pigmonster", "DropEatenScrap", true,
+                "When it dies, everything it ate comes back out (same items, same value).");
+            PigVoiceGap = cfg.Bind("Pigmonster", "VoiceGap", 2f,
+                "Seconds of silence between two plays of its voice (it repeats it nonstop).");
+
             ArrowSpeed = cfg.Bind("Bow", "ArrowSpeed", 45f,
                 "Speed of arrows shot by players.");
-            BowShotInterval = cfg.Bind("Bow", "ShotInterval", 0.8f,
-                "Minimum seconds between two shots of a player's bow.");
+            BowShotInterval = cfg.Bind("Bow", "ShotInterval", 1.0f,
+                "Seconds between two shots of a player's bow: after each shot you pull the next arrow and nock it " +
+                "(visible reload motion with a click). You cannot shoot until the arrow is nocked. Minimum 0.65.");
             ArrowsDropped = cfg.Bind("Bow", "ArrowsDropped", 3,
                 "Arrows dropped (together with the bow) when a Yangmonster dies.");
         }

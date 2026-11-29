@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0
+- New monster: **Pigmonster**, a morbidly obese glutton in glasses with a toothy grin. Exactly one spawns every round.
+  It repeats its sound nonstop with a 2 second pause (same loudness as the other monsters).
+  - Eats scrap lying on the floor inside the facility (the item is gone); every meal makes it bigger and gives +1 HP.
+  - Waddles after players, then leans back, snorts and charges belly-first: 40 damage and a big knockback.
+    Walking into you bumps you away (10 damage). After a charge it stops to catch its breath.
+  - 8 HP. When it dies, all the scrap it ate drops back out with the same value.
+  - Jeongmonster never attacks or eats Pigmonsters.
+- **Bow reload motion**: a loaded bow now shows an arrow nocked on the string. After every shot you can see the
+  string snap and the next arrow being pulled up and nocked (with a click); you can shoot again once it is nocked.
+  The control tips show `(ready)`, `(nocking...)` or `(empty)`. `ShotInterval` (the reload time) now defaults to 1.0.
+- Yangmonster arrows hit whatever is in the line of fire again, including Jeongmonsters and Pigmonsters
+  (reverts the 1.2.4 change; the friendly fire is intended).
+
 ## 1.2.4
 - Yangmonster's arrows now fly straight through Jeongmonsters (and other Yangmonsters) instead of hitting them,
   so the two monsters really never hurt each other. Arrows shot by players still hit every monster.

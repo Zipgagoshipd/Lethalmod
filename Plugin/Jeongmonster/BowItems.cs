@@ -130,7 +130,17 @@ namespace Jeongmonster
         {
             var bounds = new Bounds(new Vector3(0f, 0f, -0.06f), new Vector3(0.12f, BowMeshes.HalfLength * 2f + 0.06f, 0.24f));
             GameObject prefab = NewItemRoot("JeongmonsterBowItem", props, bounds, "Arrows: 0", out _);
-            Transform model = CreateBowVisual(prefab.transform, false).transform;
+            // 시위는 두 토막(가운데를 당길 수 있게) + 시위에 건 화살 (장전 모션은 BowItem 이 그림)
+            Transform model = CreateBowVisual(prefab.transform, true).transform;
+            PlaceSegmentLocal(model.Find("StringTop"), BowMeshes.TopTip, BowMeshes.RestNock);
+            PlaceSegmentLocal(model.Find("StringBottom"), BowMeshes.RestNock, BowMeshes.BottomTip);
+            var nocked = new GameObject(BowItem.NockedName) { layer = prefab.layer };
+            nocked.transform.SetParent(model, false);
+            foreach (Renderer r in CreateArrowVisual(nocked.transform).GetComponentsInChildren<Renderer>(true))
+            {
+                r.enabled = false;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             var bow = prefab.AddComponent<BowItem>();
             bow.itemProperties = props;
             bow.grabbable = true;
@@ -182,6 +192,22 @@ namespace Jeongmonster
                 s.localScale = new Vector3(BowMeshes.StringRadius, (b - a).magnitude, BowMeshes.StringRadius);
             }
             return model;
+        }
+
+        /// <summary>시위 한 토막을 부모(활 Model) 로컬 좌표 a 에서 b 까지 걸친다</summary>
+        public static void PlaceSegmentLocal(Transform seg, Vector3 a, Vector3 b, float radius = BowMeshes.StringRadius)
+        {
+            if (seg == null) return;
+            Vector3 d = b - a;
+            float len = d.magnitude;
+            if (len < 1e-4f)
+            {
+                seg.localScale = Vector3.zero;
+                return;
+            }
+            seg.localPosition = a;
+            seg.localRotation = Quaternion.FromToRotation(Vector3.up, d / len);
+            seg.localScale = new Vector3(radius, len, radius);
         }
 
         private static Transform NewSegment(Transform parent, string name, int layer)
@@ -269,8 +295,7 @@ namespace Jeongmonster
             if (p == null || bow == null || arrow == null || !IsLocal(p)) return;
             int slot = System.Array.IndexOf(p.ItemSlots, arrow);
             if (slot < 0) return;
-            bow.Ammo++;                       // 화면 표시용 예측 (서버가 확정값을 다시 보냄)
-            bow.RefreshText();
+            bow.SetAmmo(bow.Ammo + 1);        // 화면 표시용 예측 (서버가 확정값을 다시 보냄). 빈 활이면 화살을 거는 모션
             ArrowNet.SendMerge(bow);
             p.DestroyItemInSlotAndSync(slot);
         }

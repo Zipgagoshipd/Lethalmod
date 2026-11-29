@@ -135,9 +135,8 @@ namespace Jeongmonster
                     if (h.distance > bd || h.collider == null) continue;
                     var det = h.collider.GetComponent<EnemyAICollisionDetect>();
                     EnemyAI e = det != null ? det.mainScript : null;
+                    // 쏜 괴물 자신만 빼고, 화살이 날아가는 길에 있는 괴물은 누구든 맞는다 (Yangmonster 화살이 Jeongmonster 를 맞히는 것도 의도된 것)
                     if (e == null || e.isEnemyDead || e == _shooterEnemy) continue;
-                    // 괴물(Yangmonster)이 쏜 화살은 Jeongmonster/Yangmonster 를 그냥 지나간다 (두 괴물은 서로 공격하지 않음)
-                    if (_shooterEnemy != null && (e is JeongmonsterAI || e is YangmonsterAI)) continue;
                     bd = h.distance;
                     enemy = e;
                     hitCol = h.collider;

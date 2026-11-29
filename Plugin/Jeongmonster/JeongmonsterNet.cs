@@ -10,6 +10,7 @@ namespace Jeongmonster
     /// 클라이언트 -> 서버 : RequestCarry(플레이어 번호), TakeScrap(플레이어 번호, 아이템 NetworkObjectId)
     ///                      피해자 본인의 클라이언트만 보낼 수 있다 (서버가 보낸 사람을 확인).
     /// 서버 -> 모두      : BeginCarry, BeginEatScrap, CancelCarry, BeginEatMonster
+    ///                      PigBeginEat(아이템), PigEndEat(먹은 개수, 못 먹었으면 -1) - Pigmonster 가 바닥 폐품을 먹을 때
     /// </summary>
     internal static class JeongmonsterNet
     {
@@ -23,6 +24,8 @@ namespace Jeongmonster
             BeginEatScrap = 11,
             CancelCarry = 12,
             BeginEatMonster = 13,
+            PigBeginEat = 20,
+            PigEndEat = 21,
         }
 
         private static CustomMessagingManager _registeredOn;
@@ -56,7 +59,7 @@ namespace Jeongmonster
         }
 
         /// <summary>서버 전용: 모든 클라이언트(호스트 자신 포함)에게 알린다.</summary>
-        public static void Broadcast(Op op, JeongmonsterAI ai, int playerIndex, ulong arg = 0)
+        public static void Broadcast(Op op, EnemyAI ai, int playerIndex, ulong arg = 0)
         {
             EnsureRegistered();
             NetworkManager nm = NetworkManager.Singleton;
@@ -150,6 +153,13 @@ namespace Jeongmonster
 
         private static void HandleClient(Op op, ulong enemyId, int playerIndex, ulong arg)
         {
+            if (op == Op.PigBeginEat || op == Op.PigEndEat)
+            {
+                if (!(FindEnemy(enemyId) is PigmonsterAI pig)) return;
+                if (op == Op.PigBeginEat) pig.BeginEatLocal(FindItem(arg));
+                else pig.EndEatLocal(playerIndex >= 0, playerIndex);
+                return;
+            }
             JeongmonsterAI ai = FindAI(enemyId);
             if (ai == null) return;
             switch (op)

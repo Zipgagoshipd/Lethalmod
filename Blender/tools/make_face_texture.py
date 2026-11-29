@@ -91,7 +91,119 @@ PROFILES = {
         "skin_boxes": [(800, 900, 330, 430), (950, 1000, 420, 520)],
         "match_colors_to": "yang",   # 정면 사진(실내)과 색이 맞도록 피부/머리색을 맞춤
     },
+    "pig": {
+        # Pigmonster: 정면, 흰 배경, 곱슬머리, 검은 뿔테 안경, 이를 보이며 웃는 얼굴. 470px 로 작아서 3배로 키워서 처리.
+        # 아래 좌표는 모두 원본(470px) 사진 기준 (upscale 배율은 build 에서 곱함)
+        "src": "pig_face.png",
+        "upscale": 3,
+        "landmarks": {
+            "eye_r": (204.5, 216.5), "eye_l": (255, 217), "nose_tip": (228, 240),
+            "mouth_r": (208.5, 259.5), "mouth_l": (245, 261), "lip_top": (227, 250), "lip_bottom": (228, 270),
+            "chin": (229, 290), "cheek_r": (176, 234), "cheek_l": (285, 234), "jaw_r": (181, 272),
+            "jaw_l": (277, 272), "temple_r": (171, 198), "temple_l": (295, 198), "head_top": (236, 121),
+            "eye_r_out": (194.5, 216.5), "eye_r_in": (215, 217.5), "eye_l_in": (245, 217.5), "eye_l_out": (265, 216.5),
+        },
+        # 안경테 (원본 좌표, 밝기 단면으로 잰 테의 가운데 선): 렌즈 테 2개(닫힌 선), 코 위 다리, 귀 쪽 다리(경첩).
+        # 사진에서는 지우고 build_monster.py 가 같은 자리에 3D 안경을 만든다 (face_info 의 "glasses").
+        "glasses": {
+            "rims": [
+                [(191.0, 208.5), (196.0, 207.2), (205.0, 207.0), (212.0, 207.3), (217.0, 208.4), (220.5, 209.8),
+                 (223.2, 211.8), (223.8, 216.0), (223.0, 221.5), (221.8, 226.0), (219.5, 229.3), (216.5, 232.3),
+                 (212.0, 233.6), (204.0, 233.8), (197.0, 233.3), (194.0, 231.5), (192.6, 229.5), (190.3, 225.0),
+                 (189.6, 220.0), (188.6, 214.0), (189.0, 210.5)],
+                [(236.0, 211.5), (238.5, 209.6), (242.0, 208.8), (250.0, 208.1), (258.0, 208.3), (264.0, 208.8),
+                 (268.5, 209.8), (270.8, 212.0), (270.2, 216.0), (268.6, 221.0), (267.3, 226.0), (265.8, 230.0),
+                 (263.5, 232.6), (258.0, 233.9), (250.0, 235.0), (244.0, 234.6), (240.5, 233.2), (238.5, 231.0),
+                 (236.8, 228.5), (235.6, 225.0), (234.8, 220.0), (233.8, 215.5)],
+            ],
+            "bridge": [(223.0, 213.0), (229.0, 212.8), (234.5, 213.2)],
+            "temples": [[(189.0, 209.5), (183.0, 209.2), (176.0, 209.0)], [(270.5, 211.0), (279.0, 211.8), (288.0, 212.4)]],
+            "rim_width": 2.4, "bridge_width": 4.5, "temple_width": 3.0,
+        },
+        "ear_rows": (207, 252),      # 귀가 머리 옆으로 튀어나온 줄 (머리 윤곽 맞출 때 건너뜀)
+        "hair_tile": (142, 186, 202, 266),   # 곱슬머리만 있는 부분 (y0, y1, x0, x1) -> 정수리/뒤통수 머리카락 무늬
+        "teeth_box": (252, 268, 212, 246),   # 이 (조금 밝게: 3D 입 안 그늘에서도 하얗게 보이게)
+        "pr_fg": ((233, 205), (78, 100)),
+        "fg": [((230, 238), (42, 50)), ((233, 160), (48, 28))],
+        "core": ((230, 240), (46, 54)),
+        "bg_rects": [(0, 0, 470, 105), (0, 305, 470, 470)],   # 위쪽 흰 배경, 아래 = 검은 티셔츠
+        "bright_rows": 470,          # 흰/밝은 회색 배경 (어디든)
+        "alpha_erode": 9, "alpha_blur": 5,
+        "hair_box": (128, 185, 190, 280),
+        "skin_boxes": [(240, 254, 184, 198), (240, 254, 259, 273)],
+    },
 }
+
+
+def scaled_profile(P, k):
+    """원본 사진 좌표로 적은 프로필을 k 배 키운 사진 좌표로 바꾼다."""
+    if k == 1:
+        return P
+    Q = dict(P)
+    Q["landmarks"] = {n: (int(round(x * k)), int(round(y * k))) for n, (x, y) in P["landmarks"].items()}
+    ell = lambda e: ((int(e[0][0] * k), int(e[0][1] * k)), (int(e[1][0] * k), int(e[1][1] * k)))
+    Q["pr_fg"] = ell(P["pr_fg"])
+    Q["fg"] = [ell(e) for e in P["fg"]]
+    Q["core"] = ell(P["core"])
+    Q["bg_rects"] = [tuple(int(v * k) for v in r) for r in P["bg_rects"]]
+    Q["bright_rows"] = int(P["bright_rows"] * k)
+    Q["hair_box"] = tuple(int(v * k) for v in P["hair_box"])
+    if P.get("hair_tile"):
+        Q["hair_tile"] = tuple(int(v * k) for v in P["hair_tile"])
+    Q["skin_boxes"] = [tuple(int(v * k) for v in b) for b in P["skin_boxes"]]
+    if P.get("cut"):
+        Q["cut"] = [(int(x * k), int(y * k)) for x, y in P["cut"]]
+    Q["fill_holes"] = int(P.get("fill_holes", 1500) * k * k)
+    return Q
+
+
+def glasses_mask(shape, G, k):
+    """안경테 영역 마스크 (k 배 키운 사진 좌표). 테의 가운데 선을 정해진 굵기로 그린다."""
+    h, w = shape[:2]
+    m = np.zeros((h, w), np.uint8)
+    S = 8   # 소수점 좌표를 그리기 위한 정밀도 (cv2 shift)
+
+    def draw(pts, closed, width):
+        p = np.round(np.array(pts) * k * S).astype(np.int32)
+        cv2.polylines(m, [p], closed, 1, max(1, int(round(width * k))), cv2.LINE_8, 3)
+
+    for rim in G["rims"]:
+        draw(rim, True, G["rim_width"])
+    draw(G["bridge"], False, G["bridge_width"])
+    for t in G["temples"]:
+        draw(t, False, G["temple_width"])
+    return m
+
+
+def remove_glasses(img, G):
+    """
+    안경테 지우기: 지정한 테 모양 근처(3px)의 어두운 픽셀 + 테 모양 자체를 마스크로 잡고,
+    주변 피부색을 부드럽게 끌어와 채운다 (정규화 블러를 여러 크기로 = pull-push). 경계는 살짝 섞음.
+    """
+    base = glasses_mask(img.shape, G, 1)
+    near = cv2.dilate(base, np.ones((5, 5), np.uint8))
+    lum = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    # 주변 피부 밝기보다 확실히 어두운 곳 = 테 (테 가장자리의 반쯤 섞인 픽셀 포함)
+    local = cv2.GaussianBlur(lum, (0, 0), 6)
+    dark = (lum < local - 18) | (lum < 110)
+    m = (base | (near & dark)).astype(np.uint8)
+    m = cv2.dilate(m, np.ones((3, 3), np.uint8))
+    valid = (1 - m).astype(np.float32)
+    src = img.astype(np.float32)
+    fill = np.zeros_like(src)
+    got = np.zeros(m.shape, np.float32)
+    for sigma in (1.5, 3, 6, 12):
+        wsum = cv2.GaussianBlur(valid, (0, 0), sigma)
+        csum = cv2.GaussianBlur(src * valid[..., None], (0, 0), sigma)
+        est = csum / np.maximum(wsum, 1e-4)[..., None]
+        ok = (wsum > 0.08) & (got == 0)
+        fill[ok] = est[ok]
+        got[ok] = 1
+    rng = np.random.default_rng(11)
+    fill += rng.normal(0, 2.0, fill.shape).astype(np.float32)     # 피부 결 (너무 매끈하지 않게)
+    a = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 0.8)[..., None]
+    out = src * (1 - a) + fill * a
+    return out.clip(0, 255).astype(np.uint8), m
 
 
 def segment_head(img, P):
@@ -184,6 +296,24 @@ def build(name, P):
     img = cv2.imread(src, cv2.IMREAD_COLOR)
     if img is None:
         raise SystemExit(f"cannot read {src}")
+    if P.get("glasses"):
+        # 안경테를 지우고 주변 피부로 메움 (원본 크기에서. 3D 안경을 따로 씌움)
+        img, gm = remove_glasses(img, P["glasses"])
+        cv2.imwrite(os.path.join(OUT_DIR, f"face_glasses_mask_{name}.png"), gm * 255)
+    if P.get("teeth_box"):
+        y0, y1, x0, x1 = P["teeth_box"]
+        roi = img[y0:y1, x0:x1].astype(np.float32)
+        lum = roi.mean(axis=2, keepdims=True)
+        teeth = np.clip((lum - 120) / 60, 0, 1)            # 밝은 곳(이)만
+        roi = roi + teeth * (roi * 0.22 + 18)
+        img[y0:y1, x0:x1] = roi.clip(0, 255).astype(np.uint8)
+    k = P.get("upscale", 1)
+    if k != 1:
+        # 작은 사진: 크게 키우고 살짝 선명하게 (텍스처로 구울 때 덜 뭉개지게)
+        img = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_LANCZOS4)
+        soft = cv2.GaussianBlur(img, (0, 0), 1.2 * k)
+        img = cv2.addWeighted(img, 1.3, soft, -0.3, 0)
+    P = scaled_profile(P, k)
     h, w = img.shape[:2]
     L = P["landmarks"]
 
@@ -202,6 +332,19 @@ def build(name, P):
         skin_region[y0:y1, x0:x1] = 1
     skin_bgr = tuple(int(c) for c in np.median(img[(skin_region & mask).astype(bool)], axis=0))
 
+    if P.get("hair_tile"):
+        # 머리카락 무늬 타일: 사진의 곱슬머리 부분을 반 칸 밀린 복사본과 가장자리에서 섞어 이음매 없이 반복되게
+        y0, y1, x0, x1 = P["hair_tile"]
+        t = img[y0:y1, x0:x1].astype(np.float32)
+        th, tw = t.shape[:2]
+        t2 = np.roll(t, (th // 2, tw // 2), axis=(0, 1))
+        wy = 1 - np.abs(np.linspace(-1, 1, th))[:, None]
+        wx = 1 - np.abs(np.linspace(-1, 1, tw))[None, :]
+        wgt = np.clip(np.minimum(wy, wx) * 2.2, 0, 1)[..., None]
+        tile = t * wgt + t2 * (1 - wgt)
+        soft = cv2.GaussianBlur(tile, (0, 0), 2.0)
+        tile = cv2.addWeighted(tile, 1.6, soft, -0.6, 0)          # 곱슬 결이 보이게 선명하게
+        cv2.imwrite(os.path.join(OUT_DIR, f"face_hairtile_{name}.png"), tile.clip(0, 255).astype(np.uint8))
     filled = fill_outside(img, mask, hair_bgr)
     cv2.imwrite(os.path.join(OUT_DIR, f"face_projection_{name}.png"), filled)
     cv2.imwrite(os.path.join(OUT_DIR, f"face_head_mask_{name}.png"), mask * 255)
@@ -231,8 +374,19 @@ def build(name, P):
         "size": [w, h],
         "hair_rgb": [hair_bgr[2], hair_bgr[1], hair_bgr[0]],
         "skin_rgb": [skin_bgr[2], skin_bgr[1], skin_bgr[0]],
-        "landmarks": {k: [float(x), float(y)] for k, (x, y) in L.items()},
+        "landmarks": {n: [float(x), float(y)] for n, (x, y) in L.items()},
     }
+    if P.get("ear_rows"):
+        info["ear_rows"] = [P["ear_rows"][0] * k, P["ear_rows"][1] * k]
+    if P.get("glasses"):
+        G = P["glasses"]
+        sc = lambda line: [[x * k, y * k] for x, y in line]
+        info["glasses"] = {
+            "rims": [sc(r) for r in G["rims"]],
+            "bridge": sc(G["bridge"]),
+            "temples": [sc(t) for t in G["temples"]],
+            "rim_width": G["rim_width"] * k, "bridge_width": G["bridge_width"] * k, "temple_width": G["temple_width"] * k,
+        }
     with open(os.path.join(OUT_DIR, f"face_info_{name}.json"), "w") as f:
         json.dump(info, f, indent=2)
     print(name, "hair", info["hair_rgb"], "skin", info["skin_rgb"])

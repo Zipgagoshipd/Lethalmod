@@ -6,6 +6,7 @@
   bow_twang.wav : 시위를 놓는 소리 (현 튕김 + 바람 가르는 소리)
   arrow_hit.wav : 화살이 박히는 소리 (둔탁한 쿵 + 딱)
   bow_draw.wav  : 시위를 당기는 소리 (나무 삐걱임)
+  arrow_nock.wav: 화살을 활에 거는 소리 (화살대가 활에 스치는 소리 + 오늬가 시위에 딸깍 걸리는 소리)
 """
 import os
 import wave
@@ -98,6 +99,26 @@ def draw():
     return (out + rub) * env
 
 
+def nock():
+    dur = 0.34
+    t = np.arange(int(dur * SR)) / SR
+    # 0~0.2초: 화살대가 활 손잡이 위를 미끄러지는 사각거림
+    slide_env = np.clip(t / 0.03, 0, 1) * np.clip((0.2 - t) / 0.05, 0, 1)
+    slide = band(rng.normal(0, 1, len(t)), 1200, 6000) * slide_env * 0.22
+    # 0.22초: 딸깍 (짧고 높은 나무 소리 두 번)
+    click = np.zeros(len(t))
+    for t0, f0, a in ((0.215, 2400, 1.0), (0.232, 1600, 0.55)):
+        tt = t - t0
+        m = tt >= 0
+        click[m] += a * np.sin(2 * np.pi * f0 * tt[m]) * np.exp(-tt[m] * 300)
+        click[m] += a * 0.6 * band(rng.normal(0, 1, len(t)), 2500, 9000)[m] * np.exp(-tt[m] * 500)
+    # 시위가 살짝 떨림
+    tt = np.clip(t - 0.22, 0, None)
+    hum = np.sin(2 * np.pi * 150 * tt) * np.exp(-tt * 30) * (t >= 0.22) * 0.25
+    return slide + click + hum
+
+
 save("bow_twang.wav", twang())
 save("arrow_hit.wav", hit())
 save("bow_draw.wav", draw(), 0.5)
+save("arrow_nock.wav", nock(), 0.6)

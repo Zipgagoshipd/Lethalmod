@@ -1,10 +1,11 @@
 # Jeongmonster
 
-Two disturbingly human monsters, exactly as tall as you, each wearing a real face (and a T-shirt with a photo
-printed on the front and back).
+Three disturbingly human monsters, exactly as tall as you, each wearing a real face.
 
 - **Jeongmonster** — a laughing scrap thief that eats you, eats other monsters and breeds.
 - **Yangmonster** — a blank-faced archer with a bow. Fragile, but it shoots to kill.
+- **Pigmonster** — a grinning, morbidly obese glutton in glasses. It eats the scrap you left on the floor and
+  body-slams you with its belly.
 
 ## Jeongmonster
 
@@ -31,7 +32,7 @@ It never spawns naturally after that — the only way there can be more of them 
 - The baby is tiny at first, **grows to full size in 3 seconds**, and then acts like any other Jeongmonster.
 - Unkillable monsters (Coil-head, Jester...) are left alone unless you enable `EatUnkillableMonsters`.
   At most 8 Jeongmonsters can be alive at once (`MaxJeongmonsters`).
-- It **never touches a Yangmonster**.
+- It **never touches a Yangmonster or a Pigmonster**.
 
 After eating (scrap or a player) it is full for a while and ignores everyone.
 It has 4 HP — a few shovel hits will kill it.
@@ -45,9 +46,23 @@ Tip: if it starts *walking* toward you, grab some scrap. Losing your loot beats 
   again and again. Watch for the draw and move.
 - It never stops talking: one of its three lines at random, a 2 second pause, then another.
 - It has **1 HP**: any hit kills it.
-- It only shoots players. Jeongmonsters and Yangmonsters never hurt each other — its arrows fly straight through a
-  Jeongmonster.
+- It only aims at players (and Jeongmonsters leave it alone), but its arrows hit **whatever is in the way**:
+  a Jeongmonster or Pigmonster standing between you and the archer takes the arrow instead.
 - When it dies it drops a **bow and 3 arrows** that you can use.
+
+## Pigmonster
+
+- **Exactly one per round** inside the facility. It never spawns naturally.
+- It never stops grunting: its sound, then a 2 second pause, then again. You will hear it coming.
+- **It eats scrap.** It waddles around looking for scrap lying on the floor, picks it up and eats it — the item is gone.
+  Every meal makes it a little **bigger** and gives it **+1 HP**.
+- When it sees you it waddles after you (slower than you walk). When it gets close with a clear path it **leans back,
+  snorts and paws the floor** — that is your warning — then **charges belly-first**. A hit deals **40 damage** and
+  sends you flying. Even its walking belly bumps you away (10 damage).
+- After a charge it has to **stop and catch its breath** for a couple of seconds, hands on its knees. Hit it then.
+- It has **8 HP** (plus what it ate). Arrows follow the bow rules below.
+- **When it dies, everything it ate comes back out** — the same items, with the same value.
+- Jeongmonsters leave it alone. Yangmonster arrows still hit it if it stands in the way.
 
 ## Bow & arrows
 
@@ -58,6 +73,9 @@ Tip: if it starts *walking* toward you, grab some scrap. Losing your loot beats 
 
 - The same rules apply to the Yangmonster's arrows and to yours. Yes, you can shoot your friends.
 - **Left click** to shoot where you are looking. The number of loaded arrows is shown in the control tips and on the scanner.
+- **Reloading is visible**: a loaded bow has an arrow nocked on the string. After each shot the string snaps, you pull the
+  next arrow up and slide it onto the string (click). You can only shoot once it is nocked — the control tips say
+  `(ready)`, `(nocking...)` or `(empty)`.
 - Picking up an arrow **loads it into the bow in your inventory** (it does not take a slot). If you have no bow,
   the arrow is carried like a normal item and gets loaded as soon as you pick up a bow.
 - The bow and arrows **never spawn as scrap and are not sold** — the only way to get them is to kill a Yangmonster.
@@ -81,13 +99,13 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 | Scrap | EatScrapTime | 4.5 | seconds spent eating the scrap |
 | Scrap | SatisfiedTime | 15 | seconds it ignores players after eating |
 | Scrap | AnyItemCounts | false | true = flashlights/shovels also count as "holding scrap" |
-| Visual | SizeRelativeToPlayer | 1.0 | height of both monsters compared to a player (1.2 = 20% taller) |
+| Visual | SizeRelativeToPlayer | 1.0 | height of all monsters compared to a player (1.2 = 20% taller) |
 | Monsters | EatMonsters | true | hunts and eats other monsters |
 | Monsters | BreedAfterEating | true | gives birth after eating a monster |
 | Monsters | GrowTime | 3 | seconds for a newborn to grow to full size |
 | Monsters | MaxJeongmonsters | 8 | births stop at this many alive |
 | Monsters | EatUnkillableMonsters | false | also eat Coil-heads, Jesters, etc. |
-| Audio | VoiceVolume | 2.0 | voice loudness of both monsters (1.0 = original sound, max 4.0) |
+| Audio | VoiceVolume | 2.0 | voice loudness of all monsters (1.0 = original sound, max 4.0) |
 | Audio | ContinuousVoice | true | the Jeongmonster voice loops nonstop while it is alive |
 | Yangmonster | GuaranteedSpawn | true | spawn one Yangmonster every round |
 | Yangmonster | SpawnDelayMin / Max | 20 / 100 | seconds after landing for its spawn |
@@ -97,8 +115,19 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 | Yangmonster | ArrowSpeed | 30 | speed of its arrows |
 | Yangmonster | AimSpread | 1.6 | random aiming error in degrees |
 | Yangmonster | VoiceGap | 2 | seconds of silence between its voice lines |
+| Pigmonster | GuaranteedSpawn | true | spawn one Pigmonster every round |
+| Pigmonster | SpawnDelayMin / Max | 30 / 110 | seconds after landing for its spawn |
+| Pigmonster | Health | 8 | hit points (+1 per scrap eaten, `HealthPerMeal`) |
+| Pigmonster | ChaseSpeed / ChargeSpeed | 3.4 / 13 | waddling / charging speed |
+| Pigmonster | ChargeRange / ChargeWindup | 11 / 0.9 | it charges from this close, after this warning |
+| Pigmonster | SlamDamage / BumpDamage | 40 / 10 | damage of the charge / of a belly bump |
+| Pigmonster | RecoverTime | 2.2 | seconds it stays out of breath after a charge |
+| Pigmonster | EatScrap / EatTime | true / 3.5 | eats scrap from the floor, seconds per item |
+| Pigmonster | GrowthPerMeal / MaxSize | 0.06 / 1.4 | how much it grows per meal / maximum size |
+| Pigmonster | DropEatenScrap | true | eaten scrap comes back out when it dies |
+| Pigmonster | VoiceGap | 2 | seconds of silence between two plays of its sound |
 | Bow | ArrowSpeed | 45 | speed of arrows shot by players |
-| Bow | ShotInterval | 0.8 | minimum seconds between two shots |
+| Bow | ShotInterval | 1.0 | seconds to nock the next arrow after a shot (min 0.65) |
 | Bow | ArrowsDropped | 3 | arrows dropped with the bow when a Yangmonster dies |
 
 The host's AI settings are used, so it is best if everyone uses the same config.
