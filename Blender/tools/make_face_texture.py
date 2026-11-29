@@ -15,7 +15,14 @@
 짝지어 사진을 휘어서(Thin Plate Spline) 정확히 입힌다. 사진을 바꾸면 이 좌표들을 다시 찍어주면 된다.
 _r = 사진 속 사람의 오른쪽(= 보는 사람 기준 왼쪽), _l = 사람의 왼쪽
 
-필요 패키지: pip install opencv-python-headless numpy pillow scipy
+정면이 아닌 사진 (profile 에 "frontalize"): 아래에서 올려 찍은 셀카처럼 각도가 심한 사진은 먼저 "정면 얼굴"로 편다.
+  1. detect_face_mesh.py 로 뽑아 둔 MediaPipe 얼굴 그물(478점)을, 손으로 찍은 확실한 점(ctrl)에 맞게 보정
+  2. MediaPipe 표준 얼굴(Blender/source/mediapipe_canonical_face_model.obj)의 정면 배치로 삼각형마다 옮김
+     (입은 사진처럼 벌리고, 눈/입 구멍도 채움)
+  3. 사진에서 안 보이는(돌아간) 쪽 얼굴은 잘 보이는 반대쪽을 좌우 반전해서 채움
+  -> face_projection_<이름>.png 가 정면 얼굴이 되고, 특징점도 정면 이미지 좌표로 저장된다.
+
+필요 패키지: pip install opencv-python-headless numpy pillow scipy  (정면화는 mediapipe 불필요: 결과 JSON 사용)
 """
 import json
 import os
@@ -49,14 +56,19 @@ PROFILES = {
     "yang": {
         # 아래에서 올려 찍은 활짝 웃는 사진 (천장 배경)
         "src": "yang_face.jpg",
-        "landmarks": {
-            "eye_r": (1010, 420), "eye_l": (1580, 560), "nose_tip": (1380, 700),
-            "mouth_r": (920, 1090), "mouth_l": (1680, 1090), "lip_top": (1300, 990), "lip_bottom": (1300, 1320),
-            "chin": (1290, 1490), "cheek_r": (460, 800), "cheek_l": (1810, 840), "jaw_r": (480, 1200),
-            "jaw_l": (1780, 1240), "temple_r": (300, 520), "temple_l": (1750, 480), "head_top": (1100, 10),
-            # 웃느라 가늘어진 눈의 양 끝, 귀 중심
-            "eye_r_out": (789, 394), "eye_r_in": (1128, 489), "eye_l_in": (1461, 552), "eye_l_out": (1702, 589),
-            "ear_r": (383, 860),
+        # 정면화: MediaPipe 점 번호 -> 사진에서 확실하게 찍은 위치 (얼굴 그물 보정용)
+        "frontalize": {
+            "mesh": "yang_face_mediapipe.json",
+            "ctrl": {
+                468: (1027, 418), 473: (1608, 566),                       # 눈동자
+                33: (790, 395), 133: (1128, 489), 362: (1463, 553), 263: (1685, 608),   # 눈 양 끝
+                159: (1000, 392), 145: (1005, 437), 386: (1608, 546), 374: (1608, 594),  # 눈꺼풀 가운데
+                1: (1405, 700),                                            # 코끝
+                61: (902, 1103), 291: (1660, 1120),                        # 입꼬리
+                0: (1290, 987), 17: (1300, 1350),                          # 윗입술 위 / 아랫입술 아래
+                13: (1300, 1078), 14: (1300, 1232),                        # 벌어진 입: 윗입술 아래 끝 / 아랫입술 위 끝
+                234: (460, 800), 454: (1810, 840),                         # 얼굴 옆 윤곽
+            },
         },
         "pr_fg": ((1100, 760), (840, 790)),
         "fg": [((1220, 880), (520, 470))],
@@ -131,8 +143,251 @@ def fill_outside(img, mask, hair_bgr):
     return out.clip(0, 255).astype(np.uint8)
 
 
+# ====================================================================== 정면화 (각도가 심한 사진)
+
+SRC_DIR = os.path.join(ROOT, "source")
+CANONICAL = os.path.join(SRC_DIR, "mediapipe_canonical_face_model.obj")
+# 정면 이미지에서 build_monster.py 로 넘길 특징점 = MediaPipe 점 번호 (eyeR/eyeL = 눈 구멍 가운데)
+FRONT_KEYS = {
+    "eye_r": "eyeR", "eye_l": "eyeL",
+    "eye_r_out": 33, "eye_r_in": 133, "eye_l_in": 362, "eye_l_out": 263,
+    "eye_r_top": 159, "eye_r_bot": 145, "eye_l_top": 386, "eye_l_bot": 374,
+    "nose_tip": 1, "mouth_r": 61, "mouth_l": 291, "lip_top": 0, "lip_bottom": 17,
+    "stomion_top": 13, "stomion_bot": 14, "chin": 152,
+    "cheek_r": 234, "cheek_l": 454, "jaw_r": 172, "jaw_l": 397, "forehead_top": 10,
+}
+# 표준 얼굴 그물에서 비어 있는 곳 (눈, 입) 테두리. 가운데 점과 이어서 채운다. 두 번째 값 = 사진 쪽 가운데 점 번호
+HOLES = {
+    "eyeR": ([33, 246, 161, 160, 159, 158, 157, 173, 133, 155, 154, 153, 145, 144, 163, 7], 468),
+    "eyeL": ([263, 466, 388, 387, 386, 385, 384, 398, 362, 382, 381, 380, 374, 373, 390, 249], 473),
+    "mouth": ([78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95], None),
+}
+FRONT_SCALE = 60.0   # 정면 이미지 픽셀 / 표준 얼굴 cm
+
+
+def _cross2(a, b):
+    return float(a[0] * b[1] - a[1] * b[0])
+
+
+def _smooth(e0, e1, x):
+    k = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return k * k * (3 - 2 * k)
+
+
+def pull_push(img, w):
+    """가중치 w 인 픽셀만 믿고, 나머지는 거친 단계에서 부드럽게 채움 (줄무늬 없는 구멍 메우기)"""
+    imgs, ws = [img * w[..., None]], [w]
+    while min(ws[-1].shape) > 8:
+        imgs.append(cv2.pyrDown(imgs[-1]))
+        ws.append(cv2.pyrDown(ws[-1]))
+    cur = imgs[-1] / np.maximum(ws[-1], 1e-6)[..., None]
+    for k in range(len(imgs) - 2, -1, -1):
+        up = cv2.pyrUp(cur, dstsize=(imgs[k].shape[1], imgs[k].shape[0]))
+        conf = np.clip(ws[k] * 4, 0, 1)[..., None]
+        cur = imgs[k] / np.maximum(ws[k], 1e-6)[..., None] * conf + up * (1 - conf)
+    return cur
+
+
+def load_canonical():
+    V, T = [], []
+    with open(CANONICAL) as f:
+        for line in f:
+            if line.startswith("v "):
+                V.append([float(a) for a in line.split()[1:4]])
+            elif line.startswith("f "):
+                T.append([int(p.split("/")[0]) - 1 for p in line.split()[1:4]])
+    return np.array(V), [tuple(t) for t in T]
+
+
+def frontalize(img, head_mask, P):
+    """
+    각도가 심한 얼굴 사진 -> 정면 얼굴 이미지.
+    반환: (정면 이미지 BGR, 덮인 영역 0/1, {특징점 이름: (x, y) 정면 픽셀})
+    """
+    from scipy.interpolate import RBFInterpolator
+
+    F_ = P["frontalize"]
+    with open(os.path.join(SRC_DIR, F_["mesh"])) as f:
+        det = json.load(f)
+    W, H = det["size"]
+    pts = np.array(det["pts"])
+    pose = np.array(det["pose"])
+    V, T = load_canonical()
+
+    # 1) 그물 보정: 손으로 찍은 점에 맞게 전체 그물을 부드럽게 이동 (TPS)
+    ctrl = F_["ctrl"]
+    ids = list(ctrl)
+    src = pts[ids, :2]
+    dst = np.array([ctrl[i] for i in ids], float)
+    rbf = RBFInterpolator(src, dst - src, kernel="thin_plate_spline", smoothing=1.0)
+    P2 = pts[:, :2] + rbf(pts[:, :2])
+
+    # 2) 점마다 사진에서 보이는 정도 (자세로 돌린 표준 얼굴의 법선 vs 카메라 방향) x 사진 안 x 머리 영역 안
+    Vc = V @ pose[:3, :3].T + pose[:3, 3]
+    Vn = np.zeros_like(Vc)
+    for a, b, c in T:
+        n = np.cross(Vc[b] - Vc[a], Vc[c] - Vc[a])
+        Vn[a] += n
+        Vn[b] += n
+        Vn[c] += n
+    Vn /= np.linalg.norm(Vn, axis=1, keepdims=True)
+    vis = (Vn * (-Vc / np.linalg.norm(Vc, axis=1, keepdims=True))).sum(1)
+    n0 = len(V)
+    inside = (P2[:n0, 0] >= 0) & (P2[:n0, 0] < W) & (P2[:n0, 1] >= 0) & (P2[:n0, 1] < H)
+    eroded = cv2.erode(head_mask * 255, np.ones((21, 21), np.uint8))
+    in_head = np.zeros(n0)
+    for i in np.where(inside)[0]:
+        in_head[i] = eroded[int(P2[i, 1]), int(P2[i, 0])] / 255.0
+    wv = _smooth(0.0, 0.5, vis) * inside * in_head
+
+    # 3) 정면 배치 = 표준 얼굴 (x, y). 입은 사진만큼 벌림 (아랫입술/턱을 아래로)
+    Fl = V[:, :2].copy()
+    ym = (Fl[13, 1] + Fl[14, 1]) / 2
+    half = abs(Fl[61, 0] - Fl[291, 0]) / 2
+    open_cm = np.linalg.norm(P2[14] - P2[13]) / np.linalg.norm(P2[291] - P2[61]) * 2 * half
+    below = Fl[:, 1] < ym - 1e-3
+    wx = np.clip(1 - (Fl[:, 0] / (1.15 * half)) ** 2, 0, 1) ** 0.6
+    Fl[below, 1] -= open_cm * wx[below]
+
+    # 4) 눈/입 구멍 채우기
+    Fx, Px, Wx, extra = list(Fl), list(P2[:n0]), list(wv), {}
+    T = list(T)
+    for name, (loop, centre) in HOLES.items():
+        k = len(Fx)
+        extra[name] = k
+        Fx.append(Fl[loop].mean(0))
+        Px.append(P2[centre] if centre is not None else P2[loop].mean(0))
+        Wx.append(wv[loop].mean())
+        for i in range(len(loop)):
+            T.append((loop[i], loop[(i + 1) % len(loop)], k))
+    Fx, Px, Wx = np.array(Fx), np.array(Px), np.array(Wx)
+    mirror = [int(np.argmin(np.linalg.norm(V - np.array([-v[0], v[1], v[2]]), axis=1))) for v in V]
+    mirror += [extra["eyeL"], extra["eyeR"], extra["mouth"]]
+
+    # 사진에서 많이 눌려 찍힌(정면으로 펴면 크게 늘어나는) 부분은 흐리게 늘어나므로 덜 믿는다.
+    # 삼각형마다 (정면 넓이 / 사진 넓이) 를 전체 중앙값과 비교 -> 꼭짓점에 평균 -> 가중치에 곱함
+    ratios = np.zeros(len(T))
+    for k, (a_, b_, c_) in enumerate(T):
+        sa = abs(_cross2(Px[b_] - Px[a_], Px[c_] - Px[a_])) + 1e-6
+        fa = abs(_cross2(Fx[b_] - Fx[a_], Fx[c_] - Fx[a_])) + 1e-9
+        ratios[k] = fa / sa
+    ratios /= np.median(ratios)
+    acc, cnt = np.zeros(len(Fx)), np.zeros(len(Fx))
+    for k, tri in enumerate(T):
+        for v in tri:
+            acc[v] += ratios[k]
+            cnt[v] += 1
+    stretch = acc / np.maximum(cnt, 1)
+    Wx = Wx * _smooth(5.0, 2.0, stretch)
+
+    # 5) 정면 이미지로 삼각형마다 옮김: 그대로(A) / 좌우 반대쪽에서(B)
+    x0, x1 = Fl[:, 0].min() - 1, Fl[:, 0].max() + 1
+    y0, y1 = Fl[:, 1].min() - 1, Fl[:, 1].max() + 1
+    OW, OH = int((x1 - x0) * FRONT_SCALE), int((y1 - y0) * FRONT_SCALE)
+    Fp = np.stack([(Fx[:, 0] - x0) * FRONT_SCALE, (y1 - Fx[:, 1]) * FRONT_SCALE], 1)
+
+    def render(src_of, flip):
+        out = np.zeros((OH, OW, 3), np.float32)
+        wmap = np.zeros((OH, OW), np.float32)
+        cov = np.zeros((OH, OW), np.float32)
+        for tri in T:
+            s_ = np.float32([Px[src_of(v)] for v in tri])
+            dd = np.float32([Fp[v] for v in tri])
+            area_d = _cross2(dd[1] - dd[0], dd[2] - dd[0])
+            if abs(area_d) < 1e-3:
+                continue
+            area_s = _cross2(s_[1] - s_[0], s_[2] - s_[0])
+            w3 = np.array([Wx[src_of(v)] for v in tri], np.float32)
+            if abs(area_s) < 1e-3 or area_s * area_d * flip < 0:   # 사진에서 접힘 = 안 보임
+                w3[:] = 0.0
+            w = float(w3.max())
+            x, y, ww, hh = cv2.boundingRect(np.round(dd).astype(np.int32).reshape(-1, 1, 2))
+            ww, hh = ww + 2, hh + 2
+            m = np.zeros((hh, ww), np.uint8)
+            cv2.fillConvexPoly(m, np.int32(np.round(dd - [x, y])), 1)
+            y2, x2, ys, xs = min(OH, y + hh), min(OW, x + ww), max(0, y), max(0, x)
+            mm = m[ys - y:y2 - y, xs - x:x2 - x].astype(bool)
+            if w > 0:
+                A = cv2.getAffineTransform(s_, (dd - [x, y]).astype(np.float32))
+                patch = cv2.warpAffine(img, A, (ww, hh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+                out[ys:y2, xs:x2][mm] = patch[ys - y:y2 - y, xs - x:x2 - x][mm]
+                # 꼭짓점 가중치를 삼각형 안에서 부드럽게 보간 (삼각형 경계에서 끊기지 않게)
+                yy, xx = np.nonzero(mm)
+                q = np.stack([xx + xs, yy + ys], 1).astype(np.float32) - dd[0]
+                M2 = np.array([[dd[1][0] - dd[0][0], dd[2][0] - dd[0][0]], [dd[1][1] - dd[0][1], dd[2][1] - dd[0][1]]])
+                uv = np.linalg.solve(M2, q.T).T
+                bc = np.clip(np.stack([1 - uv[:, 0] - uv[:, 1], uv[:, 0], uv[:, 1]], 1), 0, 1)
+                wmap[ys + yy, xs + xx] = bc @ w3
+            cov[ys:y2, xs:x2][mm] = 1
+        return out, wmap, cov
+
+    A, wA, cov = render(lambda v: v, 1)
+    B, wB, _ = render(lambda v: mirror[v], -1)
+    a = np.clip(wA * 1.3, 0, 1)                     # 원래 쪽이 어느 정도 보이면 원래 쪽 우선
+    b = np.clip(wB * 1.3, 0, 1) * (1 - a)
+    a = cv2.GaussianBlur(a, (0, 0), 6) * (wA > 0)
+    b = cv2.GaussianBlur(b, (0, 0), 6) * (wB > 0)
+    tot = a + b
+    mixed = (A * a[..., None] + B * b[..., None]) / np.maximum(tot, 1e-4)[..., None]
+    # 아무 데서도 못 가져온 곳(잘린 턱, 접힌 콧등 등)과 얼굴 바깥 가장자리는 주변 색으로 부드럽게 메움
+    conf = np.clip(tot * 3, 0, 1).astype(np.float32)
+    final = pull_push(mixed.astype(np.float32), conf)
+    final = (mixed * conf[..., None] + final * (1 - conf[..., None])).clip(0, 255).astype(np.uint8)
+    cov8 = cov.astype(np.uint8)
+
+    marks = {}
+    for key, ref in FRONT_KEYS.items():
+        i = extra[ref] if isinstance(ref, str) else ref
+        marks[key] = (int(round(Fp[i, 0])), int(round(Fp[i, 1])))
+    return final, cov8, marks
+
+
+def build_frontal(name, P):
+    src = os.path.join(SRC_DIR, P["src"])
+    img = cv2.imread(src, cv2.IMREAD_COLOR)
+    if img is None:
+        raise SystemExit(f"cannot read {src}")
+    mask = segment_head(img, P)
+
+    y0, y1, x0, x1 = P["hair_box"]
+    sel = np.zeros_like(mask)
+    sel[y0:y1, x0:x1] = 1
+    hair_px = img[(sel & mask).astype(bool)]
+    hair_px = hair_px[hair_px.sum(axis=1) < 150]
+    hair_bgr = tuple(int(c) for c in np.median(hair_px, axis=0)) if len(hair_px) else (20, 18, 18)
+    sel = np.zeros_like(mask)
+    for y0, y1, x0, x1 in P["skin_boxes"]:
+        sel[y0:y1, x0:x1] = 1
+    skin_bgr = tuple(int(c) for c in np.median(img[(sel & mask).astype(bool)], axis=0))
+
+    front, cov, marks = frontalize(img, mask, P)
+    h, w = front.shape[:2]
+    cv2.imwrite(os.path.join(OUT_DIR, f"face_projection_{name}.png"), front)
+    cv2.imwrite(os.path.join(OUT_DIR, f"face_head_mask_{name}.png"), cov * 255)
+    soft = cv2.GaussianBlur(cv2.erode(cov * 255, np.ones((13, 13), np.uint8)), (0, 0), 9)
+    cv2.imwrite(os.path.join(OUT_DIR, f"face_head_alpha_{name}.png"), soft)
+    dbg = front.copy()
+    for lm, (x, y) in marks.items():
+        cv2.circle(dbg, (x, y), 5, (0, 255, 255), -1)
+        cv2.putText(dbg, lm, (x + 7, y + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 255, 255), 1)
+    cv2.imwrite(os.path.join(OUT_DIR, f"face_mask_debug_{name}.png"), dbg)
+    info = {
+        "size": [w, h],
+        "hair_rgb": [hair_bgr[2], hair_bgr[1], hair_bgr[0]],
+        "skin_rgb": [skin_bgr[2], skin_bgr[1], skin_bgr[0]],
+        "landmarks": {k: [float(x), float(y)] for k, (x, y) in marks.items()},
+        "frontalized": True,
+    }
+    with open(os.path.join(OUT_DIR, f"face_info_{name}.json"), "w") as f:
+        json.dump(info, f, indent=2)
+    print(name, "frontalized", (w, h), "hair", info["hair_rgb"], "skin", info["skin_rgb"])
+
+
 def build(name, P):
-    src = os.path.join(ROOT, "source", P["src"])
+    if "frontalize" in P:
+        build_frontal(name, P)
+        return
+    src = os.path.join(SRC_DIR, P["src"])
     img = cv2.imread(src, cv2.IMREAD_COLOR)
     if img is None:
         raise SystemExit(f"cannot read {src}")

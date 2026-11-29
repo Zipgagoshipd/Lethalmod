@@ -17,9 +17,10 @@
   1. MakeHuman 으로 사실적인 남성 인체 생성 (리그 + 검은 티셔츠/청바지/운동화)
   2. 팔을 내리고 턱을 벌린 자세를 기본 자세로 굳힘 (사진 속 웃는 입 모양에 맞춤).
      캐릭터에 "expression" 이 있으면 MakeHuman 표정(입꼬리 올림, 눈 가늘게 등)도 함께 굳힘
-  3. 눈 구멍을 메우고, 정수리 쪽을 부풀려 머리숱 볼륨을 만듦
+  3. 눈 구멍을 메우고(캐릭터에 "fill_mouth" 가 있으면 벌린 입 안도 메워 사진 속 이가 보이게),
+     정수리 쪽을 부풀려 머리숱 볼륨을 만듦
   4. 사진의 눈/코/입/턱 특징점을 3D 머리의 같은 위치에 맞춰(Thin Plate Spline) 얼굴을 투영,
-     피부 텍스처에 구워 넣음 (Cycles bake)
+     피부 텍스처에 구워 넣음 (Cycles bake). 각도가 심한 사진은 make_face_texture.py 가 미리 정면 얼굴로 펴 둔다.
   5. 모드가 읽는 스키닝 메쉬(jeongmonster_model.bin) + 텍스처(jpg)를 Plugin/Jeongmonster/Assets 로 내보냄
   6. 편집용 Jeongmonster.blend / Jeongmonster.fbx / Jeongmonster.glb, 미리보기 렌더(--render)
 
@@ -72,7 +73,10 @@ CHARACTERS = {
         "face": "yang",
         "jaw_open": 9.0,
         "expression": {"mouth-corner-puller": 1.0, "eye-left-slit": 0.6, "eye-right-slit": 0.6},
-        "tps_exclude": ["head_top", "temple_r"],   # 사진 위 가장자리/머리카락 속이라 위치가 불확실한 점
+        "tps_exclude": ["head_top", "temple_r", "temple_l"],   # (정면화한 사진에는 관자놀이/정수리 점이 없음)
+        "fill_mouth": True,                  # 입 안을 메워서 사진 속 이가 보이게
+        "hair_from_eye": 0.025,              # 눈높이 + 2.5 cm 위로는 머리카락 (사진은 앞머리까지만 덮음)
+        "front_range": (-0.2, 0.3),          # 정면화한 얼굴은 옆쪽까지 깨끗하므로 사진을 더 넓게 씀
         # 살짝 마른 체형
         "macro": {"gender": 1.0, "age": 0.45, "muscle": 0.22, "weight": 0.1, "proportions": 0.6, "height": 0.5,
                   "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 1.0, "caucasian": 0.0, "african": 0.0}},
@@ -303,6 +307,158 @@ def rebuild_eye_surfaces(body, rig):
     log(f"eye sockets rebuilt: removed {len(lining)} lining faces, filled {filled} openings")
 
 
+def free_uv_rect(bm, uvl, aspect, exclude=(), grid=256, pad=4):
+    """UV 공간에서 아무 면도 안 쓰는 직사각형(가로/세로 = aspect)을 찾아 (u0, v0, u1, v1) 로 돌려준다."""
+    occ = np.zeros((grid, grid), bool)
+    for f in bm.faces:
+        if f in exclude:
+            continue
+        uvs = [l[uvl].uv for l in f.loops]
+        c = sum((Vector((u.x, u.y)) for u in uvs), Vector((0, 0))) / len(uvs)
+        for u in uvs + [c] + [(uvs[i] + uvs[(i + 1) % len(uvs)]) / 2 for i in range(len(uvs))]:
+            gx, gy = int(u.x * grid), int(u.y * grid)
+            if 0 <= gx < grid and 0 <= gy < grid:
+                occ[gy, gx] = True
+    for _ in range(pad):                       # 굽기 여백만큼 넓힘
+        o = occ.copy()
+        o[1:, :] |= occ[:-1, :]
+        o[:-1, :] |= occ[1:, :]
+        o[:, 1:] |= occ[:, :-1]
+        o[:, :-1] |= occ[:, 1:]
+        occ = o
+    sat = np.pad(occ.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    for size in range(48, 7, -4):              # 가능한 큰 것부터
+        h = size
+        w = max(4, int(round(size * aspect)))
+        if w >= grid:
+            continue
+        for y in range(2, grid - h - 2, 2):
+            for x in range(2, grid - w - 2, 2):
+                if sat[y + h, x + w] - sat[y, x + w] - sat[y + h, x] + sat[y, x] == 0:
+                    return x / grid, y / grid, (x + w) / grid, (y + h) / grid
+    return None
+
+
+def fill_mouth(body, rig):
+    """
+    벌린 입 안쪽(입속 면)을 지우고 입술 안쪽 테두리 사이에 평평한 면을 만든다 (눈과 같은 방식).
+    그러면 정면 사진 속 이가 검은 입속 대신 이 면에 입혀진다.
+    """
+    me = body.data
+    inv = body.matrix_world.inverted()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.normal_update()
+    uvl = bm.loops.layers.uv.active
+    dl = bm.verts.layers.deform.active
+    gi_lips = body.vertex_groups["lips"].index
+    lip_verts = [v for v in bm.verts if v[dl].get(gi_lips, 0.0) > 0.5]
+    if not lip_verts:
+        bm.free()
+        return
+    xs = [v.co.x for v in lip_verts]
+    half = (max(xs) - min(xs)) / 2
+    front = [v for v in lip_verts if abs(v.co.x) < 0.004]
+    y_front = min(v.co.y for v in front)
+    zs = sorted(v.co.z for v in front if v.co.y < y_front + 0.012)
+    gaps = [(zs[i + 1] - zs[i], i) for i in range(len(zs) - 1)]
+    _, gi = max(gaps)
+    z_mid = (zs[gi] + zs[gi + 1]) / 2
+    centre = Vector((0.0, y_front + 0.016, z_mid))   # 입속 한가운데 (입술보다 1.6 cm 뒤)
+    z_top = zs[gi + 1]
+    lining = []
+    for f in bm.faces:
+        fc = f.calc_center_median()
+        to_c = centre - fc
+        # 입속 벽만: 입술 앞면보다 1 cm 이상 뒤, 콧구멍(윗입술보다 위)은 제외
+        if to_c.length > half + 0.006 or fc.y < y_front + 0.010 or fc.z > z_top + 0.008:
+            continue
+        if f.normal.dot(to_c.normalized()) > 0.25:
+            lining.append(f)
+    # 서로 이어진 입속 면 중 가장 큰 덩어리만 지움 (입술 안쪽에 따로 떨어진 몇 개를 지우면 구멍이 생김)
+    sel = set(lining)
+    comps, seen = [], set()
+    for f in lining:
+        if f in seen:
+            continue
+        comp, stack = [], [f]
+        seen.add(f)
+        while stack:
+            g = stack.pop()
+            comp.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h in sel and h not in seen:
+                        seen.add(h)
+                        stack.append(h)
+        comps.append(comp)
+    lining = max(comps, key=len) if comps else []
+    bmesh.ops.delete(bm, geom=lining, context="FACES")
+    # 앞쪽(입술 쪽) 구멍 테두리를 찾아 메움
+    def xz_dist(lv):
+        c_ = sum((v.co for v in lv), Vector()) / len(lv)
+        return math.hypot(c_.x, c_.z - z_mid)
+
+    loops = [order_loop(le) for le in boundary_loops(bm)]
+    loops = [lv for lv in loops if len(lv) >= 16 and xz_dist(lv) < half]
+    if not loops:
+        bm.free()
+        log("mouth fill: no opening found")
+        return
+    verts = min(loops, key=xz_dist)
+    loop_edges = [e for v in verts for e in v.link_edges if e.is_boundary]
+    vuv = {}
+    for e in loop_edges:
+        if not e.link_faces:
+            continue
+        for l in e.link_faces[0].loops:
+            if l.vert in e.verts:
+                vuv[l.vert] = l[uvl].uv.copy()
+    c = sum((v.co for v in verts), Vector()) / len(verts)
+    cuv = sum((vuv.get(v, Vector((0, 0))) for v in verts), Vector((0, 0))) / len(verts)
+    # 가운데 점은 입술 앞면 바로 뒤(7 mm)에 둔다: 벌어진 입 사이로 보이는 부분(이)이 깊은 그늘에 묻히지 않게
+    center = bm.verts.new(Vector((0.0, y_front + 0.007, z_mid)))
+    acc = {}
+    for v in verts:
+        for g, w in v[dl].items():
+            acc[g] = acc.get(g, 0) + w / len(verts)
+    for g, w in acc.items():
+        center[dl][g] = w
+    new_faces = []
+    for i in range(len(verts)):
+        a, b = verts[i], verts[(i + 1) % len(verts)]
+        try:
+            new_faces.append(bm.faces.new((a, b, center)))
+        except ValueError:
+            pass
+    bm.normal_update()
+    if new_faces and sum(f.normal.y for f in new_faces) > 0:
+        for f in new_faces:
+            f.normal_flip()
+    # 메운 면에는 텍스처의 빈 자리를 따로 줌 (입술 안쪽 면과 UV 가 겹치면 굽기 때 서로 덮어써서 금이 간 것처럼 보임)
+    pts = [Vector((v.co.x, v.co.z)) for v in verts] + [Vector((center.co.x, center.co.z))]
+    xmin, xmax = min(p.x for p in pts), max(p.x for p in pts)
+    zmin, zmax = min(p.y for p in pts), max(p.y for p in pts)
+    aspect = max(0.2, (xmax - xmin) / max(1e-4, zmax - zmin))
+    rect = free_uv_rect(bm, uvl, aspect, exclude=set(new_faces))
+    if rect is None:
+        log("mouth fill: no free UV space, sharing the lip UVs")
+    for f in new_faces:
+        f.smooth = True
+        for l in f.loops:
+            if rect is not None:
+                u0, v0, u1, v1 = rect
+                l[uvl].uv = (u0 + (l.vert.co.x - xmin) / (xmax - xmin) * (u1 - u0),
+                             v0 + (l.vert.co.z - zmin) / max(1e-4, zmax - zmin) * (v1 - v0))
+            else:
+                l[uvl].uv = cuv if l.vert is center else vuv.get(l.vert, cuv)
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    log(f"mouth filled: removed {len(lining)} inner faces, opening of {len(verts)} verts, uv {rect}")
+
+
 def geodesic_distance_from_boundary(bm, inside):
     """inside(정점 집합) 안에서 경계까지의 거리 (엣지 길이 기준 다익스트라)"""
     import heapq
@@ -362,6 +518,8 @@ def inflate_scalp(body, rig):
             hair.add(v)                       # 관자놀이 ~ 귀 윗부분 옆머리
         elif y > 0.015 and z > jaw_z - 0.035:
             hair.add(v)                       # 뒤통수 ~ 목덜미 위
+        elif C.get("hair_from_eye") is not None and z > eye_z + C["hair_from_eye"]:
+            hair.add(v)                       # 이마 위쪽 (정면화한 사진은 이마 위까지만 덮으므로)
     dist = geodesic_distance_from_boundary(bm, hair)
     hair_w = {}
     for v in hair:
@@ -475,6 +633,22 @@ def mesh_landmarks(body, rig):
             c, ring = min(near, key=lambda cr: cr[1][:, 1].mean())     # 가장 앞쪽 테두리 = 눈꺼풀 구멍
             lm[f"eye_{side}_in"] = ring[np.argmin(np.abs(ring[:, 0]))]
             lm[f"eye_{side}_out"] = ring[np.argmax(np.abs(ring[:, 0]))]
+            mid = ring[np.abs(ring[:, 0] - c[0]) < 0.005]
+            if len(mid):
+                lm[f"eye_{side}_top"] = mid[np.argmax(mid[:, 2])]
+                lm[f"eye_{side}_bot"] = mid[np.argmin(mid[:, 2])]
+
+    # 입술: 가운데 세로선에서 벌어진 틈(윗입술 아래 끝 / 아랫입술 위 끝), 입꼬리까지 1/3 지점의 입술 위/아래 윤곽
+    front_lip = lips & (y < lip_top[1] + 0.012)
+    cz = np.sort(z[front_lip & (np.abs(x) < 0.004)])
+    if len(cz) > 2:
+        gaps = np.diff(cz)
+        g = int(np.argmax(gaps))
+        lm["stomion_bot"] = np.array([0.0, lip_bottom[1], cz[g]])
+        lm["stomion_top"] = np.array([0.0, lip_top[1], cz[g + 1]])
+    # 이마 위 끝(앞머리 선): 눈높이에서 위로 얼굴 크기에 비례한 거리 (MediaPipe 표준 얼굴의 10번 점과 같은 비율)
+    eye_w = abs(lm["eye_l_out"][0] - lm["eye_r_out"][0]) if "eye_l_out" in lm else 0.079
+    lm["forehead_top"] = np.array([0.0, nose[1] + 0.04, eye_z + 5.6 / 8.9 * eye_w])
     return {k: np.array(v, np.float64) for k, v in lm.items()}, chin
 
 
@@ -523,7 +697,8 @@ def project_face(body, rig):
     py = np.clip(pix[:, 1].astype(int), 0, H - 1)
     inside = (pix[:, 0] >= 0) & (pix[:, 0] < W) & (pix[:, 1] >= 0) & (pix[:, 1] < H)
     f_mask = np.where(inside, alpha[py, px], 0.0)
-    f_front = smoothstep(0.05, 0.42, facing)
+    f0, f1 = C.get("front_range", (0.05, 0.42))
+    f_front = smoothstep(f0, f1, facing)
     f_chin = smoothstep(chin[2] - 0.012, chin[2] + 0.004, co[:, 2])
     ears = np.zeros(n, np.float32)
     gi = body.vertex_groups["ears"].index
@@ -1011,6 +1186,8 @@ def main():
     meshes = [body] + clothes
     pose_and_freeze(body, rig, meshes)
     rebuild_eye_surfaces(body, rig)
+    if C.get("fill_mouth"):
+        fill_mouth(body, rig)
     inflate_scalp(body, rig)
     project_face(body, rig)
 

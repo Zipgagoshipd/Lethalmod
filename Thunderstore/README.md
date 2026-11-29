@@ -107,3 +107,5 @@ Put a file named `scream.ogg`, `scream.wav` or `scream.mp3` next to `Jeongmonste
 ## Credits
 - Human base models, clothes and skin: [MakeHuman](http://www.makehumancommunity.org) system assets (CC0), generated with MPFB.
 - Built with [LethalLib](https://thunderstore.io/c/lethal-company/p/Evaisa/LethalLib/).
+- Yangmonster face straightening uses the [MediaPipe](https://github.com/google-ai-edge/mediapipe) face landmarker and
+  canonical face model (Apache License 2.0).

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+- Rebuilt the Yangmonster's face. The source photo was taken from below at a steep angle, which made the old face
+  look badly distorted (huge nostrils, smeared eyes, a black hole for a mouth). The photo is now straightened into a
+  frontal face first (face-mesh fitting, with the hidden side filled in from the visible side), and the open mouth
+  now shows the teeth from the photo.
+
 ## 1.2.0
 - New monster: **Yangmonster**, a fragile archer (1 HP). Exactly one spawns every round; it walks into range,
   draws its bow and shoots. It talks nonstop: one of its three lines at random, a 2 second pause, then another.

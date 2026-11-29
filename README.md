@@ -166,8 +166,14 @@ AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합
 캐릭터별 체형(키, 나이, 체중), 표정, 티셔츠 색/인쇄, 턱 벌림 각도 등은 `Blender/tools/build_monster.py` 의 `CHARACTERS` 에서 바꿉니다.
 얼굴 투영만 몇 초 만에 확인: `blender -b -P Blender/tools/build_monster.py -- --character yang --face-preview <폴더>`.
 
-Yangmonster 사진은 아래에서 올려 찍은 활짝 웃는 사진이라, 3D 머리에도 MakeHuman 표정(입꼬리 올림, 눈 가늘게)을 넣어
-사진의 웃는 입/눈에 맞췄습니다 (`CHARACTERS["yang"]["expression"]`).
+Yangmonster 사진은 아래에서 아주 가까이 올려 찍은 사진이라 그대로 입히면 얼굴이 크게 일그러집니다. 그래서
+`make_face_texture.py` 가 먼저 사진을 **정면 얼굴로 펴서** 씁니다.
+1. `Blender/tools/detect_face_mesh.py` 로 사진에서 MediaPipe 얼굴 그물(478점)과 머리 자세를 뽑아
+   `Blender/source/yang_face_mediapipe.json` 에 저장해 둠 (사진을 바꿀 때만 다시 실행, mediapipe 필요)
+2. 그물에서 틀린 곳(코/입)을 손으로 찍은 점(`PROFILES["yang"]["frontalize"]["ctrl"]`)으로 보정
+3. MediaPipe 표준 얼굴(`Blender/source/mediapipe_canonical_face_model.obj`)의 정면 배치로 삼각형마다 옮기고,
+   사진에서 돌아가서 안 보이는 쪽은 반대쪽을 좌우 반전해서 채움 → `Blender/output/face_projection_yang.png`
+3D 머리는 MakeHuman 표정(입꼬리 올림, 눈 가늘게)을 넣고, 벌린 입 안을 메워서(`fill_mouth`) 사진 속 이가 보이게 했습니다.
 
 개발용 미리보기 (게임 없이 자세 확인):
 - `Blender/tools/preview_poses.py`: Jeongmonster 자세(안기/먹기/걷기/뛰기/출산) → `Blender/output/pose_*.jpg`
@@ -200,3 +206,4 @@ Yangmonster 사진은 아래에서 올려 찍은 활짝 웃는 사진이라, 3D 
 
 - 사람 몸·옷·피부: MakeHuman system assets (CC0), MPFB 로 생성
 - LethalLib (Evaisa), BepInEx
+- MediaPipe 얼굴 인식 모델 / 표준 얼굴 모델 (Google, Apache License 2.0) — Yangmonster 얼굴 정면화에 사용
