@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.4
+- Yangmonster's arrows now fly straight through Jeongmonsters (and other Yangmonsters) instead of hitting them,
+  so the two monsters really never hurt each other. Arrows shot by players still hit every monster.
+
 ## 1.2.3
 - Yangmonster has a higher nose bridge (the 3D nose was too flat compared to the real person).
 

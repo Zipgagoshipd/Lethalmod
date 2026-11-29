@@ -45,6 +45,8 @@ Tip: if it starts *walking* toward you, grab some scrap. Losing your loot beats 
   again and again. Watch for the draw and move.
 - It never stops talking: one of its three lines at random, a 2 second pause, then another.
 - It has **1 HP**: any hit kills it.
+- It only shoots players. Jeongmonsters and Yangmonsters never hurt each other — its arrows fly straight through a
+  Jeongmonster.
 - When it dies it drops a **bow and 3 arrows** that you can use.
 
 ## Bow & arrows
