@@ -6,7 +6,7 @@
     <RootNamespace>Jeongmonster</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DebugType>embedded</DebugType>
@@ -29,6 +29,20 @@
     <EmbeddedResource Include="Assets\clothes.jpg" LogicalName="Jeongmonster.clothes.jpg" />
     <EmbeddedResource Include="Assets\shoes.jpg" LogicalName="Jeongmonster.shoes.jpg" />
     <EmbeddedResource Include="Assets\scream.wav" LogicalName="Jeongmonster.scream.wav" />
+    <EmbeddedResource Include="Assets\birth.wav" LogicalName="Jeongmonster.birth.wav" />
+    <!-- Yangmonster -->
+    <EmbeddedResource Include="Assets\yangmonster_model.bin" LogicalName="Jeongmonster.yangmonster_model.bin" />
+    <EmbeddedResource Include="Assets\yang_skin.jpg" LogicalName="Jeongmonster.yang_skin.jpg" />
+    <EmbeddedResource Include="Assets\yang_clothes.jpg" LogicalName="Jeongmonster.yang_clothes.jpg" />
+    <EmbeddedResource Include="Assets\yang_voice_1.wav" LogicalName="Jeongmonster.yang_voice_1.wav" />
+    <EmbeddedResource Include="Assets\yang_voice_2.wav" LogicalName="Jeongmonster.yang_voice_2.wav" />
+    <EmbeddedResource Include="Assets\yang_voice_3.wav" LogicalName="Jeongmonster.yang_voice_3.wav" />
+    <!-- 활/화살 -->
+    <EmbeddedResource Include="Assets\bow_icon.png" LogicalName="Jeongmonster.bow_icon.png" />
+    <EmbeddedResource Include="Assets\arrow_icon.png" LogicalName="Jeongmonster.arrow_icon.png" />
+    <EmbeddedResource Include="Assets\bow_twang.wav" LogicalName="Jeongmonster.bow_twang.wav" />
+    <EmbeddedResource Include="Assets\bow_draw.wav" LogicalName="Jeongmonster.bow_draw.wav" />
+    <EmbeddedResource Include="Assets\arrow_hit.wav" LogicalName="Jeongmonster.arrow_hit.wav" />
   </ItemGroup>
 
 </Project>

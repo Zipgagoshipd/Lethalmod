@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+- New monster: **Yangmonster**, a fragile archer (1 HP). Exactly one spawns every round; it walks into range,
+  draws its bow and shoots. It talks nonstop: one of its three lines at random, a 2 second pause, then another.
+- New items: **Bow** and **Arrow**. They never spawn as scrap and are not sold; a Yangmonster drops a bow and
+  three arrows when it dies. Arrows you pick up are loaded into your bow automatically.
+- Arrow rules (monster and player arrows alike): a headshot kills any monster or player instantly,
+  a body shot takes exactly half of the max health (players: 50), so two body shots kill.
+- Jeongmonster never attacks or eats Yangmonsters.
+- Jeongmonster now plays a birth sound when it gives birth.
+- Both monsters now wear a T-shirt with a photo printed on the front and back.
+- New config sections `Yangmonster` and `Bow`.
+
 ## 1.1.1
 - Each round now starts with exactly one Jeongmonster, and it no longer spawns naturally at all:
   the only way there can be more is by eating other monsters and breeding.

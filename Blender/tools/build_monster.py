@@ -1,15 +1,22 @@
 """
-Jeongmonster 괴물 모델 빌드 (Blender 4.2+ / MPFB2 확장 필요, 헤드리스 실행)
+괴물 모델 빌드 (Blender 4.2+ / MPFB2 확장 필요, 헤드리스 실행)
 
-  blender -b -P Blender/tools/build_monster.py -- [--render]
+  blender -b -P Blender/tools/build_monster.py -- --character jeong [--render]
+  blender -b -P Blender/tools/build_monster.py -- --character yang  [--render]
+
+  얼굴 투영만 빠르게 확인 (몇 초, 굽기/내보내기 없음):
+  blender -b -P Blender/tools/build_monster.py -- --character yang --face-preview <폴더> [--shape-only]
+
+캐릭터별 설정은 아래 CHARACTERS (체형, 표정, 얼굴 사진, 티셔츠 색, 티셔츠 앞뒤 인쇄 사진, 출력 파일 이름).
 
 준비물
   - MPFB2 확장 설치 + MakeHuman CC0 system assets (README 참고)
-  - python3 Blender/tools/make_face_texture.py 를 먼저 실행 (얼굴 투영 이미지/특징점)
+  - python3 Blender/tools/make_face_texture.py 를 먼저 실행 (캐릭터별 얼굴 투영 이미지/특징점)
 
 하는 일
   1. MakeHuman 으로 사실적인 남성 인체 생성 (리그 + 검은 티셔츠/청바지/운동화)
-  2. 팔을 내리고 턱을 벌린 자세를 기본 자세로 굳힘 (사진 속 웃는 입 모양에 맞춤)
+  2. 팔을 내리고 턱을 벌린 자세를 기본 자세로 굳힘 (사진 속 웃는 입 모양에 맞춤).
+     캐릭터에 "expression" 이 있으면 MakeHuman 표정(입꼬리 올림, 눈 가늘게 등)도 함께 굳힘
   3. 눈 구멍을 메우고, 정수리 쪽을 부풀려 머리숱 볼륨을 만듦
   4. 사진의 눈/코/입/턱 특징점을 3D 머리의 같은 위치에 맞춰(Thin Plate Spline) 얼굴을 투영,
      피부 텍스처에 구워 넣음 (Cycles bake)
@@ -30,6 +37,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
+from bl_ext.user_default.mpfb.services.targetservice import TargetService
 from bl_ext.user_default.mpfb.services.locationservice import LocationService
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # .../Blender
@@ -37,17 +45,44 @@ REPO = os.path.dirname(ROOT)
 OUT = os.path.join(ROOT, "output")
 ASSETS = os.path.join(REPO, "Plugin", "Jeongmonster", "Assets")
 
-with open(os.path.join(OUT, "face_info.json")) as f:
-    FACE = json.load(f)
+FACE = None   # main() 에서 캐릭터의 face_info_<이름>.json 을 읽어 채움
+C = None      # 현재 캐릭터 설정
 
 # ------------------------------------------------------------------ 설정
 TARGET_HEIGHT = 1.35          # 최종 키 (m). 플레이어보다 확실히 작게
-JAW_OPEN_DEG = 13.0           # 사진처럼 웃으며 벌린 입
 HAIR_VOLUME = 0.028           # 정수리 부풀림 최대 두께 (m, 원래 키 기준)
 SKIN_TEX_SIZE = 2048
-MACRO = {"gender": 1.0, "age": 0.42, "muscle": 0.3, "weight": 0.32, "proportions": 0.55, "height": 0.45,
-         "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 1.0, "caucasian": 0.0, "african": 0.0}}
 CLOTHES = ["clothes/male_casualsuit06/male_casualsuit06.mhclo", "clothes/shoes05/shoes05.mhclo"]
+
+CHARACTERS = {
+    "jeong": {
+        "title": "Jeongmonster",
+        "face": "jeong",                     # face_info_jeong.json / face_projection_jeong.png
+        "jaw_open": 13.0,                    # 사진처럼 웃으며 벌린 입
+        "macro": {"gender": 1.0, "age": 0.42, "muscle": 0.3, "weight": 0.32, "proportions": 0.55, "height": 0.45,
+                  "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 1.0, "caucasian": 0.0, "african": 0.0}},
+        "shirt": "black",
+        "print": "shirt_jeong.jpg",          # 티셔츠 앞/뒤 인쇄 (Jeongmonster.jpg)
+        "model": "jeongmonster_model.bin",
+        "tex": {"skin": "skin.jpg", "clothes": "clothes.jpg", "shoes": "shoes.jpg"},
+        "preview": "preview_",
+    },
+    "yang": {
+        "title": "Yangmonster",
+        "face": "yang",
+        "jaw_open": 9.0,
+        "expression": {"mouth-corner-puller": 1.0, "eye-left-slit": 0.6, "eye-right-slit": 0.6},
+        "tps_exclude": ["head_top", "temple_r"],   # 사진 위 가장자리/머리카락 속이라 위치가 불확실한 점
+        # 살짝 마른 체형
+        "macro": {"gender": 1.0, "age": 0.45, "muscle": 0.22, "weight": 0.1, "proportions": 0.6, "height": 0.5,
+                  "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 1.0, "caucasian": 0.0, "african": 0.0}},
+        "shirt": "white",
+        "print": "shirt_yang.jpg",           # Yangmonster.jpg
+        "model": "yangmonster_model.bin",
+        "tex": {"skin": "yang_skin.jpg", "clothes": "yang_clothes.jpg", "shoes": None},  # 신발은 공용 shoes.jpg
+        "preview": "preview_yang_",
+    },
+}
 SKIN = "skins/young_asian_male/young_asian_male.mhmat"
 
 # MakeHuman default 리그(137본) -> 모드에서 쓰는 단순 뼈대(20본)
@@ -77,7 +112,7 @@ BONES = [
 
 
 def log(*a):
-    print("[Jeongmonster]", *a, flush=True)
+    print("[build]", *a, flush=True)
 
 
 def smoothstep(e0, e1, x):
@@ -95,7 +130,11 @@ def select_only(obj):
 def create_human():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     body = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True,
-                                     feet_on_ground=True, scale=0.1, macro_detail_dict=MACRO)
+                                     feet_on_ground=True, scale=0.1, macro_detail_dict=C["macro"])
+    # 사진 표정에 맞춘 얼굴 변형 (MakeHuman 표정 유닛). pose_and_freeze 에서 굳혀진다.
+    for unit, w in C.get("expression", {}).items():
+        path = LocationService.get_mpfb_data(f"targets/expression/units/asian/{unit}.target.gz")
+        TargetService.load_target(body, path, weight=w, name="ex-" + unit)
     rig = HumanService.add_builtin_rig(body, "default_no_toes", import_weights=True)
     data = LocationService.get_user_data()
     clothes = []
@@ -130,7 +169,7 @@ def pose_and_freeze(body, rig, meshes):
     for side, s in (("L", 1), ("R", -1)):
         aim_bone(rig, f"upperarm01.{side}", f"lowerarm01.{side}", (s * 0.16, 0.03, -1.0))
         aim_bone(rig, f"lowerarm01.{side}", f"wrist.{side}", (s * 0.10, -0.22, -1.0))
-    rotate_bone(rig, "jaw", Quaternion((1, 0, 0), math.radians(JAW_OPEN_DEG)))
+    rotate_bone(rig, "jaw", Quaternion((1, 0, 0), math.radians(C["jaw_open"])))
     bpy.ops.object.mode_set(mode="OBJECT")
 
     for m in meshes:
@@ -191,6 +230,9 @@ def order_loop(edges):
     return order
 
 
+EYE_OPENINGS = []   # (중심, 테두리 정점들) - 얼굴 특징점(눈 꼬리)용
+
+
 def rebuild_eye_surfaces(body, rig):
     """
     MakeHuman 머리에는 안구가 들어갈 오목한 홈이 있다. 안구를 안 쓰므로 홈 안쪽 면을 지우고
@@ -231,6 +273,7 @@ def rebuild_eye_surfaces(body, rig):
                     vuv[l.vert] = l[uvl].uv.copy()
         cuv = sum((vuv.get(v, Vector((0, 0))) for v in verts), Vector((0, 0))) / len(verts)
         center = bm.verts.new(c + Vector((0, -0.001, 0)))
+        EYE_OPENINGS.append((np.array(body.matrix_world @ center.co), np.array([body.matrix_world @ v.co for v in verts])))
         acc = {}
         for v in verts:
             for g, w in v[dl].items():
@@ -422,7 +465,17 @@ def mesh_landmarks(body, rig):
         "lip_top": lip_top, "lip_bottom": lip_bottom, "chin": chin, "cheek_r": cheek_r, "cheek_l": cheek_l,
         "jaw_r": jaw_r, "jaw_l": jaw_l, "temple_r": temple_r, "temple_l": temple_l, "head_top": top,
     }
-    return {k: (float(v[0]), float(v[2])) for k, v in lm.items()}, chin
+    # 귀 중심, 눈꺼풀 구멍(앞쪽 테두리)의 중심/안쪽/바깥쪽 꼬리
+    for side, sign in (("r", -1), ("l", 1)):
+        m = ears & (np.sign(x) == sign)
+        lm[f"ear_{side}"] = co[m].mean(axis=0)
+        eye = eye_r if side == "r" else eye_l
+        near = [(c, ring) for c, ring in EYE_OPENINGS if np.linalg.norm(c - np.array(eye)) < 0.025]
+        if near:
+            c, ring = min(near, key=lambda cr: cr[1][:, 1].mean())     # 가장 앞쪽 테두리 = 눈꺼풀 구멍
+            lm[f"eye_{side}_in"] = ring[np.argmin(np.abs(ring[:, 0]))]
+            lm[f"eye_{side}_out"] = ring[np.argmax(np.abs(ring[:, 0]))]
+    return {k: np.array(v, np.float64) for k, v in lm.items()}, chin
 
 
 def load_gray(path):
@@ -438,21 +491,24 @@ def load_gray(path):
 def project_face(body, rig):
     me = body.data
     lm_mesh, chin = mesh_landmarks(body, rig)
-    keys = list(FACE["landmarks"].keys())
-    src = np.array([lm_mesh[k] for k in keys])
-    dst = np.array([FACE["landmarks"][k] for k in keys])
-    center = src.mean(axis=0)
-    model = tps_fit((src - center) / 0.1, dst)
     W, H = FACE["size"]
 
     n = len(me.vertices)
     co = np.empty(n * 3, np.float32)
     me.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3)
+    co = co.reshape(-1, 3).astype(np.float64)
     nrm = np.empty(n * 3, np.float32)
     me.vertices.foreach_get("normal", nrm)
     nrm = nrm.reshape(-1, 3)
+
+    # 정면(X,Z) 투영 + TPS: 사진의 특징점이 머리의 같은 특징점에 오도록 사진을 휘어서 입힌다
+    keys = [k for k in FACE["landmarks"] if k in lm_mesh and k not in C.get("tps_exclude", [])]
+    dst = np.array([FACE["landmarks"][k] for k in keys])
+    src = np.array([[lm_mesh[k][0], lm_mesh[k][2]] for k in keys])
+    center = src.mean(axis=0)
+    model = tps_fit((src - center) / 0.1, dst)
     pix = tps_eval(model, (co[:, [0, 2]] - center) / 0.1)
+    facing = -nrm[:, 1]
 
     # 투영 UV
     uv_layer = me.uv_layers.new(name="FaceProj")
@@ -462,12 +518,12 @@ def project_face(body, rig):
     uv_layer.data.foreach_set("uv", uv.astype(np.float32).ravel())
 
     # 사진을 얼마나 섞을지 (정면을 향하는 면 + 사진 속 머리 영역 + 턱 위 + 귀 제외)
-    alpha = load_gray(os.path.join(OUT, "face_head_alpha.png"))
+    alpha = load_gray(os.path.join(OUT, f"face_head_alpha_{C['face']}.png"))
     px = np.clip(pix[:, 0].astype(int), 0, W - 1)
     py = np.clip(pix[:, 1].astype(int), 0, H - 1)
     inside = (pix[:, 0] >= 0) & (pix[:, 0] < W) & (pix[:, 1] >= 0) & (pix[:, 1] < H)
     f_mask = np.where(inside, alpha[py, px], 0.0)
-    f_front = smoothstep(0.05, 0.42, -nrm[:, 1])
+    f_front = smoothstep(0.05, 0.42, facing)
     f_chin = smoothstep(chin[2] - 0.012, chin[2] + 0.004, co[:, 2])
     ears = np.zeros(n, np.float32)
     gi = body.vertex_groups["ears"].index
@@ -534,8 +590,8 @@ def blur(a, r, passes=3):
     return a
 
 
-def make_clothes_texture(data):
-    """흰 티셔츠(텍스처 위쪽)를 사진처럼 검은 티셔츠로 바꾸고 로고/글자를 지운다. 청바지는 그대로."""
+def make_clothes_texture(data, color="black"):
+    """티셔츠(텍스처 위쪽)의 로고/글자를 지우고 검은색(black) 또는 흰색(white)으로. 청바지는 그대로."""
     src = bpy.data.images.load(os.path.join(data, "clothes/male_casualsuit06/male_casualsuit06_diffuse.png"))
     a = image_to_np(src)[..., :3].copy()
     h, w = a.shape[:2]
@@ -554,18 +610,117 @@ def make_clothes_texture(data):
     base = np.median(shade[shirt])
     rng = np.random.default_rng(5)
     grain = blur(rng.normal(0, 1, (h, w)).astype(np.float32), 1, 1) * 0.006
-    dark = np.clip(0.05 + (shade - base) * 0.45 + grain, 0.008, 0.2)
-    a[shirt] = np.stack([dark, dark, dark * 1.06], axis=2)[shirt]
-    img = np_to_image("ClothesBlack", np.dstack([a, np.ones((h, w))]))
+    if color == "white":
+        light = np.clip(0.86 + (shade - base) * 0.6 + grain, 0.55, 0.97)
+        a[shirt] = np.stack([light, light, light * 0.985], axis=2)[shirt]
+    else:
+        dark = np.clip(0.05 + (shade - base) * 0.45 + grain, 0.008, 0.2)
+        a[shirt] = np.stack([dark, dark, dark * 1.06], axis=2)[shirt]
+    img = np_to_image("ClothesBase", np.dstack([a, np.ones((h, w))]))
     bpy.data.images.remove(src)
     return img
+
+
+SHIRT_V_MIN = 0.565   # 옷 UV 에서 이 위쪽이 티셔츠 (아래는 청바지)
+
+
+def bake_clothes_print(clothes, rig, base_img, print_path, out_size=2048):
+    """
+    티셔츠 앞면/뒷면에 사진을 인쇄해서 옷 텍스처에 굽는다.
+    가슴 위쪽(목 아래)에 사진 비율 그대로, 가슴 폭의 약 78% 크기. 뒷면은 뒤에서 봤을 때 바르게 보이도록 좌우 반전.
+    """
+    me = clothes.data
+    base_uv = me.uv_layers[0].name
+    mw = clothes.matrix_world
+    pimg = bpy.data.images.load(print_path)
+    aspect = pimg.size[0] / max(1, pimg.size[1])
+
+    neck = bone_head(rig, "neck01")
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.normal_update()
+    uvl = bm.loops.layers.uv[base_uv]
+    nmat = mw.to_3x3().inverted().transposed()
+
+    def is_shirt(f):
+        return sum(l[uvl].uv.y for l in f.loops) / len(f.loops) > SHIRT_V_MIN
+
+    # 가슴 높이에서 앞면 폭 측정
+    top = neck.z - 0.075
+    probe_z = top - 0.12
+    xs = [(mw @ v.co).x for f in bm.faces if is_shirt(f) for v in f.verts if abs((mw @ v.co).z - probe_z) < 0.03]
+    width_avail = (max(xs) - min(xs)) if xs else 0.32
+    box = min(0.27, 0.78 * width_avail)
+    if aspect >= 1:
+        w, h = box, box / aspect
+    else:
+        w, h = box * aspect, box
+    cx, x0, z0 = 0.0, -w / 2, top - h
+
+    puv = bm.loops.layers.uv.new("PrintUV")
+    front_n = back_n = 0
+    for f in bm.faces:
+        n = (nmat @ f.normal).normalized()
+        side = 0
+        if is_shirt(f):
+            if n.y < -0.3:
+                side = 1
+            elif n.y > 0.3:
+                side = -1
+        for l in f.loops:
+            if side == 0:
+                l[puv].uv = (-5.0, -5.0)
+                continue
+            p = mw @ l.vert.co
+            u = (p.x - x0) / w
+            v = (p.z - z0) / h
+            l[puv].uv = (u if side == 1 else 1.0 - u, v)
+        front_n += side == 1
+        back_n += side == -1
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    log(f"shirt print {os.path.basename(print_path)}: {w:.2f} x {h:.2f} m, faces front {front_n} back {back_n}")
+
+    target = bpy.data.images.new("ClothesBaked", out_size, out_size, alpha=False)
+    mat = bpy.data.materials.new("BakeClothes")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    N = nt.nodes.new
+    uv1 = N("ShaderNodeUVMap"); uv1.uv_map = base_uv
+    uv2 = N("ShaderNodeUVMap"); uv2.uv_map = "PrintUV"
+    t_base = N("ShaderNodeTexImage"); t_base.image = base_img
+    t_print = N("ShaderNodeTexImage"); t_print.image = pimg; t_print.extension = "CLIP"
+    mix = N("ShaderNodeMixRGB")
+    emit = N("ShaderNodeEmission")
+    out = N("ShaderNodeOutputMaterial")
+    t_target = N("ShaderNodeTexImage"); t_target.image = target
+    L = nt.links.new
+    L(uv1.outputs["UV"], t_base.inputs["Vector"])
+    L(uv2.outputs["UV"], t_print.inputs["Vector"])
+    L(t_print.outputs["Alpha"], mix.inputs[0])
+    L(t_base.outputs["Color"], mix.inputs[1])
+    L(t_print.outputs["Color"], mix.inputs[2])
+    L(mix.outputs[0], emit.inputs["Color"])
+    L(emit.outputs[0], out.inputs["Surface"])
+    for n_ in nt.nodes:
+        n_.select = False
+    t_target.select = True
+    nt.nodes.active = t_target
+    me.materials.clear()
+    me.materials.append(mat)
+    select_only(clothes)
+    bpy.ops.object.bake(type="EMIT", margin=8, use_clear=True, uv_layer=base_uv)
+    log("clothes texture with print baked")
+    return target
 
 
 def bake_body(body, skin_img, out_size):
     me = body.data
     base_uv = me.uv_layers[0].name
     me.uv_layers.active = me.uv_layers[base_uv]
-    photo = bpy.data.images.load(os.path.join(OUT, "face_projection.png"))
+    photo = bpy.data.images.load(os.path.join(OUT, f"face_projection_{C['face']}.png"))
     target = bpy.data.images.new("BodyBaked", out_size, out_size, alpha=False)
 
     mat = bpy.data.materials.new("BakeBody")
@@ -797,15 +952,60 @@ def render_previews(objs, height):
         cam.lens = lens
         co.location = pos
         co.rotation_euler = (co.location - Vector((0, 0, tgt))).to_track_quat("Z", "Y").to_euler()
-        scene.render.filepath = os.path.join(OUT, f"preview_{name}.jpg")
+        scene.render.filepath = os.path.join(OUT, f"{C['preview']}{name}.jpg")
         bpy.ops.render.render(write_still=True)
     for o in made:
         bpy.data.objects.remove(o)
 
 
+def face_preview(out_dir, rig, shape_only=False):
+    """투영 머티리얼(발광)로 얼굴만 빠르게 렌더: 정면 / 사진 카메라 쪽(아래) / 3/4."""
+    scene = bpy.context.scene
+    if shape_only:                          # 표정/형태만 보기: 회색 재질 + 조명
+        body = bpy.data.objects["Body"]
+        mat = bpy.data.materials.new("Gray")
+        body.data.materials.clear()
+        body.data.materials.append(mat)
+        sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+        sun.data.energy = 4.0
+        sun.rotation_euler = (math.radians(50), math.radians(-25), math.radians(15))
+        scene.collection.objects.link(sun)
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 8
+    scene.cycles.use_denoising = False
+    scene.render.resolution_x = 480
+    scene.render.resolution_y = 480
+    scene.render.image_settings.file_format = "JPEG"
+    world = bpy.data.worlds.new("W")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0.03, 0.032, 0.035, 1)
+    scene.world = world
+    cam = bpy.data.cameras.new("Cam")
+    co = bpy.data.objects.new("Cam", cam)
+    scene.collection.objects.link(co)
+    scene.camera = co
+    eye_z = (bone_head(rig, "eye.L").z + bone_head(rig, "eye.R").z) / 2
+    tgt = Vector((0, -0.08, eye_z - 0.04))
+    for name, off, lens in (("front", (0, -0.6, 0.0), 60), ("low", (-0.12, -0.42, -0.2), 45),
+                            ("side", (0.42, -0.42, 0.04), 55)):
+        cam.lens = lens
+        co.location = tgt + Vector(off)
+        co.rotation_euler = (co.location - tgt).to_track_quat("Z", "Y").to_euler()
+        scene.render.filepath = os.path.join(out_dir, f"facepv_{C['face']}_{name}.jpg")
+        bpy.ops.render.render(write_still=True)
+
+
 # ------------------------------------------------------------------ main
 def main():
+    global C, FACE
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    name = argv[argv.index("--character") + 1] if "--character" in argv else "jeong"
+    C = dict(CHARACTERS[name])
+    with open(os.path.join(OUT, f"face_info_{C['face']}.json")) as f:
+        FACE = json.load(f)
+    title = C["title"]
+    log("building", title)
+
     os.makedirs(ASSETS, exist_ok=True)
     body, rig, clothes, data = create_human()
     meshes = [body] + clothes
@@ -815,26 +1015,33 @@ def main():
     project_face(body, rig)
 
     skin = make_skin_texture(data)
+    if "--face-preview" in argv:            # 얼굴 투영 빠른 확인: 굽지 않고 투영 머티리얼 그대로 얼굴만 렌더
+        bake_body(body, skin, 64)
+        face_preview(argv[argv.index("--face-preview") + 1], rig, "--shape-only" in argv)
+        return
     baked = bake_body(body, skin, SKIN_TEX_SIZE)
-    cloth_img = make_clothes_texture(data)
+    cloth_base = make_clothes_texture(data, C["shirt"])
+    cloth_img = bake_clothes_print(clothes[0], rig, cloth_base, os.path.join(ROOT, "source", C["print"]))
     shoes_img = bpy.data.images.load(os.path.join(data, "clothes/shoes05/shoes05_diffuse.png"))
 
-    save_image(baked, os.path.join(OUT, "jeongmonster_skin.png"))
-    save_image(cloth_img, os.path.join(OUT, "jeongmonster_clothes.png"))
-    save_image(baked, os.path.join(ASSETS, "skin.jpg"), "JPEG", 2048, 90)
-    save_image(cloth_img, os.path.join(ASSETS, "clothes.jpg"), "JPEG", 1024, 88)
-    save_image(shoes_img, os.path.join(ASSETS, "shoes.jpg"), "JPEG", 512, 88)
+    low = title.lower()
+    save_image(baked, os.path.join(OUT, f"{low}_skin.png"))
+    save_image(cloth_img, os.path.join(OUT, f"{low}_clothes.png"))
+    save_image(baked, os.path.join(ASSETS, C["tex"]["skin"]), "JPEG", 2048, 90)
+    save_image(cloth_img, os.path.join(ASSETS, C["tex"]["clothes"]), "JPEG", 1024, 88)
+    if C["tex"]["shoes"]:
+        save_image(shoes_img, os.path.join(ASSETS, C["tex"]["shoes"]), "JPEG", 512, 88)
 
     # 미리보기/편집용 머티리얼
-    for obj, img, name in ((body, baked, "Skin"), (clothes[0], cloth_img, "Clothes"), (clothes[1], shoes_img, "Shoes")):
+    for obj, img, mname in ((body, baked, "Skin"), (clothes[0], cloth_img, "Clothes"), (clothes[1], shoes_img, "Shoes")):
         obj.data.materials.clear()
-        obj.data.materials.append(preview_material(name, img))
+        obj.data.materials.append(preview_material(mname, img))
 
     height = max((o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box)
     scale = TARGET_HEIGHT / height
     log(f"original height {height:.3f} m -> scale {scale:.3f}")
     export_model(rig, [(body, "Skin"), (clothes[0], "Clothes"), (clothes[1], "Shoes")],
-                 os.path.join(ASSETS, "jeongmonster_model.bin"), scale)
+                 os.path.join(ASSETS, C["model"]), scale)
 
     for m in meshes:
         mod = m.modifiers.new("Armature", "ARMATURE")
@@ -846,7 +1053,7 @@ def main():
         render_previews(meshes, TARGET_HEIGHT)
 
     # 구운(생성된) 이미지를 저장해 둔 PNG 파일로 바꿔 연결 -> .blend 패킹 / FBX 텍스처 포함이 되도록
-    for img, fname in ((baked, "jeongmonster_skin.png"), (cloth_img, "jeongmonster_clothes.png")):
+    for img, fname in ((baked, f"{low}_skin.png"), (cloth_img, f"{low}_clothes.png")):
         img.filepath_raw = os.path.join(OUT, fname)
         img.file_format = "PNG"
         img.source = "FILE"
@@ -859,9 +1066,9 @@ def main():
                 img.pack()
             except RuntimeError as e:
                 log("could not pack", img.name, e)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "Jeongmonster.blend"), compress=True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "Jeongmonster.glb"), export_format="GLB")
-    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, "Jeongmonster.fbx"), path_mode="COPY", embed_textures=True,
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, f"{title}.blend"), compress=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, f"{title}.glb"), export_format="GLB")
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, f"{title}.fbx"), path_mode="COPY", embed_textures=True,
                              add_leaf_bones=False)
     log("done")
 

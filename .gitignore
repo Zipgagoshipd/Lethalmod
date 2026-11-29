@@ -4,16 +4,19 @@ obj/
 dist/
 
 # regenerable intermediates (python3 Blender/tools/make_face_texture.py / build_monster.py)
-Blender/output/face_projection.png
-Blender/output/face_head_mask.png
-Blender/output/face_head_alpha.png
-Blender/output/face_mask_debug.png
-Blender/output/jeongmonster_skin.png
-Blender/output/jeongmonster_clothes.png
-Blender/output/Jeongmonster.glb
+Blender/output/face_projection_*.png
+Blender/output/face_head_mask_*.png
+Blender/output/face_head_alpha_*.png
+Blender/output/face_mask_debug_*.png
+Blender/output/*_skin.png
+Blender/output/*_clothes.png
+Blender/output/*.glb
 Blender/output/*.blend1
 
 # IDE
 .vs/
 .idea/
 *.user
+
+# python cache
+__pycache__/

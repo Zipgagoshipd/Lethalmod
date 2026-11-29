@@ -8,16 +8,16 @@ using UnityEngine.Audio;
 namespace Jeongmonster
 {
     /// <summary>
-    /// 모델/텍스처/소리(전부 DLL 에 내장)와 머티리얼, 오디오 믹서를 관리한다.
-    /// 머티리얼/믹서/바닐라 효과음은 게임 씬이 로드된 뒤(괴물이 처음 나타날 때) 준비한다.
+    /// 모델/텍스처/소리/아이콘(전부 DLL 에 내장)과 머티리얼, 오디오 믹서를 관리한다.
+    /// 머티리얼/믹서/바닐라 효과음은 게임 씬이 로드된 뒤(괴물이나 아이템이 처음 나타날 때) 준비한다.
     /// 모드 폴더에 scream.ogg / scream.wav / scream.mp3 를 두면 내장 괴성 대신 그 파일을 쓴다.
     /// </summary>
     internal static class JeongmonsterAssets
     {
-        public static JeongmonsterModelData Model;
-        public static Texture2D SkinTex, ClothesTex, ShoesTex;
+        public static readonly CharacterAssets Jeong = new CharacterAssets("Jeongmonster");
+        public static readonly CharacterAssets Yang = new CharacterAssets("Yangmonster");
 
-        /// <summary>괴성 전체</summary>
+        /// <summary>Jeongmonster 괴성 전체</summary>
         public static AudioClip Scream;
         /// <summary>괴성 파일을 무음 구간으로 나눈 조각들 (짧은 비명/웃음용)</summary>
         public static List<AudioClip> Voices = new List<AudioClip>();
@@ -25,6 +25,14 @@ namespace Jeongmonster
         public static AudioClip LoudestVoice;
         public static List<AudioClip> Crunches = new List<AudioClip>();
         public static AudioClip Silence;
+        /// <summary>Jeongmonster 출산 소리</summary>
+        public static AudioClip Birth;
+
+        /// <summary>Yangmonster 대사 3개 (무음 부분을 잘라낸 것)</summary>
+        public static List<AudioClip> YangVoices = new List<AudioClip>();
+
+        public static AudioClip BowTwang, BowDraw, ArrowHit;
+        public static Sprite BowIcon, ArrowIcon;
 
         private static readonly Dictionary<string, Material> _materials = new Dictionary<string, Material>();
         private static Material _radar;
@@ -44,9 +52,9 @@ namespace Jeongmonster
             }
         }
 
-        private static Texture2D LoadTexture(string name)
+        private static Texture2D LoadTexture(string name, bool mips = true)
         {
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "Jeongmonster_" + name };
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, mips) { name = "Jeongmonster_" + name };
             tex.LoadImage(Resource(name), true);
             tex.wrapMode = TextureWrapMode.Clamp;
             tex.filterMode = FilterMode.Trilinear;
@@ -54,13 +62,32 @@ namespace Jeongmonster
             return tex;
         }
 
+        private static Sprite LoadSprite(string name)
+        {
+            Texture2D tex = LoadTexture(name, false);
+            tex.filterMode = FilterMode.Bilinear;
+            return Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static JeongmonsterModelData LoadModel(string name)
+        {
+            using (var ms = new MemoryStream(Resource(name)))
+                return ModelLoader.Load(ms);
+        }
+
         public static void Load(string pluginDir)
         {
-            using (var ms = new MemoryStream(Resource("jeongmonster_model.bin")))
-                Model = ModelLoader.Load(ms);
-            SkinTex = LoadTexture("skin.jpg");
-            ClothesTex = LoadTexture("clothes.jpg");
-            ShoesTex = LoadTexture("shoes.jpg");
+            Jeong.Model = LoadModel("jeongmonster_model.bin");
+            Jeong.SkinTex = LoadTexture("skin.jpg");
+            Jeong.ClothesTex = LoadTexture("clothes.jpg");
+            Jeong.ShoesTex = LoadTexture("shoes.jpg");
+
+            Yang.Model = LoadModel("yangmonster_model.bin");
+            Yang.SkinTex = LoadTexture("yang_skin.jpg");
+            Yang.ClothesTex = LoadTexture("yang_clothes.jpg");
+            Yang.ShoesTex = Jeong.ShoesTex; // 같은 운동화
+
+            float gain = Mathf.Clamp(Plugin.Cfg.VoiceVolume.Value, 0f, 4f);
 
             Silence = AudioLoader.CreateSilence();
             Scream = AudioLoader.LoadFirst(pluginDir, "scream");
@@ -69,13 +96,29 @@ namespace Jeongmonster
             else
                 Scream = AudioLoader.LoadWav(Resource("scream.wav"), "JeongmonsterScream");
 
-            // 음량 (기본 2배)
-            AudioLoader.Amplify(Scream, Mathf.Clamp(Plugin.Cfg.VoiceVolume.Value, 0f, 4f));
+            // 음량 (기본 2배). Yangmonster 대사와 출산 소리도 같은 크기로 맞춰 둔 파일이라 같은 배율을 쓴다.
+            AudioLoader.Amplify(Scream, gain);
 
             Voices = AudioLoader.SplitBySilence(Scream);
             if (Voices.Count == 0) Voices.Add(Scream);
             LoudestVoice = Voices.OrderByDescending(Loudness).First();
             for (int i = 0; i < 3; i++) Crunches.Add(AudioLoader.CreateCrunch(11 + i * 7));
+
+            Birth = AudioLoader.LoadWav(Resource("birth.wav"), "JeongmonsterBirth");
+            AudioLoader.Amplify(Birth, gain);
+
+            for (int i = 1; i <= 3; i++)
+            {
+                AudioClip v = AudioLoader.LoadWav(Resource($"yang_voice_{i}.wav"), $"YangmonsterVoice{i}");
+                AudioLoader.Amplify(v, gain);
+                YangVoices.Add(v);
+            }
+
+            BowTwang = AudioLoader.LoadWav(Resource("bow_twang.wav"), "JeongmonsterBowTwang");
+            BowDraw = AudioLoader.LoadWav(Resource("bow_draw.wav"), "JeongmonsterBowDraw");
+            ArrowHit = AudioLoader.LoadWav(Resource("arrow_hit.wav"), "JeongmonsterArrowHit");
+            BowIcon = LoadSprite("bow_icon.png");
+            ArrowIcon = LoadSprite("arrow_icon.png");
         }
 
         private static float Loudness(AudioClip c)
@@ -92,7 +135,7 @@ namespace Jeongmonster
 
         // ------------------------------------------------------------------ materials
 
-        private static Material NewLit(string name, Texture2D tex, float smoothness)
+        internal static Material NewLit(string name, Texture2D tex, float smoothness)
         {
             Material m;
             Shader lit = Shader.Find("HDRP/Lit");
@@ -120,17 +163,16 @@ namespace Jeongmonster
             return m;
         }
 
-        public static Material GetMaterial(string name)
+        /// <summary>단색 머티리얼 (활/화살 등)</summary>
+        public static Material ColorMaterial(string name, Color color, float smoothness, float metallic = 0f)
         {
-            if (_materials.TryGetValue(name, out Material m) && m != null) return m;
-            switch (name)
-            {
-                case "Skin": m = NewLit(name, SkinTex, 0.32f); break;
-                case "Clothes": m = NewLit(name, ClothesTex, 0.12f); break;
-                case "Shoes": m = NewLit(name, ShoesTex, 0.25f); break;
-                default: m = NewLit(name, Texture2D.grayTexture, 0.2f); break;
-            }
-            _materials[name] = m;
+            string key = "color:" + name;
+            if (_materials.TryGetValue(key, out Material m) && m != null) return m;
+            m = NewLit(name, Texture2D.whiteTexture, smoothness);
+            SetIfHas(m, "_BaseColor", color);
+            SetIfHas(m, "_Color", color);
+            SetIfHas(m, "_Metallic", metallic);
+            _materials[key] = m;
             return m;
         }
 
@@ -140,7 +182,7 @@ namespace Jeongmonster
             {
                 if (_radar != null) return _radar;
                 Shader unlit = Shader.Find("HDRP/Unlit");
-                _radar = unlit != null ? new Material(unlit) : new Material(GetMaterial("Skin"));
+                _radar = unlit != null ? new Material(unlit) : new Material(Jeong.GetMaterial("Skin"));
                 _radar.name = "JeongmonsterRadarDot";
                 SetIfHas(_radar, "_UnlitColor", Color.red);
                 SetIfHas(_radar, "_BaseColorMap", Texture2D.whiteTexture);
@@ -154,59 +196,57 @@ namespace Jeongmonster
         private static void SetIfHas(Material m, string prop, Color c) { if (m.HasProperty(prop)) m.SetColor(prop, c); }
         private static void SetIfHas(Material m, string prop, float f) { if (m.HasProperty(prop)) m.SetFloat(prop, f); }
 
-        public static void ApplyMaterials(GameObject root)
-        {
-            foreach (SkinnedMeshRenderer smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-                smr.sharedMaterials = Model.Materials.Select(GetMaterial).ToArray();
-            foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>(true))
-                if (r.gameObject.name == JeongmonsterPrefab.RadarDotName)
-                    r.sharedMaterial = RadarMaterial;
-        }
-
         // ------------------------------------------------------------------ vanilla audio
 
         /// <summary>
-        /// 바닐라 적에게서 오디오 믹서 그룹(게임 볼륨 설정 적용)과 물어뜯는 소리를 빌려온다.
+        /// 바닐라 적에게서 오디오 믹서 그룹(게임 볼륨 설정 적용)과 물어뜯는 소리를 빌려온다 (한 번만).
         /// </summary>
-        public static void SetupAudio(JeongmonsterAI ai)
+        private static void SearchVanilla()
         {
-            if (!_searchedVanilla && StartOfRound.Instance != null)
+            if (_searchedVanilla || StartOfRound.Instance == null) return;
+            _searchedVanilla = true;
+            var vanillaCrunch = new List<AudioClip>();
+            foreach (SelectableLevel level in StartOfRound.Instance.levels)
             {
-                _searchedVanilla = true;
-                var vanillaCrunch = new List<AudioClip>();
-                foreach (SelectableLevel level in StartOfRound.Instance.levels)
+                if (level == null) continue;
+                foreach (var list in new[] { level.Enemies, level.OutsideEnemies, level.DaytimeEnemies })
                 {
-                    if (level == null) continue;
-                    foreach (var list in new[] { level.Enemies, level.OutsideEnemies, level.DaytimeEnemies })
+                    if (list == null) continue;
+                    foreach (SpawnableEnemyWithRarity e in list)
                     {
-                        if (list == null) continue;
-                        foreach (SpawnableEnemyWithRarity e in list)
+                        if (e == null || e.enemyType == null || e.enemyType.enemyPrefab == null) continue;
+                        if (e.enemyType == Plugin.EnemyType || e.enemyType == Plugin.YangEnemyType) continue;
+                        var vanilla = e.enemyType.enemyPrefab.GetComponent<EnemyAI>();
+                        if (vanilla == null) continue;
+                        if (_mixer == null && vanilla.creatureVoice != null)
+                            _mixer = vanilla.creatureVoice.outputAudioMixerGroup;
+                        if (e.enemyType.hitBodySFX != null)
                         {
-                            if (e == null || e.enemyType == null || e.enemyType == Plugin.EnemyType || e.enemyType.enemyPrefab == null) continue;
-                            var vanilla = e.enemyType.enemyPrefab.GetComponent<EnemyAI>();
-                            if (vanilla == null) continue;
-                            if (_mixer == null && vanilla.creatureVoice != null)
-                                _mixer = vanilla.creatureVoice.outputAudioMixerGroup;
-                            if (Plugin.EnemyType.hitBodySFX == null && e.enemyType.hitBodySFX != null)
-                                Plugin.EnemyType.hitBodySFX = e.enemyType.hitBodySFX;
-                            if (vanilla is MouthDogAI dog && dog.killPlayerSFX != null) vanillaCrunch.Add(dog.killPlayerSFX);
-                            if (vanilla is CaveDwellerAI cave && cave.biteSFX != null) vanillaCrunch.Add(cave.biteSFX);
+                            if (Plugin.EnemyType != null && Plugin.EnemyType.hitBodySFX == null) Plugin.EnemyType.hitBodySFX = e.enemyType.hitBodySFX;
+                            if (Plugin.YangEnemyType != null && Plugin.YangEnemyType.hitBodySFX == null) Plugin.YangEnemyType.hitBodySFX = e.enemyType.hitBodySFX;
                         }
+                        if (vanilla is MouthDogAI dog && dog.killPlayerSFX != null) vanillaCrunch.Add(dog.killPlayerSFX);
+                        if (vanilla is CaveDwellerAI cave && cave.biteSFX != null) vanillaCrunch.Add(cave.biteSFX);
                     }
                 }
-                vanillaCrunch = vanillaCrunch.Distinct().ToList();
-                if (vanillaCrunch.Count > 0)
-                {
-                    Crunches = vanillaCrunch.Concat(Crunches.Take(1)).ToList();
-                    Plugin.Log.LogInfo($"Borrowed {vanillaCrunch.Count} vanilla bite sounds.");
-                }
             }
-
-            if (_mixer != null)
+            vanillaCrunch = vanillaCrunch.Distinct().ToList();
+            if (vanillaCrunch.Count > 0)
             {
-                foreach (AudioSource src in ai.GetComponentsInChildren<AudioSource>(true))
-                    src.outputAudioMixerGroup = _mixer;
+                Crunches = vanillaCrunch.Concat(Crunches.Take(1)).ToList();
+                Plugin.Log.LogInfo($"Borrowed {vanillaCrunch.Count} vanilla bite sounds.");
             }
         }
+
+        /// <summary>게임의 오디오 믹서(볼륨 설정)를 이 오브젝트의 모든 AudioSource 에 연결한다.</summary>
+        public static void ApplyMixer(GameObject go)
+        {
+            SearchVanilla();
+            if (_mixer == null || go == null) return;
+            foreach (AudioSource src in go.GetComponentsInChildren<AudioSource>(true))
+                src.outputAudioMixerGroup = _mixer;
+        }
+
+        public static void SetupAudio(EnemyAI ai) => ApplyMixer(ai.gameObject);
     }
 }

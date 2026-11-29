@@ -16,12 +16,14 @@ namespace Jeongmonster
     {
         public const string Guid = "lethalmod.jeongmonster";
         public const string Name = "Jeongmonster";
-        public const string Version = "1.1.1";
+        public const string Version = "1.2.0";
 
         internal static ManualLogSource Log;
         internal static JeongmonsterConfig Cfg;
         internal static EnemyType EnemyType;
         internal static TerminalNode InfoNode;
+        internal static EnemyType YangEnemyType;
+        internal static TerminalNode YangInfoNode;
 
         private void Awake()
         {
@@ -40,10 +42,18 @@ namespace Jeongmonster
                 // -> 매 판 처음 1마리는 JeongmonsterSpawner 가 내보내고, 그 뒤로는 번식으로만 늘어난다.
                 Enemies.RegisterEnemy(EnemyType, 0, Levels.LevelTypes.None, InfoNode, (TerminalKeyword)null);
 
-                // 매 판 처음 1마리 (호스트에서만 동작)
+                // 활/화살 아이템 (바닥 폐품/상점에는 없음. Yangmonster 가 죽을 때만 떨어짐)
+                BowItems.Build();
+
+                // 두 번째 괴물 Yangmonster (궁수). 역시 자연 스폰 없이 매 판 1마리.
+                YangEnemyType = YangmonsterPrefab.Build();
+                YangInfoNode = CreateYangInfoNode(Cfg.YangName.Value);
+                Enemies.RegisterEnemy(YangEnemyType, 0, Levels.LevelTypes.None, YangInfoNode, (TerminalKeyword)null);
+
+                // 매 판 처음 1마리씩 (호스트에서만 동작)
                 JeongmonsterSpawner.Create();
 
-                Log.LogInfo($"{Name} {Version} loaded. Scream sound: " +
+                Log.LogInfo($"{Name} {Version} loaded (Jeongmonster + Yangmonster + bow). Scream sound: " +
                             (JeongmonsterAssets.Scream != null ? JeongmonsterAssets.Scream.name : "NOT FOUND (put scream.ogg/.wav/.mp3 next to the dll)"));
             }
             catch (Exception e)
@@ -74,7 +84,31 @@ namespace Jeongmonster
                 "strains, and gives birth to a tiny copy of itself that grows to full size in a few seconds.\n\n" +
                 "It is not very durable. A few shovel hits kill it, and stunning it makes it drop whoever it is holding. " +
                 "After eating it loses interest for a short while.\n\n" +
-                "Sigurd's note: if it starts WALKING toward you, grab some scrap. Losing your loot beats losing your life.\n\n";
+                "Sigurd's note: if it starts WALKING toward you, grab some scrap. Losing your loot beats losing your life.\n\n" +
+                "It never touches the archers (see: Yangmonster). Not even when it is starving.\n\n";
+            return node;
+        }
+
+        private static TerminalNode CreateYangInfoNode(string monsterName)
+        {
+            var node = ScriptableObject.CreateInstance<TerminalNode>();
+            node.name = "YangmonsterFile";
+            node.creatureName = monsterName;
+            node.clearPreviousText = true;
+            node.maxCharactersToType = 35;
+            node.displayText =
+                monsterName.ToUpperInvariant() + "\n\n" +
+                "Sigurd's danger level: 70%\n\n" +
+                "Scientific name: Homo sagittarius ridens\n\n" +
+                "A thin, grinning creature that carries a bow everywhere it goes. It never stops talking. " +
+                "The same three phrases, over and over, with a short pause in between.\n\n" +
+                "When it sees you it walks closer, stops, slowly draws its bow and shoots. " +
+                "A shot to the head is instantly fatal. Two shots anywhere else will also kill you.\n\n" +
+                "It is extremely fragile: a single hit of anything kills it. When it dies it drops its bow and three arrows. " +
+                "The bow works for us too, with the same rules: headshots kill anything instantly, " +
+                "two body shots kill anything. Pick up arrows to load them into the bow.\n\n" +
+                "Every facility we have visited had exactly one of them.\n\n" +
+                "Sigurd's note: watch for the bow being drawn, then MOVE. It does not lead its shots very well.\n\n";
             return node;
         }
     }

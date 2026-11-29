@@ -41,6 +41,27 @@ namespace Jeongmonster
         public readonly ConfigEntry<bool> ContinuousVoice;
         public readonly ConfigEntry<float> ScreamDistance;
 
+        public readonly ConfigEntry<string> YangName;
+        public readonly ConfigEntry<float> YangPowerLevel;
+        public readonly ConfigEntry<bool> YangGuaranteedSpawn;
+        public readonly ConfigEntry<float> YangSpawnDelayMin;
+        public readonly ConfigEntry<float> YangSpawnDelayMax;
+        public readonly ConfigEntry<int> YangHealth;
+        public readonly ConfigEntry<float> YangRoamSpeed;
+        public readonly ConfigEntry<float> YangWalkSpeed;
+        public readonly ConfigEntry<int> YangSightRange;
+        public readonly ConfigEntry<float> YangShootRange;
+        public readonly ConfigEntry<float> YangDrawTime;
+        public readonly ConfigEntry<float> YangShootInterval;
+        public readonly ConfigEntry<float> YangArrowSpeed;
+        public readonly ConfigEntry<float> YangAimSpread;
+        public readonly ConfigEntry<float> YangLoseInterestTime;
+        public readonly ConfigEntry<float> YangVoiceGap;
+
+        public readonly ConfigEntry<float> ArrowSpeed;
+        public readonly ConfigEntry<float> BowShotInterval;
+        public readonly ConfigEntry<int> ArrowsDropped;
+
         public JeongmonsterConfig(ConfigFile cfg)
         {
             MonsterName = cfg.Bind("General", "MonsterName", "Jeongmonster",
@@ -105,6 +126,46 @@ namespace Jeongmonster
                 "If false it only screams at certain moments (spotting you, attacking, getting hit...).");
             ScreamDistance = cfg.Bind("Audio", "ScreamDistance", 45f,
                 "How far away the monster voice can be heard.");
+
+            YangName = cfg.Bind("Yangmonster", "Name", "Yangmonster",
+                "Name of the second monster (the archer) on the scanner and in the bestiary.");
+            YangPowerLevel = cfg.Bind("Yangmonster", "PowerLevel", 1f,
+                "How much of the moon's indoor power budget the Yangmonster uses.");
+            YangGuaranteedSpawn = cfg.Bind("Yangmonster", "GuaranteedSpawn", true,
+                "Spawn exactly one Yangmonster inside the facility every round. It never spawns naturally. Host only.");
+            YangSpawnDelayMin = cfg.Bind("Yangmonster", "SpawnDelayMin", 20f,
+                "Earliest time (seconds after landing) for its spawn.");
+            YangSpawnDelayMax = cfg.Bind("Yangmonster", "SpawnDelayMax", 100f,
+                "Latest time (seconds after landing) for its spawn.");
+            YangHealth = cfg.Bind("Yangmonster", "Health", 1,
+                "Hit points. 1 = anything kills it in one hit.");
+            YangRoamSpeed = cfg.Bind("Yangmonster", "RoamSpeed", 2.6f,
+                "Speed while wandering around.");
+            YangWalkSpeed = cfg.Bind("Yangmonster", "WalkSpeed", 3.6f,
+                "Speed while walking toward a player to get into bow range.");
+            YangSightRange = cfg.Bind("Yangmonster", "SightRange", 30,
+                "How far it can see players.");
+            YangShootRange = cfg.Bind("Yangmonster", "ShootRange", 22f,
+                "It stops and starts shooting when it can see you from this close.");
+            YangDrawTime = cfg.Bind("Yangmonster", "DrawTime", 1.0f,
+                "Seconds it takes to draw the bow before each shot (your time to dodge).");
+            YangShootInterval = cfg.Bind("Yangmonster", "ShootInterval", 2.6f,
+                "Seconds between its shots (including the draw).");
+            YangArrowSpeed = cfg.Bind("Yangmonster", "ArrowSpeed", 30f,
+                "Speed of its arrows.");
+            YangAimSpread = cfg.Bind("Yangmonster", "AimSpread", 1.6f,
+                "Random aiming error in degrees (0 = perfect aim).");
+            YangLoseInterestTime = cfg.Bind("Yangmonster", "LoseInterestTime", 8f,
+                "Seconds without seeing its target before it gives up.");
+            YangVoiceGap = cfg.Bind("Yangmonster", "VoiceGap", 2f,
+                "Seconds of silence between its voice lines (it says one of its 3 lines at random, over and over).");
+
+            ArrowSpeed = cfg.Bind("Bow", "ArrowSpeed", 45f,
+                "Speed of arrows shot by players.");
+            BowShotInterval = cfg.Bind("Bow", "ShotInterval", 0.8f,
+                "Minimum seconds between two shots of a player's bow.");
+            ArrowsDropped = cfg.Bind("Bow", "ArrowsDropped", 3,
+                "Arrows dropped (together with the bow) when a Yangmonster dies.");
         }
     }
 }

@@ -1,13 +1,19 @@
 # Jeongmonster — 리썰 컴퍼니 괴물 모드
 
-플레이어와 같은 키의 사람처럼 생긴, 사진 속 웃는 얼굴을 한 괴물을 추가하는 모드입니다.
+플레이어와 같은 키의 사람처럼 생긴, 사진 속 얼굴을 한 괴물 둘을 추가하는 모드입니다.
+- **Jeongmonster**: 폐품 도둑 / 사람 먹는 괴물, 다른 괴물을 먹고 번식
+- **Yangmonster**: 활을 든 궁수 괴물 (체력 1), 죽으면 플레이어가 쓸 수 있는 활과 화살 3개를 떨어뜨림
+
 썬더스토어용 설명(영문)은 [`Thunderstore/README.md`](Thunderstore/README.md) 에 있습니다.
 
-| 정면 | 얼굴 |
-|---|---|
-| ![front](Blender/output/preview_front.jpg) | ![face](Blender/output/preview_face.jpg) |
+| Jeongmonster | Yangmonster | Yangmonster 조준 |
+|---|---|---|
+| ![jeong](Blender/output/preview_front.jpg) | ![yang](Blender/output/preview_yang_front.jpg) | ![archer](Blender/output/archer_full_side.jpg) |
 
-## 괴물 행동
+두 괴물 모두 티셔츠 앞뒤에 보내주신 사진이 인쇄되어 있습니다 (Jeongmonster: 검은 티셔츠에 입술 내민 사진,
+Yangmonster: 흰 티셔츠에 혀 내민 사진).
+
+## Jeongmonster 행동
 
 | 플레이어 상태 | 괴물 행동 |
 |---|---|
@@ -29,21 +35,53 @@
   **끊김 없이 반복**합니다 (끝나면 바로 처음부터 다시). 발견/돌진, 안고 얼굴 앞, 맞을 때, 죽을 때는
   같은 소리에서 잘라낸 비명이 추가로 나오고, 그동안은 반복 소리를 살짝 줄여서 비명이 잘 들리게 합니다.
   물어뜯는 소리는 게임 안의 바닐라 적 소리를 빌려 씁니다.
+- 출산할 때 보내주신 출산 소리(`Sounds/source/birth.m4a`)가 나옵니다 (가장 큰 부분이 새끼가 나오는 순간에 맞춰짐).
+- **Yangmonster 는 절대 공격하거나 먹지 않습니다.**
+
+## Yangmonster 행동
+
+- **체력 1**: 삽이든 화살이든 한 대만 맞으면 죽습니다.
+- 늘 활을 들고 다니다가 플레이어를 보면 사거리(기본 22)까지 걸어와서 멈춰 서고, **시위를 당겨(1초) 쏩니다** (2.6초마다).
+  가슴을 노리고, 움직이는 방향을 약간 예측하며, 조금씩 빗나갑니다 (`AimSpread`).
+- 대사: 보내주신 소리 3개(무음 부분 제거)를 **무작위로 하나씩, 끝나면 2초 쉬고 또 하나**, 살아 있는 동안 계속.
+  음량은 Jeongmonster 와 같게 맞췄습니다 (같은 2배 음량 설정을 따름).
+- **매 판 1마리** (착륙 후 20~100초 사이, 시설 안 환풍구). 게임 랜덤 스폰으로는 나오지 않습니다.
+- 죽으면 **활 1개 + 화살 3개**를 떨어뜨립니다.
+
+## 활과 화살
+
+| | 머리 | 몸 |
+|---|---|---|
+| 괴물 (모든 괴물) | **즉사** (원래 못 죽는 코일헤드 등도 사라짐) | 최대 체력의 **절반** → 두 대면 사망 |
+| 플레이어 | **즉사** | **50** (체력 50 이하면 사망) → 두 대면 사망 |
+
+- Yangmonster 가 쏜 화살, 플레이어가 쏜 화살 모두 같은 규칙입니다. 플레이어끼리도 맞출 수 있습니다.
+- 활: 왼쪽 클릭으로 시선 방향에 발사. 장전된 화살 수가 화면 오른쪽 아래 안내와 스캔에 표시됩니다.
+- 화살: 주우면 **인벤토리의 활에 자동 장전**되고 칸을 차지하지 않습니다. 활이 없으면 일반 아이템처럼 들고 있다가
+  활을 주우면 그때 장전됩니다. 쏜 화살은 회수할 수 없습니다.
+- 활/화살은 **바닥 폐품이나 상점에서는 절대 나오지 않고** Yangmonster 가 죽을 때만 떨어집니다. 우주선에 두면 저장됩니다.
+- 판정: 플레이어가 맞았는지는 **맞은 사람 화면 기준**, 괴물 명중은 **쏜 사람 화면 기준**(괴물이 쏜 건 호스트)으로 판단합니다.
 
 ## 폴더 구조
 
 ```
 Plugin/Jeongmonster/          C# 모드 소스 (BepInEx + LethalLib)
-  Assets/                     DLL 에 내장되는 모델(jeongmonster_model.bin), 텍스처(jpg), 괴성(scream.wav)
-  JeongmonsterAI*.cs          AI / 행동 / 코드 애니메이션
-  JeongmonsterNet.cs          괴물 전용 네트워크 메시지
-  JeongmonsterPrefab.cs       적 프리팹을 코드로 조립 (Unity 에디터 불필요)
+  Assets/                     DLL 에 내장되는 모델(*_model.bin), 텍스처(jpg), 소리(wav), 아이콘(png)
+  JeongmonsterAI*.cs          Jeongmonster AI / 행동 / 코드 애니메이션
+  YangmonsterAI*.cs           Yangmonster AI / 활 쏘기 / 코드 애니메이션 (팔은 RigIK.cs)
+  MonsterPrefabBuilder.cs     두 괴물 공통 적 프리팹 조립 (Unity 에디터 불필요)
+  JeongmonsterPrefab.cs / YangmonsterPrefab.cs   각 괴물 전용 부분
+  BowItems.cs, BowItem.cs, ArrowItem.cs, BowMeshes.cs   활/화살 아이템 (모양도 코드로 생성)
+  ArrowProjectile.cs, ArrowDamage.cs, ArrowNet.cs       날아가는 화살, 피해 규칙, 네트워크 메시지
+  JeongmonsterNet.cs          Jeongmonster 전용 네트워크 메시지
+  JeongmonsterSpawner.cs      매 판 두 괴물 1마리씩 소환 (호스트)
 Thunderstore/                 업로드용 manifest.json, icon.png, README.md, CHANGELOG.md
 Blender/
-  source/face_crop.jpg        얼굴 사진 (머리 부분만)
-  tools/                      모델 생성 스크립트
-  output/                     Jeongmonster.blend / Jeongmonster.fbx, 미리보기 렌더
-Sounds/source/                받은 괴성 원본
+  source/                     얼굴 사진(face_crop.jpg, yang_face.jpg), 티셔츠 인쇄 사진(shirt_*.jpg)
+  tools/                      모델 생성 / 미리보기 / 아이콘 스크립트
+  output/                     Jeongmonster/Yangmonster .blend / .fbx, 미리보기 렌더
+Sounds/source/                받은 소리 원본 (괴성, Yangmonster 대사 3개, 출산 소리)
+Sounds/tools/make_bow_sfx.py  활 소리 합성 (시위 튕김, 화살 박힘, 시위 당김)
 build.sh / build.ps1          DLL 빌드 + 썬더스토어 zip 생성
 ```
 
@@ -86,7 +124,7 @@ Settings → **Import local mod** 로 zip 을 넣어서 실제로 동작하는�
 
 ## 설정
 
-처음 실행하면 `BepInEx/config/lethalmod.jeongmonster.cfg` 가 생깁니다. 주요 항목:
+처음 실행하면 `BepInEx/config/lethalmod.jeongmonster.cfg` 가 생깁니다. Jeongmonster 주요 항목:
 `EatMonsters`(다른 괴물 사냥), `BreedAfterEating`(먹으면 출산), `GrowTime`(새끼 성장 시간, 기본 3초),
 `MaxJeongmonsters`(최대 마릿수, 기본 8), `EatUnkillableMonsters`(불사 괴물도 먹기), `PreyRange`(사냥 감지 거리),
 `GuaranteedSpawn`(매 판 1마리 보장, 기본 켜짐), `GuaranteedSpawnDelayMin`/`Max`(착륙 후 몇 초 사이에 나올지),
@@ -94,6 +132,10 @@ Settings → **Import local mod** 로 zip 을 넣어서 실제로 동작하는�
 `SatisfiedTime`, `AnyItemCounts`(손전등/삽 같은 도구도 "폐품"으로 칠지),
 `SizeRelativeToPlayer`(플레이어 대비 키, 1.0 = 같은 키, 1.2 = 20% 더 큼),
 `VoiceVolume`(괴성 음량, 1.0 = 원본, 기본 2.0 = 2배, 최대 4.0), `ContinuousVoice`(괴성 계속 반복, 기본 켜짐).
+Yangmonster(`[Yangmonster]` 섹션): `GuaranteedSpawn`, `SpawnDelayMin`/`Max`, `Health`(기본 1), `ShootRange`(22),
+`DrawTime`(시위 당기는 시간 1초), `ShootInterval`(2.6초), `ArrowSpeed`(30), `AimSpread`(빗나감 각도 1.6),
+`VoiceGap`(대사 사이 쉬는 시간 2초), `WalkSpeed`, `SightRange`.
+활(`[Bow]` 섹션): `ArrowSpeed`(플레이어 화살 속도 45), `ShotInterval`(연사 간격 0.8초), `ArrowsDropped`(떨어뜨리는 화살 수 3).
 AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합니다.
 
 ## 소리 / 얼굴 바꾸기
@@ -101,9 +143,10 @@ AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합
 - **소리만 바꾸기 (빌드 없이)**: 모드 폴더(`Jeongmonster.dll` 옆)에 `scream.ogg` / `scream.wav` / `scream.mp3` 를 넣으면 그걸 씁니다.
 - **내장 소리 바꾸기**: 새 파일을 `Plugin/Jeongmonster/Assets/scream.wav` (16bit PCM WAV) 로 바꾸고 다시 빌드.
   m4a 등은 `ffmpeg -i 입력.m4a -ac 1 -ar 44100 -c:a pcm_s16le Plugin/Jeongmonster/Assets/scream.wav` 로 변환.
-- **얼굴 바꾸기**: 아래 "모델 다시 만들기" 참고. `Blender/source/face_crop.jpg` 를 바꾸고
-  `Blender/tools/make_face_texture.py` 의 `PHOTO_LANDMARKS`(눈/코/입/턱 픽셀 좌표)를 새 사진에 맞게 고칩니다.
-  `Blender/output/face_mask_debug.png` 에서 점 위치를 확인할 수 있습니다.
+- **얼굴 바꾸기**: 아래 "모델 다시 만들기" 참고. `Blender/source/` 의 얼굴 사진을 바꾸고
+  `Blender/tools/make_face_texture.py` 의 `PROFILES` 에서 그 캐릭터의 `landmarks`(눈/눈꼬리/코/입/턱/귀 픽셀 좌표)를
+  새 사진에 맞게 고칩니다. `Blender/output/face_mask_debug_<이름>.png` 에서 점 위치를 확인할 수 있습니다.
+- **티셔츠 인쇄 바꾸기**: `Blender/source/shirt_jeong.jpg` / `shirt_yang.jpg` 를 바꾸고 모델을 다시 만듭니다.
 
 ## 모델 다시 만들기 (Blender)
 
@@ -117,28 +160,41 @@ AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합
    을 MPFB 의 데이터 폴더(`<Blender 설정>/extensions/.user/user_default/mpfb/data/`)에 압축 해제
 4. `pip install opencv-python-headless numpy pillow scipy`
 
-실행: `BLENDER=/path/to/blender ./Blender/build_model.sh`
+실행: `BLENDER=/path/to/blender ./Blender/build_model.sh` (두 캐릭터 모두)
 → `Plugin/Jeongmonster/Assets/` 의 모델/텍스처가 갱신되고 `Blender/output/` 에 미리보기 렌더가 생깁니다.
-체형(키, 나이, 체중), 옷, 머리숱, 턱 벌림 각도 등은 `Blender/tools/build_monster.py` 맨 위 설정값에서 바꿀 수 있습니다.
+한 캐릭터만: `blender -b -P Blender/tools/build_monster.py -- --character yang --render`.
+캐릭터별 체형(키, 나이, 체중), 표정, 티셔츠 색/인쇄, 턱 벌림 각도 등은 `Blender/tools/build_monster.py` 의 `CHARACTERS` 에서 바꿉니다.
+얼굴 투영만 몇 초 만에 확인: `blender -b -P Blender/tools/build_monster.py -- --character yang --face-preview <폴더>`.
 
-`Blender/tools/preview_poses.py` 는 C# 코드 애니메이션과 같은 뼈 각도로 자세(안기/먹기/걷기/뛰기)를 렌더링해서
-게임 없이 자세를 확인하는 개발용 스크립트입니다 (`Blender/output/pose_*.jpg`).
+Yangmonster 사진은 아래에서 올려 찍은 활짝 웃는 사진이라, 3D 머리에도 MakeHuman 표정(입꼬리 올림, 눈 가늘게)을 넣어
+사진의 웃는 입/눈에 맞췄습니다 (`CHARACTERS["yang"]["expression"]`).
+
+개발용 미리보기 (게임 없이 자세 확인):
+- `Blender/tools/preview_poses.py`: Jeongmonster 자세(안기/먹기/걷기/뛰기/출산) → `Blender/output/pose_*.jpg`
+- `Blender/tools/preview_archer.py`: Yangmonster 활 쏘는 자세(C# 의 IK 계산과 같음) → `Blender/output/archer_*.jpg`
+
+아이콘/효과음: `python3 Blender/tools/make_item_icons.py` (활/화살 아이콘), `python3 Sounds/tools/make_bow_sfx.py` (활 소리).
 
 ## 게임에서 테스트하기
 
 - 매 판 처음 1마리는 반드시 나오지만 빨리 여러 번 시험하려면 [Imperium](https://thunderstore.io/c/lethal-company/p/giosuel/Imperium/) 같은 디버그 모드로
   실내에 직접 스폰해서 테스트하는 걸 추천합니다.
 - 멀티 테스트: 폐품 든 사람 / 안 든 사람 / 안겨 있을 때 다른 사람이 삽으로 때리거나 스턴 → 풀려나는지 확인.
-- 첫 1마리가 나오면 로그에 `Guaranteed spawn: Jeongmonster at a vent on <달 이름>` 이 찍힙니다.
+- 첫 1마리가 나오면 로그에 `Guaranteed spawn: Jeongmonster at a vent on <달 이름>` 이 찍힙니다
+  (Yangmonster 도 `Guaranteed spawn: Yangmonster ...`).
+- 활 테스트: Yangmonster 를 잡고 활/화살 3개 줍기 → 화살이 활에 장전되는지(안내 문구 `Arrows : 3`),
+  괴물 몸 2방/머리 1방에 죽는지, 친구 몸 2방/머리 1방에 죽는지 확인.
 - 문제가 있으면 `BepInEx/LogOutput.log` 에서 `Jeongmonster` 로 검색해서 로그를 보내주세요.
 
 ## 기술 메모
 
 - 에셋번들 없이 런타임에 프리팹을 조립합니다: 스키닝 메쉬(뼈 20개)를 직접 읽어 `SkinnedMeshRenderer` 를 만들고,
   애니메이션은 Animator 없이 코드로 뼈를 돌립니다 (`JeongmonsterAI.Animation.cs`).
-- 네트워크: 상태 번호는 바닐라 `SwitchToBehaviourState` RPC, 안기/폐품 먹기 이벤트는 Netcode Named Message
-  (`JeongmonsterNet.cs`) 로 동기화합니다. 그래서 NetcodePatcher 가 필요 없습니다.
+- 네트워크: 상태 번호는 바닐라 `SwitchToBehaviourState` RPC, 안기/폐품 먹기 이벤트와 화살은 Netcode Named Message
+  (`JeongmonsterNet.cs`, `ArrowNet.cs`) 로 동기화합니다. 그래서 NetcodePatcher 가 필요 없습니다.
   플레이어가 괴물에 닿았는지는 그 플레이어 본인 클라이언트가 판단하고, 서버가 검증합니다.
+- 활/화살 아이템도 에셋번들 없이 코드로 만든 프리팹을 LethalLib `Items.RegisterItem` 으로 등록합니다 (폐품/상점 목록에는 없음).
+  화살은 네트워크 오브젝트가 아니라, 쏠 때 출발점·방향·속도만 보내고 모든 클라이언트가 같은 궤적으로 날립니다.
 
 ## 크레딧 / 라이선스
 

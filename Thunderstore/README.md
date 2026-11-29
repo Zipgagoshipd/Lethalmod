@@ -1,9 +1,12 @@
 # Jeongmonster
 
-A disturbingly human monster, exactly as tall as you, with a face frozen in a wide, laughing grin.
-It wanders the facility giggling to itself... until it notices you.
+Two disturbingly human monsters, exactly as tall as you, each wearing a real face (and a T-shirt with a photo
+printed on the front and back).
 
-## What it does
+- **Jeongmonster** — a laughing scrap thief that eats you, eats other monsters and breeds.
+- **Yangmonster** — a grinning archer with a bow. Fragile, but it shoots to kill.
+
+## Jeongmonster
 
 **If you are holding scrap**
 - It screams and **sprints** at you.
@@ -28,11 +31,35 @@ It never spawns naturally after that — the only way there can be more of them 
 - The baby is tiny at first, **grows to full size in 3 seconds**, and then acts like any other Jeongmonster.
 - Unkillable monsters (Coil-head, Jester...) are left alone unless you enable `EatUnkillableMonsters`.
   At most 8 Jeongmonsters can be alive at once (`MaxJeongmonsters`).
+- It **never touches a Yangmonster**.
 
 After eating (scrap or a player) it is full for a while and ignores everyone.
 It has 4 HP — a few shovel hits will kill it.
 
 Tip: if it starts *walking* toward you, grab some scrap. Losing your loot beats losing your life.
+
+## Yangmonster
+
+- **Exactly one per round** inside the facility. It never spawns naturally.
+- It always carries a **bow**. When it sees you it walks into range, stops, **draws the bow (1 second)** and shoots,
+  again and again. Watch for the draw and move.
+- It never stops talking: one of its three lines at random, a 2 second pause, then another.
+- It has **1 HP**: any hit kills it.
+- When it dies it drops a **bow and 3 arrows** that you can use.
+
+## Bow & arrows
+
+| Hit | Any monster | Any player |
+|---|---|---|
+| **Head** | dies instantly (even "unkillable" ones are removed) | dies instantly |
+| **Body** | loses exactly half of its max health — **2 body shots kill** | takes 50 damage — **2 body shots kill** |
+
+- The same rules apply to the Yangmonster's arrows and to yours. Yes, you can shoot your friends.
+- **Left click** to shoot where you are looking. The number of loaded arrows is shown in the control tips and on the scanner.
+- Picking up an arrow **loads it into the bow in your inventory** (it does not take a slot). If you have no bow,
+  the arrow is carried like a normal item and gets loaded as soon as you pick up a bow.
+- The bow and arrows **never spawn as scrap and are not sold** — the only way to get them is to kill a Yangmonster.
+  They are saved like normal items if you keep them in the ship.
 
 ## Installation
 
@@ -44,28 +71,39 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 
 | Section | Setting | Default | |
 |---|---|---|---|
-| Spawning | GuaranteedSpawn | true | spawn the first one every round (false = it never appears) |
+| Spawning | GuaranteedSpawn | true | spawn the first Jeongmonster every round (false = it never appears) |
 | Spawning | GuaranteedSpawnDelayMin / Max | 10 / 90 | seconds after landing for that first spawn |
-| Stats | Health | 4 | shovel hits to kill |
+| Stats | Health | 4 | shovel hits to kill a Jeongmonster |
 | Stats | WalkSpeed / RunSpeed | 3.0 / 9.5 | walking (no scrap) / running (scrap) speed |
 | Scrap | ScrapDamage | 20 | damage when it steals your scrap |
 | Scrap | EatScrapTime | 4.5 | seconds spent eating the scrap |
 | Scrap | SatisfiedTime | 15 | seconds it ignores players after eating |
 | Scrap | AnyItemCounts | false | true = flashlights/shovels also count as "holding scrap" |
-| Visual | SizeRelativeToPlayer | 1.0 | height compared to a player (1.2 = 20% taller) |
+| Visual | SizeRelativeToPlayer | 1.0 | height of both monsters compared to a player (1.2 = 20% taller) |
 | Monsters | EatMonsters | true | hunts and eats other monsters |
 | Monsters | BreedAfterEating | true | gives birth after eating a monster |
 | Monsters | GrowTime | 3 | seconds for a newborn to grow to full size |
 | Monsters | MaxJeongmonsters | 8 | births stop at this many alive |
 | Monsters | EatUnkillableMonsters | false | also eat Coil-heads, Jesters, etc. |
-| Audio | VoiceVolume | 2.0 | voice loudness (1.0 = original sound, max 4.0) |
-| Audio | ContinuousVoice | true | the voice loops nonstop while it is alive |
+| Audio | VoiceVolume | 2.0 | voice loudness of both monsters (1.0 = original sound, max 4.0) |
+| Audio | ContinuousVoice | true | the Jeongmonster voice loops nonstop while it is alive |
+| Yangmonster | GuaranteedSpawn | true | spawn one Yangmonster every round |
+| Yangmonster | SpawnDelayMin / Max | 20 / 100 | seconds after landing for its spawn |
+| Yangmonster | Health | 1 | hit points |
+| Yangmonster | ShootRange | 22 | it stops and shoots from this distance |
+| Yangmonster | DrawTime / ShootInterval | 1.0 / 2.6 | seconds to draw the bow / between shots |
+| Yangmonster | ArrowSpeed | 30 | speed of its arrows |
+| Yangmonster | AimSpread | 1.6 | random aiming error in degrees |
+| Yangmonster | VoiceGap | 2 | seconds of silence between its voice lines |
+| Bow | ArrowSpeed | 45 | speed of arrows shot by players |
+| Bow | ShotInterval | 0.8 | minimum seconds between two shots |
+| Bow | ArrowsDropped | 3 | arrows dropped with the bow when a Yangmonster dies |
 
 The host's AI settings are used, so it is best if everyone uses the same config.
 
 ### Custom voice
-Put a file named `scream.ogg`, `scream.wav` or `scream.mp3` next to `Jeongmonster.dll` to replace the built-in voice.
+Put a file named `scream.ogg`, `scream.wav` or `scream.mp3` next to `Jeongmonster.dll` to replace the built-in Jeongmonster voice.
 
 ## Credits
-- Human base model, clothes and skin: [MakeHuman](http://www.makehumancommunity.org) system assets (CC0), generated with MPFB.
+- Human base models, clothes and skin: [MakeHuman](http://www.makehumancommunity.org) system assets (CC0), generated with MPFB.
 - Built with [LethalLib](https://thunderstore.io/c/lethal-company/p/Evaisa/LethalLib/).

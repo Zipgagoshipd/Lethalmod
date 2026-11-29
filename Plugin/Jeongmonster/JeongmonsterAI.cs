@@ -84,7 +84,7 @@ namespace Jeongmonster
             _fullScale = ComputeScale();
             ApplySize(_fullScale);
             All.Add(this);
-            JeongmonsterAssets.ApplyMaterials(gameObject);
+            JeongmonsterAssets.Jeong.ApplyMaterials(gameObject);
             JeongmonsterAssets.SetupAudio(this);
             _scanNode = GetComponentInChildren<ScanNodeProperties>();
             if (_scanNode != null && Plugin.InfoNode != null) _scanNode.creatureScanID = Plugin.InfoNode.creatureFileID;
@@ -114,7 +114,7 @@ namespace Jeongmonster
         private static float _playerEyeHeight = -1f;
 
         /// <summary>서 있는 플레이어의 눈(카메라) 높이를 잰다. 한 번 재면 기억.</summary>
-        private static float PlayerEyeHeight()
+        internal static float PlayerEyeHeight()
         {
             if (_playerEyeHeight > 0f) return _playerEyeHeight;
             StartOfRound sor = StartOfRound.Instance;
@@ -146,27 +146,7 @@ namespace Jeongmonster
         }
 
         /// <summary>모델, 길찾기 크기, 충돌 상자, 스캔 위치를 배율에 맞춘다.</summary>
-        private void ApplySize(float s)
-        {
-            _modelRoot.localScale = Vector3.one * s;
-            var nav = GetComponent<UnityEngine.AI.NavMeshAgent>();
-            if (nav != null)
-            {
-                nav.radius = Mathf.Clamp(0.3f * s, 0.3f, 0.55f);
-                nav.height = JeongmonsterPrefab.ModelHeight * s;
-            }
-            Transform col = transform.Find("Collision");
-            BoxCollider box = col != null ? col.GetComponent<BoxCollider>() : null;
-            if (box != null)
-            {
-                box.center = new Vector3(0f, 0.68f, 0.05f) * s;
-                box.size = new Vector3(0.55f, 1.36f, 0.55f) * s;
-            }
-            Transform scan = transform.Find("ScanNode");
-            if (scan != null) scan.localPosition = new Vector3(0f, 0.95f, 0f) * s;
-            Transform dot = transform.Find(JeongmonsterPrefab.RadarDotName);
-            if (dot != null) dot.localPosition = new Vector3(0f, 0.6f * s, 0f);
-        }
+        private void ApplySize(float s) => MonsterPrefabBuilder.ApplySize(transform, _modelRoot, s);
 
         public override void OnNetworkSpawn()
         {
@@ -413,6 +393,7 @@ namespace Jeongmonster
                 case GivingBirth:
                     _birthStart = Time.time;
                     _birthPopped = false;
+                    _birthSoundPlayed = false;
                     PlayVoice(JeongmonsterAssets.RandomVoice(), 0.8f, 0.7f, true); // 끙...
                     break;
                 case Hunting:

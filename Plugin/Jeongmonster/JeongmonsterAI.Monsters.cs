@@ -39,6 +39,8 @@ namespace Jeongmonster
         private Vector3 _preyCenterOffset;
         private float _birthStart = -100f;
         private bool _birthPopped;
+        private bool _birthSoundPlayed;
+        private const float BirthSoundLead = 0.25f;
         private float _growStart = -100f;
         private float _fullScale = 1f;
         private bool _growing;
@@ -54,7 +56,7 @@ namespace Jeongmonster
         // ================================================================ 먹잇감 찾기 (서버)
 
         private bool IsEdible(EnemyAI e) =>
-            e != null && e != this && !(e is JeongmonsterAI) && !e.isEnemyDead &&
+            e != null && e != this && !(e is JeongmonsterAI) && !(e is YangmonsterAI) && !e.isEnemyDead &&
             e.NetworkObject != null && e.NetworkObject.IsSpawned &&
             e.ventAnimationFinished && e.isOutside == isOutside && e.inSpecialAnimationWithPlayer == null && !e.inSpecialAnimation &&
             e.enemyType != null && (e.enemyType.canDie || Cfg.EatUnkillableMonsters.Value);
@@ -320,11 +322,17 @@ namespace Jeongmonster
         private void UpdateBirthLocal(float now)
         {
             if (currentBehaviourStateIndex != GivingBirth || _birthPopped) return;
-            if (now - _birthStart >= BirthPop)
+            float t = now - _birthStart;
+            // 출산 소리: 가장 큰 부분(시작 후 약 0.25초)이 새끼가 나오는 순간에 맞도록 조금 먼저 튼다
+            if (!_birthSoundPlayed && t >= BirthPop - BirthSoundLead)
+            {
+                _birthSoundPlayed = true;
+                PlaySfx(JeongmonsterAssets.Birth, 1f, 1f);
+            }
+            if (t >= BirthPop)
             {
                 _birthPopped = true;
-                PlaySfx(JeongmonsterAssets.RandomCrunch(), 1f, 0.55f); // 뿅/철퍽
-                PlayVoice(JeongmonsterAssets.RandomVoice(), 0.9f, 1.25f, true);
+                PlayVoice(JeongmonsterAssets.RandomVoice(), 0.7f, 1.25f, true);
             }
         }
 
@@ -360,7 +368,7 @@ namespace Jeongmonster
                 float best = 40f;
                 foreach (EnemyAI e in RoundManager.Instance.SpawnedEnemies)
                 {
-                    if (e == null || e == this || e is JeongmonsterAI || e.isEnemyDead) continue;
+                    if (e == null || e == this || e is JeongmonsterAI || e is YangmonsterAI || e.isEnemyDead) continue;
                     Vector3 d = e.transform.position - transform.position;
                     float dist = d.magnitude;
                     if (dist < best && dist > 0.01f && Vector3.Dot(transform.forward, d / dist) > 0.2f)
