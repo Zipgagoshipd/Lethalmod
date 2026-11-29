@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.3
+- Yangmonster has a higher nose bridge (the 3D nose was too flat compared to the real person).
+
 ## 1.2.2
 - Yangmonster's face is now made from a front-facing photo (plus a side photo for the ears and the sides of the
   head), so it finally looks like a real person instead of a stretched low-angle selfie. Its expression is now a calm,

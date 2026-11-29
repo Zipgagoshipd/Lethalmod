@@ -174,6 +174,9 @@ Yangmonster 얼굴은 보내주신 사진 두 장으로 입힙니다.
   (`CHARACTERS["yang"]["side"]`). 실외 사진이라 `make_face_texture.py` 가 피부/머리색을 정면 사진에 맞추고,
   그늘진 턱 아래는 쓰지 않습니다 (`PROFILES["yang_side"]["cut"]`).
 처음 받은 ① 사진(`yang_face.jpg`, 아래에서 올려 찍은 웃는 사진)은 얼굴에 쓰지 않습니다 (예전 1.2.0~1.2.1 버전에서 사용).
+3D 머리의 생김새는 MakeHuman 모양 변형으로 조정합니다 (`CHARACTERS["yang"]["targets"]`, 예: 콧대 높이기
+`nose/nose-greek-incr`, `nose/nose-scale-depth-incr`, `nose/nose-hump-incr`). 시험할 때는 빌드 명령 앞에
+`JM_TARGETS="nose/nose-greek-incr=0.8,nose/nose-scale-depth-incr=1.0"` 처럼 붙여서 바로 볼 수 있습니다.
 
 개발용 미리보기 (게임 없이 자세 확인):
 - `Blender/tools/preview_poses.py`: Jeongmonster 자세(안기/먹기/걷기/뛰기/출산) → `Blender/output/pose_*.jpg`

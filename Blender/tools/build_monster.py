@@ -7,7 +7,7 @@
   얼굴 투영만 빠르게 확인 (몇 초, 굽기/내보내기 없음):
   blender -b -P Blender/tools/build_monster.py -- --character yang --face-preview <폴더> [--shape-only]
 
-캐릭터별 설정은 아래 CHARACTERS (체형, 표정, 얼굴 사진, 티셔츠 색, 티셔츠 앞뒤 인쇄 사진, 출력 파일 이름).
+캐릭터별 설정은 아래 CHARACTERS (체형, 표정, 생김새 변형(코 등), 얼굴 사진, 티셔츠 색/인쇄 사진, 출력 파일 이름).
 
 준비물
   - MPFB2 확장 설치 + MakeHuman CC0 system assets (README 참고)
@@ -71,6 +71,8 @@ CHARACTERS = {
         "title": "Yangmonster",
         "face": "yang",                      # 젊을 때 정면 사진 (입 다문 무표정)
         "side": "yang_side",                 # 3/4 옆모습 사진 -> 머리 옆쪽 (왼쪽은 좌우 대칭으로)
+        # 콧대를 높임 (사용자 요청: 너무 낮음) - 미간부터 콧대를 세우고, 코를 앞으로 더 내밀고, 콧등을 살짝 올림
+        "targets": {"nose/nose-greek-incr": 0.8, "nose/nose-scale-depth-incr": 1.0, "nose/nose-hump-incr": 0.3},
         "jaw_open": 0.0,
         # 살짝 마른 체형
         "macro": {"gender": 1.0, "age": 0.45, "muscle": 0.22, "weight": 0.1, "proportions": 0.6, "height": 0.5,
@@ -134,6 +136,15 @@ def create_human():
     for unit, w in C.get("expression", {}).items():
         path = LocationService.get_mpfb_data(f"targets/expression/units/asian/{unit}.target.gz")
         TargetService.load_target(body, path, weight=w, name="ex-" + unit)
+    # 얼굴 생김새 조정 (MakeHuman 모양 변형, 예: 콧대 높이기)
+    for rel, w in C.get("targets", {}).items():
+        path = LocationService.get_mpfb_data(f"targets/{rel}.target.gz")
+        TargetService.load_target(body, path, weight=w, name="tg-" + rel.split("/")[-1])
+    if os.environ.get("JM_TARGETS"):     # (개발용) 명령줄에서 시험: JM_TARGETS="nose/nose-greek-incr=0.8,..."
+        for item in os.environ["JM_TARGETS"].split(","):
+            rel, w = item.split("=")
+            path = LocationService.get_mpfb_data(f"targets/{rel}.target.gz")
+            TargetService.load_target(body, path, weight=float(w), name="tg-" + rel.split("/")[-1])
     rig = HumanService.add_builtin_rig(body, "default_no_toes", import_weights=True)
     data = LocationService.get_user_data()
     clothes = []
