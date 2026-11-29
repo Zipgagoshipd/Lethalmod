@@ -77,7 +77,7 @@ Plugin/Jeongmonster/          C# 모드 소스 (BepInEx + LethalLib)
   JeongmonsterSpawner.cs      매 판 두 괴물 1마리씩 소환 (호스트)
 Thunderstore/                 업로드용 manifest.json, icon.png, README.md, CHANGELOG.md
 Blender/
-  source/                     얼굴 사진(face_crop.jpg, yang_face.jpg), 티셔츠 인쇄 사진(shirt_*.jpg)
+  source/                     얼굴 사진(face_crop.jpg, yang_face_young.jpg, yang_face_side.jpg), 티셔츠 인쇄 사진(shirt_*.jpg)
   tools/                      모델 생성 / 미리보기 / 아이콘 스크립트
   output/                     Jeongmonster/Yangmonster .blend / .fbx, 미리보기 렌더
 Sounds/source/                받은 소리 원본 (괴성, Yangmonster 대사 3개, 출산 소리)
@@ -166,14 +166,14 @@ AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합
 캐릭터별 체형(키, 나이, 체중), 표정, 티셔츠 색/인쇄, 턱 벌림 각도 등은 `Blender/tools/build_monster.py` 의 `CHARACTERS` 에서 바꿉니다.
 얼굴 투영만 몇 초 만에 확인: `blender -b -P Blender/tools/build_monster.py -- --character yang --face-preview <폴더>`.
 
-Yangmonster 사진은 아래에서 아주 가까이 올려 찍은 사진이라 그대로 입히면 얼굴이 크게 일그러집니다. 그래서
-`make_face_texture.py` 가 먼저 사진을 **정면 얼굴로 펴서** 씁니다.
-1. `Blender/tools/detect_face_mesh.py` 로 사진에서 MediaPipe 얼굴 그물(478점)과 머리 자세를 뽑아
-   `Blender/source/yang_face_mediapipe.json` 에 저장해 둠 (사진을 바꿀 때만 다시 실행, mediapipe 필요)
-2. 그물에서 틀린 곳(코/입)을 손으로 찍은 점(`PROFILES["yang"]["frontalize"]["ctrl"]`)으로 보정
-3. MediaPipe 표준 얼굴(`Blender/source/mediapipe_canonical_face_model.obj`)의 정면 배치로 삼각형마다 옮기고,
-   사진에서 돌아가서 안 보이는 쪽은 반대쪽을 좌우 반전해서 채움 → `Blender/output/face_projection_yang.png`
-3D 머리는 MakeHuman 표정(입꼬리 올림, 눈 가늘게)을 넣고, 벌린 입 안을 메워서(`fill_mouth`) 사진 속 이가 보이게 했습니다.
+Yangmonster 얼굴은 보내주신 사진 두 장으로 입힙니다.
+- **정면 사진** (`Blender/source/yang_face_young.jpg`, 젊을 때 사진): 얼굴과 앞머리. Jeongmonster 와 같은 방식
+  (특징점 TPS). 사진처럼 입을 다문 무표정이라 3D 머리도 표정 없이, 입을 다문 상태로 만듭니다.
+- **3/4 옆모습 사진** (`Blender/source/yang_face_side.jpg`): 머리 옆쪽(귀, 옆머리, 윗볼).
+  사진을 찍은 카메라 위치를 특징점으로 역산해서 원근 그대로 투영하고, 오른쪽은 그대로 / 왼쪽은 좌우 대칭으로 씁니다
+  (`CHARACTERS["yang"]["side"]`). 실외 사진이라 `make_face_texture.py` 가 피부/머리색을 정면 사진에 맞추고,
+  그늘진 턱 아래는 쓰지 않습니다 (`PROFILES["yang_side"]["cut"]`).
+처음 받은 ① 사진(`yang_face.jpg`, 아래에서 올려 찍은 웃는 사진)은 얼굴에 쓰지 않습니다 (예전 1.2.0~1.2.1 버전에서 사용).
 
 개발용 미리보기 (게임 없이 자세 확인):
 - `Blender/tools/preview_poses.py`: Jeongmonster 자세(안기/먹기/걷기/뛰기/출산) → `Blender/output/pose_*.jpg`
@@ -206,4 +206,3 @@ Yangmonster 사진은 아래에서 아주 가까이 올려 찍은 사진이라 �
 
 - 사람 몸·옷·피부: MakeHuman system assets (CC0), MPFB 로 생성
 - LethalLib (Evaisa), BepInEx
-- MediaPipe 얼굴 인식 모델 / 표준 얼굴 모델 (Google, Apache License 2.0) — Yangmonster 얼굴 정면화에 사용

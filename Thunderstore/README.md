@@ -4,7 +4,7 @@ Two disturbingly human monsters, exactly as tall as you, each wearing a real fac
 printed on the front and back).
 
 - **Jeongmonster** — a laughing scrap thief that eats you, eats other monsters and breeds.
-- **Yangmonster** — a grinning archer with a bow. Fragile, but it shoots to kill.
+- **Yangmonster** — a blank-faced archer with a bow. Fragile, but it shoots to kill.
 
 ## Jeongmonster
 
@@ -107,5 +107,3 @@ Put a file named `scream.ogg`, `scream.wav` or `scream.mp3` next to `Jeongmonste
 ## Credits
 - Human base models, clothes and skin: [MakeHuman](http://www.makehumancommunity.org) system assets (CC0), generated with MPFB.
 - Built with [LethalLib](https://thunderstore.io/c/lethal-company/p/Evaisa/LethalLib/).
-- Yangmonster face straightening uses the [MediaPipe](https://github.com/google-ai-edge/mediapipe) face landmarker and
-  canonical face model (Apache License 2.0).

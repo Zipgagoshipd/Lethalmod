@@ -16,7 +16,7 @@ namespace Jeongmonster
     {
         public const string Guid = "lethalmod.jeongmonster";
         public const string Name = "Jeongmonster";
-        public const string Version = "1.2.1";
+        public const string Version = "1.2.2";
 
         internal static ManualLogSource Log;
         internal static JeongmonsterConfig Cfg;
@@ -99,8 +99,8 @@ namespace Jeongmonster
             node.displayText =
                 monsterName.ToUpperInvariant() + "\n\n" +
                 "Sigurd's danger level: 70%\n\n" +
-                "Scientific name: Homo sagittarius ridens\n\n" +
-                "A thin, grinning creature that carries a bow everywhere it goes. It never stops talking. " +
+                "Scientific name: Homo sagittarius\n\n" +
+                "A thin creature with a blank, staring face that carries a bow everywhere it goes. It never stops talking. " +
                 "The same three phrases, over and over, with a short pause in between.\n\n" +
                 "When it sees you it walks closer, stops, slowly draws its bow and shoots. " +
                 "A shot to the head is instantly fatal. Two shots anywhere else will also kill you.\n\n" +

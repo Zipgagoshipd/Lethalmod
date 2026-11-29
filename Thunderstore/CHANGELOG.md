@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2
+- Yangmonster's face is now made from a front-facing photo (plus a side photo for the ears and the sides of the
+  head), so it finally looks like a real person instead of a stretched low-angle selfie. Its expression is now a calm,
+  closed-mouth stare.
+
 ## 1.2.1
 - Rebuilt the Yangmonster's face. The source photo was taken from below at a steep angle, which made the old face
   look badly distorted (huge nostrils, smeared eyes, a black hole for a mouth). The photo is now straightened into a

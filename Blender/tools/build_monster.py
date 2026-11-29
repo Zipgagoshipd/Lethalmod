@@ -17,10 +17,9 @@
   1. MakeHuman 으로 사실적인 남성 인체 생성 (리그 + 검은 티셔츠/청바지/운동화)
   2. 팔을 내리고 턱을 벌린 자세를 기본 자세로 굳힘 (사진 속 웃는 입 모양에 맞춤).
      캐릭터에 "expression" 이 있으면 MakeHuman 표정(입꼬리 올림, 눈 가늘게 등)도 함께 굳힘
-  3. 눈 구멍을 메우고(캐릭터에 "fill_mouth" 가 있으면 벌린 입 안도 메워 사진 속 이가 보이게),
-     정수리 쪽을 부풀려 머리숱 볼륨을 만듦
+  3. 눈 구멍을 메우고, 정수리 쪽을 부풀려 머리숱 볼륨을 만듦
   4. 사진의 눈/코/입/턱 특징점을 3D 머리의 같은 위치에 맞춰(Thin Plate Spline) 얼굴을 투영,
-     피부 텍스처에 구워 넣음 (Cycles bake). 각도가 심한 사진은 make_face_texture.py 가 미리 정면 얼굴로 펴 둔다.
+     피부 텍스처에 구워 넣음 (Cycles bake)
   5. 모드가 읽는 스키닝 메쉬(jeongmonster_model.bin) + 텍스처(jpg)를 Plugin/Jeongmonster/Assets 로 내보냄
   6. 편집용 Jeongmonster.blend / Jeongmonster.fbx / Jeongmonster.glb, 미리보기 렌더(--render)
 
@@ -70,13 +69,9 @@ CHARACTERS = {
     },
     "yang": {
         "title": "Yangmonster",
-        "face": "yang",
-        "jaw_open": 9.0,
-        "expression": {"mouth-corner-puller": 1.0, "eye-left-slit": 0.6, "eye-right-slit": 0.6},
-        "tps_exclude": ["head_top", "temple_r", "temple_l"],   # (정면화한 사진에는 관자놀이/정수리 점이 없음)
-        "fill_mouth": True,                  # 입 안을 메워서 사진 속 이가 보이게
-        "hair_from_eye": 0.025,              # 눈높이 + 2.5 cm 위로는 머리카락 (사진은 앞머리까지만 덮음)
-        "front_range": (-0.2, 0.3),          # 정면화한 얼굴은 옆쪽까지 깨끗하므로 사진을 더 넓게 씀
+        "face": "yang",                      # 젊을 때 정면 사진 (입 다문 무표정)
+        "side": "yang_side",                 # 3/4 옆모습 사진 -> 머리 옆쪽 (왼쪽은 좌우 대칭으로)
+        "jaw_open": 0.0,
         # 살짝 마른 체형
         "macro": {"gender": 1.0, "age": 0.45, "muscle": 0.22, "weight": 0.1, "proportions": 0.6, "height": 0.5,
                   "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 1.0, "caucasian": 0.0, "african": 0.0}},
@@ -307,158 +302,6 @@ def rebuild_eye_surfaces(body, rig):
     log(f"eye sockets rebuilt: removed {len(lining)} lining faces, filled {filled} openings")
 
 
-def free_uv_rect(bm, uvl, aspect, exclude=(), grid=256, pad=4):
-    """UV 공간에서 아무 면도 안 쓰는 직사각형(가로/세로 = aspect)을 찾아 (u0, v0, u1, v1) 로 돌려준다."""
-    occ = np.zeros((grid, grid), bool)
-    for f in bm.faces:
-        if f in exclude:
-            continue
-        uvs = [l[uvl].uv for l in f.loops]
-        c = sum((Vector((u.x, u.y)) for u in uvs), Vector((0, 0))) / len(uvs)
-        for u in uvs + [c] + [(uvs[i] + uvs[(i + 1) % len(uvs)]) / 2 for i in range(len(uvs))]:
-            gx, gy = int(u.x * grid), int(u.y * grid)
-            if 0 <= gx < grid and 0 <= gy < grid:
-                occ[gy, gx] = True
-    for _ in range(pad):                       # 굽기 여백만큼 넓힘
-        o = occ.copy()
-        o[1:, :] |= occ[:-1, :]
-        o[:-1, :] |= occ[1:, :]
-        o[:, 1:] |= occ[:, :-1]
-        o[:, :-1] |= occ[:, 1:]
-        occ = o
-    sat = np.pad(occ.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
-    for size in range(48, 7, -4):              # 가능한 큰 것부터
-        h = size
-        w = max(4, int(round(size * aspect)))
-        if w >= grid:
-            continue
-        for y in range(2, grid - h - 2, 2):
-            for x in range(2, grid - w - 2, 2):
-                if sat[y + h, x + w] - sat[y, x + w] - sat[y + h, x] + sat[y, x] == 0:
-                    return x / grid, y / grid, (x + w) / grid, (y + h) / grid
-    return None
-
-
-def fill_mouth(body, rig):
-    """
-    벌린 입 안쪽(입속 면)을 지우고 입술 안쪽 테두리 사이에 평평한 면을 만든다 (눈과 같은 방식).
-    그러면 정면 사진 속 이가 검은 입속 대신 이 면에 입혀진다.
-    """
-    me = body.data
-    inv = body.matrix_world.inverted()
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bm.normal_update()
-    uvl = bm.loops.layers.uv.active
-    dl = bm.verts.layers.deform.active
-    gi_lips = body.vertex_groups["lips"].index
-    lip_verts = [v for v in bm.verts if v[dl].get(gi_lips, 0.0) > 0.5]
-    if not lip_verts:
-        bm.free()
-        return
-    xs = [v.co.x for v in lip_verts]
-    half = (max(xs) - min(xs)) / 2
-    front = [v for v in lip_verts if abs(v.co.x) < 0.004]
-    y_front = min(v.co.y for v in front)
-    zs = sorted(v.co.z for v in front if v.co.y < y_front + 0.012)
-    gaps = [(zs[i + 1] - zs[i], i) for i in range(len(zs) - 1)]
-    _, gi = max(gaps)
-    z_mid = (zs[gi] + zs[gi + 1]) / 2
-    centre = Vector((0.0, y_front + 0.016, z_mid))   # 입속 한가운데 (입술보다 1.6 cm 뒤)
-    z_top = zs[gi + 1]
-    lining = []
-    for f in bm.faces:
-        fc = f.calc_center_median()
-        to_c = centre - fc
-        # 입속 벽만: 입술 앞면보다 1 cm 이상 뒤, 콧구멍(윗입술보다 위)은 제외
-        if to_c.length > half + 0.006 or fc.y < y_front + 0.010 or fc.z > z_top + 0.008:
-            continue
-        if f.normal.dot(to_c.normalized()) > 0.25:
-            lining.append(f)
-    # 서로 이어진 입속 면 중 가장 큰 덩어리만 지움 (입술 안쪽에 따로 떨어진 몇 개를 지우면 구멍이 생김)
-    sel = set(lining)
-    comps, seen = [], set()
-    for f in lining:
-        if f in seen:
-            continue
-        comp, stack = [], [f]
-        seen.add(f)
-        while stack:
-            g = stack.pop()
-            comp.append(g)
-            for e in g.edges:
-                for h in e.link_faces:
-                    if h in sel and h not in seen:
-                        seen.add(h)
-                        stack.append(h)
-        comps.append(comp)
-    lining = max(comps, key=len) if comps else []
-    bmesh.ops.delete(bm, geom=lining, context="FACES")
-    # 앞쪽(입술 쪽) 구멍 테두리를 찾아 메움
-    def xz_dist(lv):
-        c_ = sum((v.co for v in lv), Vector()) / len(lv)
-        return math.hypot(c_.x, c_.z - z_mid)
-
-    loops = [order_loop(le) for le in boundary_loops(bm)]
-    loops = [lv for lv in loops if len(lv) >= 16 and xz_dist(lv) < half]
-    if not loops:
-        bm.free()
-        log("mouth fill: no opening found")
-        return
-    verts = min(loops, key=xz_dist)
-    loop_edges = [e for v in verts for e in v.link_edges if e.is_boundary]
-    vuv = {}
-    for e in loop_edges:
-        if not e.link_faces:
-            continue
-        for l in e.link_faces[0].loops:
-            if l.vert in e.verts:
-                vuv[l.vert] = l[uvl].uv.copy()
-    c = sum((v.co for v in verts), Vector()) / len(verts)
-    cuv = sum((vuv.get(v, Vector((0, 0))) for v in verts), Vector((0, 0))) / len(verts)
-    # 가운데 점은 입술 앞면 바로 뒤(7 mm)에 둔다: 벌어진 입 사이로 보이는 부분(이)이 깊은 그늘에 묻히지 않게
-    center = bm.verts.new(Vector((0.0, y_front + 0.007, z_mid)))
-    acc = {}
-    for v in verts:
-        for g, w in v[dl].items():
-            acc[g] = acc.get(g, 0) + w / len(verts)
-    for g, w in acc.items():
-        center[dl][g] = w
-    new_faces = []
-    for i in range(len(verts)):
-        a, b = verts[i], verts[(i + 1) % len(verts)]
-        try:
-            new_faces.append(bm.faces.new((a, b, center)))
-        except ValueError:
-            pass
-    bm.normal_update()
-    if new_faces and sum(f.normal.y for f in new_faces) > 0:
-        for f in new_faces:
-            f.normal_flip()
-    # 메운 면에는 텍스처의 빈 자리를 따로 줌 (입술 안쪽 면과 UV 가 겹치면 굽기 때 서로 덮어써서 금이 간 것처럼 보임)
-    pts = [Vector((v.co.x, v.co.z)) for v in verts] + [Vector((center.co.x, center.co.z))]
-    xmin, xmax = min(p.x for p in pts), max(p.x for p in pts)
-    zmin, zmax = min(p.y for p in pts), max(p.y for p in pts)
-    aspect = max(0.2, (xmax - xmin) / max(1e-4, zmax - zmin))
-    rect = free_uv_rect(bm, uvl, aspect, exclude=set(new_faces))
-    if rect is None:
-        log("mouth fill: no free UV space, sharing the lip UVs")
-    for f in new_faces:
-        f.smooth = True
-        for l in f.loops:
-            if rect is not None:
-                u0, v0, u1, v1 = rect
-                l[uvl].uv = (u0 + (l.vert.co.x - xmin) / (xmax - xmin) * (u1 - u0),
-                             v0 + (l.vert.co.z - zmin) / max(1e-4, zmax - zmin) * (v1 - v0))
-            else:
-                l[uvl].uv = cuv if l.vert is center else vuv.get(l.vert, cuv)
-    bm.normal_update()
-    bm.to_mesh(me)
-    bm.free()
-    me.update()
-    log(f"mouth filled: removed {len(lining)} inner faces, opening of {len(verts)} verts, uv {rect}")
-
-
 def geodesic_distance_from_boundary(bm, inside):
     """inside(정점 집합) 안에서 경계까지의 거리 (엣지 길이 기준 다익스트라)"""
     import heapq
@@ -518,8 +361,6 @@ def inflate_scalp(body, rig):
             hair.add(v)                       # 관자놀이 ~ 귀 윗부분 옆머리
         elif y > 0.015 and z > jaw_z - 0.035:
             hair.add(v)                       # 뒤통수 ~ 목덜미 위
-        elif C.get("hair_from_eye") is not None and z > eye_z + C["hair_from_eye"]:
-            hair.add(v)                       # 이마 위쪽 (정면화한 사진은 이마 위까지만 덮으므로)
     dist = geodesic_distance_from_boundary(bm, hair)
     hair_w = {}
     for v in hair:
@@ -623,7 +464,7 @@ def mesh_landmarks(body, rig):
         "lip_top": lip_top, "lip_bottom": lip_bottom, "chin": chin, "cheek_r": cheek_r, "cheek_l": cheek_l,
         "jaw_r": jaw_r, "jaw_l": jaw_l, "temple_r": temple_r, "temple_l": temple_l, "head_top": top,
     }
-    # 귀 중심, 눈꺼풀 구멍(앞쪽 테두리)의 중심/안쪽/바깥쪽 꼬리
+    # 귀 중심, 눈꺼풀 구멍(앞쪽 테두리)의 안쪽/바깥쪽 꼬리와 위/아래 (가운데)
     for side, sign in (("r", -1), ("l", 1)):
         m = ears & (np.sign(x) == sign)
         lm[f"ear_{side}"] = co[m].mean(axis=0)
@@ -638,17 +479,6 @@ def mesh_landmarks(body, rig):
                 lm[f"eye_{side}_top"] = mid[np.argmax(mid[:, 2])]
                 lm[f"eye_{side}_bot"] = mid[np.argmin(mid[:, 2])]
 
-    # 입술: 가운데 세로선에서 벌어진 틈(윗입술 아래 끝 / 아랫입술 위 끝), 입꼬리까지 1/3 지점의 입술 위/아래 윤곽
-    front_lip = lips & (y < lip_top[1] + 0.012)
-    cz = np.sort(z[front_lip & (np.abs(x) < 0.004)])
-    if len(cz) > 2:
-        gaps = np.diff(cz)
-        g = int(np.argmax(gaps))
-        lm["stomion_bot"] = np.array([0.0, lip_bottom[1], cz[g]])
-        lm["stomion_top"] = np.array([0.0, lip_top[1], cz[g + 1]])
-    # 이마 위 끝(앞머리 선): 눈높이에서 위로 얼굴 크기에 비례한 거리 (MediaPipe 표준 얼굴의 10번 점과 같은 비율)
-    eye_w = abs(lm["eye_l_out"][0] - lm["eye_r_out"][0]) if "eye_l_out" in lm else 0.079
-    lm["forehead_top"] = np.array([0.0, nose[1] + 0.04, eye_z + 5.6 / 8.9 * eye_w])
     return {k: np.array(v, np.float64) for k, v in lm.items()}, chin
 
 
@@ -660,6 +490,115 @@ def load_gray(path):
     a = px.reshape(h, w, 4)[::-1, :, 0].copy()  # 위쪽이 0행이 되도록
     bpy.data.images.remove(img)
     return a
+
+
+# 옆모습 사진의 카메라를 맞출 때 쓰는 특징점 (오른쪽 얼굴에서 잘 보이는 것들)
+SIDE_FIT_KEYS = ["ear_r", "cheek_r", "eye_r_out", "eye_r_in", "nose_tip", "mouth_r", "mouth_l", "lip_top", "lip_bottom",
+                 "chin"]
+
+
+def rodrigues(w):
+    th = float(np.linalg.norm(w))
+    if th < 1e-12:
+        return np.eye(3)
+    k = w / th
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + math.sin(th) * K + (1 - math.cos(th)) * K @ K
+
+
+def fit_camera(X3, x2, W, H, focal):
+    """
+    사진을 찍은 카메라의 자세(회전 + 위치)를 특징점 짝으로 역산 (Levenberg-Marquardt, 초점거리 고정, 주점 = 사진 가운데).
+    머리 둘레 여러 방향에서 출발해 가장 잘 맞는 것을 고른다.
+    반환: (project(X) -> (픽셀, 깊이), 카메라 위치, 평균 오차 픽셀)
+    """
+    centre = X3.mean(axis=0)
+
+    def make(R0):
+        def project(p, X):
+            R = rodrigues(p[0:3]) @ R0
+            Xc = (X - p[3:6]) @ R.T
+            z = np.maximum(Xc[:, 2], 1e-4)
+            return np.stack([focal * Xc[:, 0] / z + W / 2, focal * Xc[:, 1] / z + H / 2], axis=1), Xc[:, 2]
+        return project
+
+    best = None
+    for yaw in (-75, -55, -35, -15, 5):
+        for dist in (0.45, 0.9):
+            a = math.radians(yaw)
+            C0 = centre + np.array([math.sin(a) * dist, -math.cos(a) * dist, 0.0])
+            fwd = (centre - C0) / np.linalg.norm(centre - C0)
+            right = np.cross(fwd, [0.0, 0.0, 1.0])
+            right /= np.linalg.norm(right)
+            R0 = np.stack([right, np.cross(fwd, right), fwd])   # 카메라 축: x=오른쪽, y=아래, z=앞
+            project = make(R0)
+            p = np.concatenate([np.zeros(3), C0])
+            resid = lambda q: (project(q, X3)[0] - x2).ravel()  # noqa: E731
+            r = resid(p)
+            lam = 1e-2
+            for _ in range(200):
+                J = np.stack([(resid(p + np.eye(6)[i] * 1e-5) - r) / 1e-5 for i in range(6)], axis=1)
+                A = J.T @ J
+                dp = -np.linalg.solve(A + lam * np.diag(np.diag(A) + 1e-12), J.T @ r)
+                r_new = resid(p + dp)
+                if np.linalg.norm(r_new) < np.linalg.norm(r):
+                    p, r, lam = p + dp, r_new, lam * 0.5
+                else:
+                    lam *= 5
+                if np.linalg.norm(dp) < 1e-9:
+                    break
+            rms = float(np.sqrt((r ** 2).mean()))
+            if project(p, X3)[1].min() > 0 and (best is None or rms < best[0]):
+                best = (rms, p.copy(), project)
+    rms, p, project = best
+    return (lambda X: project(p, X)), p[3:6], rms
+
+
+def project_side(body, co, nrm, lm_mesh, face_w, name):
+    """
+    옆모습 사진을 머리 옆쪽에 입힌다: 사진을 찍은 카메라를 역산해 원근 그대로 투영하고(+ 남는 오차는 TPS),
+    오른쪽(-x)은 그대로, 왼쪽(+x)은 좌우 대칭 위치로 같은 사진을 쓴다. 정면 사진이 덮은 곳(FaceW)은 피한다.
+    결과: UV "SideProj", 가중치 "SideW"
+    """
+    me = body.data
+    with open(os.path.join(OUT, f"face_info_{name}.json")) as f:
+        S = json.load(f)
+    W, H = S["size"]
+    L2 = S["landmarks"]
+    keys = [k for k in SIDE_FIT_KEYS if k in L2 and k in lm_mesh]
+    X3 = np.array([lm_mesh[k] for k in keys])
+    x2 = np.array([L2[k] for k in keys], float)
+    cam, cam_pos, rms = fit_camera(X3, x2, W, H, C.get("side_focal", 2200.0))
+    log(f"side photo camera: {len(keys)} points, position {np.round(cam_pos, 3)}, rms {rms:.1f}px")
+
+    left = co[:, 0] > 0
+    P = co.copy()
+    N = nrm.astype(np.float64).copy()
+    P[left, 0] *= -1
+    N[left, 0] *= -1
+    uv, depth = cam(P)
+    proj_lm = cam(X3)[0]
+    corr = tps_fit(proj_lm / 1000.0, x2 / 1000.0, reg=1e-3)
+    pix = tps_eval(corr, uv / 1000.0) * 1000.0
+    to_cam = cam_pos[None, :] - P
+    to_cam /= np.linalg.norm(to_cam, axis=1, keepdims=True)
+    facing = np.where(depth > 0, (N * to_cam).sum(axis=1), -1.0)
+
+    alpha = load_gray(os.path.join(OUT, f"face_head_alpha_{name}.png"))
+    px = np.clip(pix[:, 0].astype(int), 0, W - 1)
+    py = np.clip(pix[:, 1].astype(int), 0, H - 1)
+    inside = (pix[:, 0] >= 0) & (pix[:, 0] < W) & (pix[:, 1] >= 0) & (pix[:, 1] < H)
+    f_mask = np.where(inside, alpha[py, px], 0.0)
+    side_w = (smoothstep(0.12, 0.45, facing) * f_mask * (1.0 - face_w)).astype(np.float32)
+
+    uv_layer = me.uv_layers.new(name="SideProj")
+    loop_v = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", loop_v)
+    uvs = np.stack([pix[:, 0] / W, 1.0 - pix[:, 1] / H], axis=1)[loop_v]
+    uv_layer.data.foreach_set("uv", uvs.astype(np.float32).ravel())
+    attr = me.attributes.new("SideW", "FLOAT", "POINT")
+    attr.data.foreach_set("value", side_w)
+    log(f"side photo projected on {int((side_w > 0.1).sum())} verts")
 
 
 def project_face(body, rig):
@@ -697,8 +636,7 @@ def project_face(body, rig):
     py = np.clip(pix[:, 1].astype(int), 0, H - 1)
     inside = (pix[:, 0] >= 0) & (pix[:, 0] < W) & (pix[:, 1] >= 0) & (pix[:, 1] < H)
     f_mask = np.where(inside, alpha[py, px], 0.0)
-    f0, f1 = C.get("front_range", (0.05, 0.42))
-    f_front = smoothstep(f0, f1, facing)
+    f_front = smoothstep(0.05, 0.42, facing)
     f_chin = smoothstep(chin[2] - 0.012, chin[2] + 0.004, co[:, 2])
     ears = np.zeros(n, np.float32)
     gi = body.vertex_groups["ears"].index
@@ -710,6 +648,8 @@ def project_face(body, rig):
     attr = me.attributes.new("FaceW", "FLOAT", "POINT")
     attr.data.foreach_set("value", face_w)
     log("face projected; landmarks used:", len(keys))
+    if C.get("side"):
+        project_side(body, co, nrm, lm_mesh, face_w, C["side"])
 
 
 # ------------------------------------------------------------------ 5. 텍스처
@@ -907,6 +847,13 @@ def bake_body(body, skin_img, out_size):
     uv2 = N("ShaderNodeUVMap"); uv2.uv_map = "FaceProj"
     t_skin = N("ShaderNodeTexImage"); t_skin.image = skin_img
     t_photo = N("ShaderNodeTexImage"); t_photo.image = photo; t_photo.extension = "EXTEND"
+    side = C.get("side")
+    if side:
+        uv3 = N("ShaderNodeUVMap"); uv3.uv_map = "SideProj"
+        t_side = N("ShaderNodeTexImage"); t_side.extension = "EXTEND"
+        t_side.image = bpy.data.images.load(os.path.join(OUT, f"face_projection_{side}.png"))
+        a_side = N("ShaderNodeAttribute"); a_side.attribute_name = "SideW"
+        mix_side = N("ShaderNodeMixRGB")
     a_face = N("ShaderNodeAttribute"); a_face.attribute_name = "FaceW"
     a_hair = N("ShaderNodeAttribute"); a_hair.attribute_name = "HairW"
     noise = N("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 260.0; noise.inputs["Detail"].default_value = 3.0
@@ -929,7 +876,15 @@ def bake_body(body, skin_img, out_size):
     L(t_skin.outputs["Color"], mix_hair.inputs[1])
     L(hair_mul.outputs[0], mix_hair.inputs[2])
     L(a_face.outputs["Fac"], mix_face.inputs[0])
-    L(mix_hair.outputs[0], mix_face.inputs[1])
+    if side:
+        # 피부/머리색 -> (옆모습 사진) -> (정면 사진)
+        L(uv3.outputs["UV"], t_side.inputs["Vector"])
+        L(a_side.outputs["Fac"], mix_side.inputs[0])
+        L(mix_hair.outputs[0], mix_side.inputs[1])
+        L(t_side.outputs["Color"], mix_side.inputs[2])
+        L(mix_side.outputs[0], mix_face.inputs[1])
+    else:
+        L(mix_hair.outputs[0], mix_face.inputs[1])
     L(t_photo.outputs["Color"], mix_face.inputs[2])
     L(mix_face.outputs[0], emit.inputs["Color"])
     L(emit.outputs[0], out.inputs["Surface"])
@@ -1162,7 +1117,7 @@ def face_preview(out_dir, rig, shape_only=False):
     eye_z = (bone_head(rig, "eye.L").z + bone_head(rig, "eye.R").z) / 2
     tgt = Vector((0, -0.08, eye_z - 0.04))
     for name, off, lens in (("front", (0, -0.6, 0.0), 60), ("low", (-0.12, -0.42, -0.2), 45),
-                            ("side", (0.42, -0.42, 0.04), 55)):
+                            ("side", (0.42, -0.42, 0.04), 55), ("side_r", (-0.5, -0.3, 0.04), 55)):
         cam.lens = lens
         co.location = tgt + Vector(off)
         co.rotation_euler = (co.location - tgt).to_track_quat("Z", "Y").to_euler()
@@ -1186,8 +1141,6 @@ def main():
     meshes = [body] + clothes
     pose_and_freeze(body, rig, meshes)
     rebuild_eye_surfaces(body, rig)
-    if C.get("fill_mouth"):
-        fill_mouth(body, rig)
     inflate_scalp(body, rig)
     project_face(body, rig)
 
