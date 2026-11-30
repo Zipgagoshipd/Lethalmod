@@ -56,7 +56,7 @@ namespace Jeongmonster
         // ================================================================ 먹잇감 찾기 (서버)
 
         private bool IsEdible(EnemyAI e) =>
-            e != null && e != this && !(e is JeongmonsterAI) && !(e is YangmonsterAI) && !(e is PigmonsterAI) && !e.isEnemyDead &&
+            e != null && e != this && !Plugin.IsModMonster(e) && !e.isEnemyDead &&
             e.NetworkObject != null && e.NetworkObject.IsSpawned &&
             e.ventAnimationFinished && e.isOutside == isOutside && e.inSpecialAnimationWithPlayer == null && !e.inSpecialAnimation &&
             e.enemyType != null && (e.enemyType.canDie || Cfg.EatUnkillableMonsters.Value);
@@ -368,7 +368,7 @@ namespace Jeongmonster
                 float best = 40f;
                 foreach (EnemyAI e in RoundManager.Instance.SpawnedEnemies)
                 {
-                    if (e == null || e == this || e is JeongmonsterAI || e is YangmonsterAI || e is PigmonsterAI || e.isEnemyDead) continue;
+                    if (e == null || e == this || Plugin.IsModMonster(e) || e.isEnemyDead) continue;
                     Vector3 d = e.transform.position - transform.position;
                     float dist = d.magnitude;
                     if (dist < best && dist > 0.01f && Vector3.Dot(transform.forward, d / dist) > 0.2f)

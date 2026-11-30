@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0
+- New faces for **Jeongmonster** and **Yangmonster**, made from new front-facing photos. The head shape is now fitted
+  to the photo (eye distance, nose/mouth height, face outline) so they look much more like the real people.
+- New monster: **Chichimonster**. Hands behind its head like it is surrendering, it crab-dances toward you sideways in a
+  zigzag. If it catches you: 12 damage, you drop what you are holding and you are dizzy and slow for 4 seconds.
+  5 HP, exactly one per round. Wears round metal glasses and a black "C'EST LA VIE" hoodie like the real person.
+- New monster: **Jwmonster**. It never stands up and crawls across the floor; slow while you watch it, very fast when
+  nobody looks. It grabs your ankle (you cannot walk away) and bites 3 times. Hitting it makes it let go.
+  4 HP, exactly one per round. Round gold glasses, mustache, grey zip hoodie.
+- The two new monsters have no sound yet (it will be added later).
+- Chichimonster and Jwmonster faces use photos from several angles (front, left, right, top) for the face, ears,
+  sides of the head and hair.
+- Jeongmonster never attacks or eats Chichimonsters or Jwmonsters either.
+- New config sections `Chichimonster` and `Jwmonster`.
+
 ## 1.3.0
 - New monster: **Pigmonster**, a morbidly obese glutton in glasses with a toothy grin. Exactly one spawns every round.
   It repeats its sound nonstop with a 2 second pause (same loudness as the other monsters).

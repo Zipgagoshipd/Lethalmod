@@ -17,6 +17,8 @@ namespace Jeongmonster
         public static readonly CharacterAssets Jeong = new CharacterAssets("Jeongmonster");
         public static readonly CharacterAssets Yang = new CharacterAssets("Yangmonster");
         public static readonly CharacterAssets Pig = new CharacterAssets("Pigmonster", 0.2f);
+        public static readonly CharacterAssets Chichi = new CharacterAssets("Chichimonster", 0.22f);
+        public static readonly CharacterAssets Jw = new CharacterAssets("Jwmonster", 0.22f);
 
         /// <summary>Jeongmonster 괴성 전체</summary>
         public static AudioClip Scream;
@@ -95,6 +97,17 @@ namespace Jeongmonster
             Pig.SkinTex = LoadTexture("pig_skin.jpg");
             Pig.ClothesTex = LoadTexture("pig_clothes.jpg");
             Pig.ShoesTex = Jeong.ShoesTex;
+
+            // Chichimonster / Jwmonster: 소리는 사용자가 나중에 보내 주기로 해서 아직 없음
+            Chichi.Model = LoadModel("chichimonster_model.bin");
+            Chichi.SkinTex = LoadTexture("chichi_skin.jpg");
+            Chichi.ClothesTex = LoadTexture("chichi_clothes.jpg");
+            Chichi.ShoesTex = Jeong.ShoesTex;
+
+            Jw.Model = LoadModel("jwmonster_model.bin");
+            Jw.SkinTex = LoadTexture("jw_skin.jpg");
+            Jw.ClothesTex = LoadTexture("jw_clothes.jpg");
+            Jw.ShoesTex = Jeong.ShoesTex;
 
             float gain = Mathf.Clamp(Plugin.Cfg.VoiceVolume.Value, 0f, 4f);
 
@@ -231,7 +244,7 @@ namespace Jeongmonster
                     foreach (SpawnableEnemyWithRarity e in list)
                     {
                         if (e == null || e.enemyType == null || e.enemyType.enemyPrefab == null) continue;
-                        if (e.enemyType == Plugin.EnemyType || e.enemyType == Plugin.YangEnemyType || e.enemyType == Plugin.PigEnemyType) continue;
+                        if (Plugin.IsModEnemy(e.enemyType)) continue;
                         var vanilla = e.enemyType.enemyPrefab.GetComponent<EnemyAI>();
                         if (vanilla == null) continue;
                         if (_mixer == null && vanilla.creatureVoice != null)
@@ -241,6 +254,8 @@ namespace Jeongmonster
                             if (Plugin.EnemyType != null && Plugin.EnemyType.hitBodySFX == null) Plugin.EnemyType.hitBodySFX = e.enemyType.hitBodySFX;
                             if (Plugin.YangEnemyType != null && Plugin.YangEnemyType.hitBodySFX == null) Plugin.YangEnemyType.hitBodySFX = e.enemyType.hitBodySFX;
                             if (Plugin.PigEnemyType != null && Plugin.PigEnemyType.hitBodySFX == null) Plugin.PigEnemyType.hitBodySFX = e.enemyType.hitBodySFX;
+                            if (Plugin.ChichiEnemyType != null && Plugin.ChichiEnemyType.hitBodySFX == null) Plugin.ChichiEnemyType.hitBodySFX = e.enemyType.hitBodySFX;
+                            if (Plugin.JwEnemyType != null && Plugin.JwEnemyType.hitBodySFX == null) Plugin.JwEnemyType.hitBodySFX = e.enemyType.hitBodySFX;
                         }
                         if (vanilla is MouthDogAI dog && dog.killPlayerSFX != null) vanillaCrunch.Add(dog.killPlayerSFX);
                         if (vanilla is CaveDwellerAI cave && cave.biteSFX != null) vanillaCrunch.Add(cave.biteSFX);

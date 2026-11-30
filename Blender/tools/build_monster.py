@@ -57,10 +57,13 @@ CLOTHES = ["clothes/male_casualsuit06/male_casualsuit06.mhclo", "clothes/shoes05
 CHARACTERS = {
     "jeong": {
         "title": "Jeongmonster",
-        "face": "jeong",                     # face_info_jeong.json / face_projection_jeong.png
-        "jaw_open": 13.0,                    # 사진처럼 웃으며 벌린 입
+        "face": "jeong",                     # 사용자가 다시 보내준 정면 사진 (입 다문 무표정): face_info_jeong.json
+        "jaw_open": 0.0,
+        "fit_to_photo": True,                # 머리 모양(눈 사이, 코/입 높이, 윤곽)을 사진 비율에 맞춤
         "macro": {"gender": 1.0, "age": 0.42, "muscle": 0.3, "weight": 0.32, "proportions": 0.55, "height": 0.45,
                   "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 1.0, "caucasian": 0.0, "african": 0.0}},
+        "hair_volume": 0.03, "hair_edge": 0.6,
+        "front_falloff": (0.15, 0.5),        # 볼 옆면까지 사진이 늘어져 번지지 않게
         "shirt": "black",
         "print": "shirt_jeong.jpg",          # 티셔츠 앞/뒤 인쇄 (Jeongmonster.jpg)
         "model": "jeongmonster_model.bin",
@@ -69,14 +72,16 @@ CHARACTERS = {
     },
     "yang": {
         "title": "Yangmonster",
-        "face": "yang",                      # 젊을 때 정면 사진 (입 다문 무표정)
-        "side": "yang_side",                 # 3/4 옆모습 사진 -> 머리 옆쪽 (왼쪽은 좌우 대칭으로)
+        "face": "yang",                      # 사용자가 다시 보내준 정면 사진 (바가지 머리, 입 다문 무표정)
         # 콧대를 높임 (사용자 요청: 너무 낮음) - 미간부터 콧대를 세우고, 코를 앞으로 더 내밀고, 콧등을 살짝 올림
         "targets": {"nose/nose-greek-incr": 0.8, "nose/nose-scale-depth-incr": 1.0, "nose/nose-hump-incr": 0.3},
         "jaw_open": 0.0,
+        "fit_to_photo": True,
         # 살짝 마른 체형
         "macro": {"gender": 1.0, "age": 0.45, "muscle": 0.22, "weight": 0.1, "proportions": 0.6, "height": 0.5,
                   "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 1.0, "caucasian": 0.0, "african": 0.0}},
+        "hair_volume": 0.034, "hair_edge": 0.65,   # 숱 많은 바가지 머리
+        "front_falloff": (0.15, 0.5),
         "shirt": "white",
         "print": "shirt_yang.jpg",           # Yangmonster.jpg
         "model": "yangmonster_model.bin",
@@ -115,6 +120,47 @@ CHARACTERS = {
         "model": "pigmonster_model.bin",
         "tex": {"skin": "pig_skin.jpg", "clothes": "pig_clothes.jpg", "shoes": None},  # 신발은 공용 shoes.jpg
         "preview": "preview_pig_",
+    },
+    "chichi": {
+        "title": "Chichimonster",
+        "face": "chichi",                    # 정면 사진 (안경은 사진에서 지우고 3D 로 씌움)
+        "views": ["chichi_right", "chichi_left"],   # 오른쪽/왼쪽 얼굴 사진 -> 머리 옆쪽 (귀, 옆머리, 관자놀이)
+        "jaw_open": 0.0,
+        "fit_to_photo": True,
+        # 보통 체구 (사용자 요청)
+        "macro": {"gender": 1.0, "age": 0.42, "muscle": 0.45, "weight": 0.55, "proportions": 0.55, "height": 0.5,
+                  "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 1.0, "caucasian": 0.0, "african": 0.0}},
+        "hair_volume": 0.038, "hair_freq": 30.0, "hair_lump": 0.4, "hair_edge": 0.72,   # 숱 많은 웨이브 머리
+        "glasses_metal": True,               # 가는 동그란 금속테: 검은 테 + 금색 코다리/다리
+        "front_falloff": (0.3, 0.62),        # 볼 옆면/귀 쪽은 옆모습 사진이 맡음
+        "clothes": ["clothes/male_casualsuit02/male_casualsuit02.mhclo", "clothes/shoes05/shoes05.mhclo"],
+        "shirt": "black",                    # 검은 후드티 (사진)
+        "print": None,
+        # 사진 속 후드티 왼쪽 가슴의 "C'EST LA VIE" 글자 (앞면만)
+        "prints": [{"src": "shirt_chichi.png", "x": 0.085, "drop": 0.135, "width": 0.105, "back": False}],
+        "model": "chichimonster_model.bin",
+        "tex": {"skin": "chichi_skin.jpg", "clothes": "chichi_clothes.jpg", "shoes": None},
+        "preview": "preview_chichi_",
+    },
+    "jw": {
+        "title": "Jwmonster",
+        "face": "jw",
+        "views": ["jw_right", "jw_left"],
+        "jaw_open": 0.0,
+        "fit_to_photo": True,
+        "macro": {"gender": 1.0, "age": 0.4, "muscle": 0.4, "weight": 0.6, "proportions": 0.5, "height": 0.48,
+                  "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 1.0, "caucasian": 0.0, "african": 0.0}},
+        "hair_volume": 0.042, "hair_freq": 26.0, "hair_lump": 0.45, "hair_edge": 0.75,  # 덥수룩한 머리
+        "glasses_metal": True,
+        "front_falloff": (0.3, 0.62),
+        "clothes": ["clothes/male_casualsuit02/male_casualsuit02.mhclo", "clothes/shoes05/shoes05.mhclo"],
+        "shirt": "gray",                     # 회색 집업 후드티 (사진): 지퍼 + 남색 목 둘레
+        "collar": (0.06, 0.08, 0.17),
+        "print": None,
+        "prints": [{"zipper": True}],
+        "model": "jwmonster_model.bin",
+        "tex": {"skin": "jw_skin.jpg", "clothes": "jw_clothes.jpg", "shoes": None},
+        "preview": "preview_jw_",
     },
 }
 SKIN = "skins/young_asian_male/young_asian_male.mhmat"
@@ -181,7 +227,7 @@ def create_human():
     rig = HumanService.add_builtin_rig(body, "default_no_toes", import_weights=True)
     data = LocationService.get_user_data()
     clothes = []
-    for rel in CLOTHES:
+    for rel in C.get("clothes", CLOTHES):
         clothes.append(HumanService.add_mhclo_asset(os.path.join(data, rel), body, asset_type="Clothes",
                                                     subdiv_levels=0, material_type="MAKESKIN"))
     HumanService.set_character_skin(os.path.join(data, SKIN), body, skin_type="MAKESKIN")
@@ -617,6 +663,19 @@ def tps3_eval(model, X):
     return out
 
 
+# MediaPipe 얼굴 윤곽 (make_face_texture.py 의 OVAL_L / OVAL_R 와 같음): 이마 가운데 -> 턱 끝
+MP_OVAL_L = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152]
+MP_OVAL_R = [10, 109, 67, 103, 54, 21, 162, 127, 234, 93, 132, 58, 172, 136, 150, 149, 176, 148, 152]
+
+
+def mp_chain_x(P2, chain, y):
+    pts = P2[chain]
+    for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+        if min(y0, y1) <= y <= max(y0, y1) and y0 != y1:
+            return float(x0 + (x1 - x0) * (y - y0) / (y1 - y0))
+    return float(pts[np.argmin(np.abs(pts[:, 1] - y)), 0])
+
+
 def fit_head_to_photo(body, rig):
     """
     머리 모양을 사진 비율에 맞춘다. (사진을 MakeHuman 머리에 억지로 늘려 붙이면 눈 사이 거리, 코/입 높이,
@@ -636,7 +695,15 @@ def fit_head_to_photo(body, rig):
     co = loc.reshape(-1, 3).astype(np.float64) @ R.T + T
 
     lm, _ = mesh_landmarks(body, rig)
-    Pp = {k: np.array(v, np.float64) for k, v in FACE["landmarks"].items()}
+    # 사진 속 고개가 숙여져/들려 있으면 바로 세운 위치의 특징점으로 모양을 맞춤 (make_face_texture.pitch_fixed)
+    Pp = {k: np.array(v, np.float64) for k, v in FACE.get("shape_landmarks", FACE["landmarks"]).items()}
+    if FACE.get("row_map"):
+        raw_rows, fix_rows = np.array(FACE["row_map"][0]), np.array(FACE["row_map"][1])
+        to_raw = lambda py: float(np.interp(py, fix_rows, raw_rows))   # noqa: E731  고친 줄 -> 사진(마스크) 줄
+    else:
+        to_raw = lambda py: float(py)   # noqa: E731
+    img_h = FACE["size"][1]
+    oval = np.array(FACE["mp"]) if FACE.get("mp") else None
     chin_z = lm["chin"][2]
     s = (lm["head_top"][2] - chin_z) / (Pp["chin"][1] - Pp["head_top"][1])   # 사진 px -> m
     cx = (Pp["eye_l"][0] + Pp["eye_r"][0]) / 2
@@ -684,10 +751,28 @@ def fit_head_to_photo(body, rig):
     used = set()
     top_py, chin_py = Pp["head_top"][1], Pp["chin"][1]
     step = (chin_py - top_py) / 24
+    front_head = head & (co[:, 1] < -0.02)
     for py in np.arange(top_py + 2 * step, chin_py - 0.5 * step, step):
-        if ear0 <= py <= ear1:
+        pr = to_raw(py)
+        if pr < 0 or pr >= img_h - 1:          # 사진 밖으로 잘린 줄 (머리 꼭대기가 잘린 사진)
             continue
-        xs = np.where(mask[int(round(py))])[0]
+        if ear0 <= pr <= ear1:
+            # 귀가 튀어나온 줄: 마스크 대신 MediaPipe 얼굴 윤곽의 폭을 볼 앞쪽 바깥 점에 맞춤
+            if oval is None:
+                continue
+            hw = (mp_chain_x(oval, MP_OVAL_L, pr) - mp_chain_x(oval, MP_OVAL_R, pr)) / 2 * s
+            zs = z_src(py)
+            band = front_head & (np.abs(co[:, 2] - zs) < 0.004)
+            if not band.any():
+                continue
+            idx = np.where(band)[0]
+            for side in (-1, 1):
+                j = idx[np.argmax(side * co[idx, 0])]
+                if j not in used:
+                    used.add(j)
+                    add(co[j], (side * hw, co[j, 1], Z(py)))
+            continue
+        xs = np.where(mask[int(round(pr))])[0]
         if len(xs) < 2:
             continue
         hw = (xs.max() - xs.min()) / 2 * s
@@ -829,6 +914,12 @@ def mesh_landmarks(body, rig):
     for side, sign in (("r", -1), ("l", 1)):
         m = ears & (np.sign(x) == sign)
         lm[f"ear_{side}"] = co[m].mean(axis=0)
+        e = co[m]
+        # 귀 바퀴의 위/아래/앞(이주 쪽)/뒤 끝 (옆모습 사진의 귀 모양을 맞출 때)
+        lm[f"ear_{side}_top"] = e[np.argmax(e[:, 2])]
+        lm[f"ear_{side}_bot"] = e[np.argmin(e[:, 2])]
+        lm[f"ear_{side}_front"] = e[np.argmin(e[:, 1])]
+        lm[f"ear_{side}_back"] = e[np.argmax(e[:, 1])]
         eye = eye_r if side == "r" else eye_l
         near = [(c, ring) for c, ring in EYE_OPENINGS if np.linalg.norm(c - np.array(eye)) < 0.025]
         if near:
@@ -853,11 +944,6 @@ def load_gray(path):
     return a
 
 
-# 옆모습 사진의 카메라를 맞출 때 쓰는 특징점 (오른쪽 얼굴에서 잘 보이는 것들)
-SIDE_FIT_KEYS = ["ear_r", "cheek_r", "eye_r_out", "eye_r_in", "nose_tip", "mouth_r", "mouth_l", "lip_top", "lip_bottom",
-                 "chin"]
-
-
 def rodrigues(w):
     th = float(np.linalg.norm(w))
     if th < 1e-12:
@@ -867,99 +953,172 @@ def rodrigues(w):
     return np.eye(3) + math.sin(th) * K + (1 - math.cos(th)) * K @ K
 
 
-def fit_camera(X3, x2, W, H, focal):
+def fit_camera(X3, x2, W, H, yaw0=0.0, pitch0=0.0, weights=None, focal=None):
     """
     사진을 찍은 카메라의 자세(회전 + 위치)를 특징점 짝으로 역산 (Levenberg-Marquardt, 초점거리 고정, 주점 = 사진 가운데).
-    머리 둘레 여러 방향에서 출발해 가장 잘 맞는 것을 고른다.
+    얼굴 특징점은 거의 한 평면이라 카메라 높이가 잘 안 정해지므로, MediaPipe 가 잰 고개 방향(yaw0, pitch0)에서
+    너무 벗어나지 않게 붙잡는다 (높이 10px/도, 좌우 3px/도). 그 근처 여러 곳에서 출발해 가장 잘 맞는 것을 고른다.
     반환: (project(X) -> (픽셀, 깊이), 카메라 위치, 평균 오차 픽셀)
     """
     centre = X3.mean(axis=0)
+    wts = np.ones(len(X3)) if weights is None else np.asarray(weights, np.float64)
+    sw = np.sqrt(np.repeat(wts, 2))
+    f = focal or 1.6 * max(W, H)
 
     def make(R0):
         def project(p, X):
             R = rodrigues(p[0:3]) @ R0
             Xc = (X - p[3:6]) @ R.T
             z = np.maximum(Xc[:, 2], 1e-4)
-            return np.stack([focal * Xc[:, 0] / z + W / 2, focal * Xc[:, 1] / z + H / 2], axis=1), Xc[:, 2]
+            return np.stack([f * Xc[:, 0] / z + W / 2, f * Xc[:, 1] / z + H / 2], axis=1), Xc[:, 2]
         return project
 
+    def angles(p):
+        c = p[3:6] - centre
+        return math.degrees(math.atan2(c[0], -c[1])), math.degrees(math.asin(c[2] / np.linalg.norm(c)))
+
     best = None
-    for yaw in (-75, -55, -35, -15, 5):
-        for dist in (0.45, 0.9):
-            a = math.radians(yaw)
-            C0 = centre + np.array([math.sin(a) * dist, -math.cos(a) * dist, 0.0])
-            fwd = (centre - C0) / np.linalg.norm(centre - C0)
-            right = np.cross(fwd, [0.0, 0.0, 1.0])
-            right /= np.linalg.norm(right)
-            R0 = np.stack([right, np.cross(fwd, right), fwd])   # 카메라 축: x=오른쪽, y=아래, z=앞
-            project = make(R0)
-            p = np.concatenate([np.zeros(3), C0])
-            resid = lambda q: (project(q, X3)[0] - x2).ravel()  # noqa: E731
-            r = resid(p)
-            lam = 1e-2
-            for _ in range(200):
-                J = np.stack([(resid(p + np.eye(6)[i] * 1e-5) - r) / 1e-5 for i in range(6)], axis=1)
-                A = J.T @ J
-                dp = -np.linalg.solve(A + lam * np.diag(np.diag(A) + 1e-12), J.T @ r)
-                r_new = resid(p + dp)
-                if np.linalg.norm(r_new) < np.linalg.norm(r):
-                    p, r, lam = p + dp, r_new, lam * 0.5
-                else:
-                    lam *= 5
-                if np.linalg.norm(dp) < 1e-9:
-                    break
-            rms = float(np.sqrt((r ** 2).mean()))
-            if project(p, X3)[1].min() > 0 and (best is None or rms < best[0]):
-                best = (rms, p.copy(), project)
+    for dyaw in (-15, 0, 15):
+        for el in (pitch0 - 8, pitch0 + 8):
+            for dist in (0.5, 1.0):
+                a, e = math.radians(-yaw0 + dyaw), math.radians(el)
+                C0 = centre + dist * np.array([math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)])
+                fwd = (centre - C0) / np.linalg.norm(centre - C0)
+                right = np.cross(fwd, [0.0, 0.0, 1.0])
+                right /= np.linalg.norm(right)
+                R0 = np.stack([right, np.cross(fwd, right), fwd])   # 카메라 축: x=오른쪽, y=아래, z=앞
+                project = make(R0)
+
+                def resid(q, project=project):
+                    r = (project(q, X3)[0] - x2).ravel() * sw
+                    ay, ae = angles(q)
+                    return np.concatenate([r, [3.0 * (ay + yaw0), 10.0 * (ae - pitch0)]])
+
+                p = np.concatenate([np.zeros(3), C0])
+                r = resid(p)
+                lam = 1e-2
+                for _ in range(200):
+                    J = np.stack([(resid(p + np.eye(6)[i] * 1e-6) - r) / 1e-6 for i in range(6)], axis=1)
+                    A = J.T @ J
+                    dp = -np.linalg.solve(A + lam * np.diag(np.diag(A) + 1e-12), J.T @ r)
+                    r_new = resid(p + dp)
+                    if np.linalg.norm(r_new) < np.linalg.norm(r):
+                        p, r, lam = p + dp, r_new, lam * 0.5
+                    else:
+                        lam *= 5
+                    if np.linalg.norm(dp) < 1e-10 or lam > 1e8:
+                        break
+                rms = float(np.sqrt(((project(p, X3)[0] - x2) ** 2).sum(1).mean()))
+                if project(p, X3)[1].min() > 0 and (best is None or rms < best[0]):
+                    best = (rms, p.copy(), project)
     rms, p, project = best
     return (lambda X: project(p, X)), p[3:6], rms
 
 
-def project_side(body, co, nrm, lm_mesh, face_w, name):
+def front_visible(co, cell=0.003, tol=0.004):
+    """정면(-y)에서 봤을 때 보이는 정점: 같은 (x, z) 근처에서 가장 앞(가장 작은 y)에 있는 면의 정점들 (입 안/눈구멍 안쪽 제외)"""
+    gx = np.floor(co[:, 0] / cell).astype(np.int64)
+    gz = np.floor(co[:, 2] / cell).astype(np.int64)
+    miny = {}
+    for x, z, y in zip(gx, gz, co[:, 1]):
+        k = (x, z)
+        if y < miny.get(k, 1e9):
+            miny[k] = y
+    vis = np.zeros(len(co), bool)
+    for i, (x, z, y) in enumerate(zip(gx, gz, co[:, 1])):
+        m = min(miny.get((x + dx, z + dz), 1e9) for dx in (-1, 0, 1) for dz in (-1, 0, 1))
+        vis[i] = y <= m + tol
+    return vis
+
+
+def mp_on_mesh(co, nrm, pix, cand):
     """
-    옆모습 사진을 머리 옆쪽에 입힌다: 사진을 찍은 카메라를 역산해 원근 그대로 투영하고(+ 남는 오차는 TPS),
-    오른쪽(-x)은 그대로, 왼쪽(+x)은 좌우 대칭 위치로 같은 사진을 쓴다. 정면 사진이 덮은 곳(FaceW)은 피한다.
-    결과: UV "SideProj", 가중치 "SideW"
+    정면 사진의 MediaPipe 점 478개 -> 머리 메쉬 위 3D 점과 법선.
+    정면 투영(pix)에서 그 픽셀에 가장 가까운 정점 3개의 거리 가중 평균.
+    """
+    mp = np.array(FACE["mp"], np.float64)
+    P, X, N = pix[cand], co[cand], nrm[cand].astype(np.float64)
+    pts, nrms = np.zeros((len(mp), 3)), np.zeros((len(mp), 3))
+    for i, q in enumerate(mp):
+        d = np.linalg.norm(P - q, axis=1)
+        j = np.argpartition(d, 3)[:3]
+        w = 1.0 / (d[j] + 0.5)
+        pts[i] = (X[j] * w[:, None]).sum(0) / w.sum()
+        n = (N[j] * w[:, None]).sum(0)
+        nrms[i] = n / max(1e-9, np.linalg.norm(n))
+    return pts, nrms
+
+
+# 옆모습 사진의 첫 카메라 맞춤에 쓰는 얼굴 가운데 점들 (+ 보이는 쪽 눈/입/볼)
+MP_CORE = [1, 4, 5, 6, 168, 197, 195, 0, 17, 13, 14, 152, 199]
+MP_SIDE = {"right": [33, 133, 159, 145, 61, 50, 205, 93, 132, 58, 172, 234],
+           "left": [263, 362, 386, 374, 291, 280, 425, 323, 361, 288, 397, 454]}
+
+
+def project_view(body, co, nrm, mp3, mpn, lm_mesh, k, name):
+    """
+    옆모습 사진(오른쪽/왼쪽 얼굴)을 머리 옆쪽에 입힌다. 같은 MediaPipe 점들(정면 사진에서 메쉬 위로 옮긴 3D 점 <->
+    옆모습 사진 속 점)과 손으로 찍은 귀 위치로 카메라를 역산해 원근 그대로 투영하고, 남는 오차는 TPS 로 메운다.
+    사진 속에서 보이는 쪽(카메라를 향한 면)에만, 얼굴 앞쪽은 정면 사진이 덮으므로 그 뒤(귀, 옆머리, 관자놀이)가 주로.
+    결과: UV "View<k>", 가중치 "ViewW<k>"
     """
     me = body.data
     with open(os.path.join(OUT, f"face_info_{name}.json")) as f:
-        S = json.load(f)
-    W, H = S["size"]
-    L2 = S["landmarks"]
-    keys = [k for k in SIDE_FIT_KEYS if k in L2 and k in lm_mesh]
-    X3 = np.array([lm_mesh[k] for k in keys])
-    x2 = np.array([L2[k] for k in keys], float)
-    cam, cam_pos, rms = fit_camera(X3, x2, W, H, C.get("side_focal", 2200.0))
-    log(f"side photo camera: {len(keys)} points, position {np.round(cam_pos, 3)}, rms {rms:.1f}px")
+        V = json.load(f)
+    W, H = V["size"]
+    side = V["view"]
+    x2_all = np.array(V["mp"], np.float64)
+    ears = V.get("ears", {})
+    ear_keys = [e for e in ears if e in lm_mesh]
 
-    left = co[:, 0] > 0
-    P = co.copy()
-    N = nrm.astype(np.float64).copy()
-    P[left, 0] *= -1
-    N[left, 0] *= -1
-    uv, depth = cam(P)
-    proj_lm = cam(X3)[0]
-    corr = tps_fit(proj_lm / 1000.0, x2 / 1000.0, reg=1e-3)
-    pix = tps_eval(corr, uv / 1000.0) * 1000.0
-    to_cam = cam_pos[None, :] - P
+    def with_ears(idx, ear_w):
+        X = np.vstack([mp3[idx]] + [lm_mesh[e][None, :] for e in ear_keys])
+        x = np.vstack([x2_all[idx]] + [np.array(ears[e])[None, :] for e in ear_keys])
+        w = np.concatenate([np.ones(len(idx)), np.full(len(ear_keys), ear_w)])
+        return X, x, w
+
+    idx0 = np.array(MP_CORE + MP_SIDE[side])
+    X, x, w = with_ears(idx0, 3.0)
+    cam, cam_pos, rms = fit_camera(X, x, W, H, V.get("yaw", 0.0), V.get("pitch", 0.0), w)
+    # 카메라에서 보이는 MediaPipe 점만 골라 다시 맞춤
+    to_cam = cam_pos[None, :] - mp3
     to_cam /= np.linalg.norm(to_cam, axis=1, keepdims=True)
-    facing = np.where(depth > 0, (N * to_cam).sum(axis=1), -1.0)
+    vis = np.where((mpn * to_cam).sum(1) > 0.3)[0]
+    X, x, w = with_ears(vis, 6.0)
+    cam, cam_pos, rms = fit_camera(X, x, W, H, V.get("yaw", 0.0), V.get("pitch", 0.0), w)
+    log(f"view {name}: {len(vis)} visible face points + {len(ear_keys)} ear, camera {np.round(cam_pos, 3)}, rms {rms:.1f}px")
+
+    uv, depth = cam(co)
+    sub = vis[np.linspace(0, len(vis) - 1, min(len(vis), 70)).astype(int)]
+    Xs, xs, _ = with_ears(sub, 1.0)
+    corr = tps_fit(cam(Xs)[0] / 1000.0, xs / 1000.0, reg=2e-3)
+    pix = tps_eval(corr, uv / 1000.0) * 1000.0
+    for e in ear_keys:
+        j = int(np.argmin(np.linalg.norm(co - lm_mesh[e], axis=1)))
+        pe = tps_eval(corr, cam(lm_mesh[e][None, :])[0] / 1000.0)[0] * 1000.0
+        log(f"   {e}: photo {np.round(ears[e], 0)}, mesh ear centre -> {np.round(pe, 0)} "
+            f"(nearest vertex {np.round(pix[j], 0)}, cam only {np.round(cam(lm_mesh[e][None, :])[0][0], 0)})")
+    to_cam = cam_pos[None, :] - co
+    to_cam /= np.linalg.norm(to_cam, axis=1, keepdims=True)
+    facing = np.where(depth > 0, (nrm.astype(np.float64) * to_cam).sum(axis=1), -1.0)
 
     alpha = load_gray(os.path.join(OUT, f"face_head_alpha_{name}.png"))
     px = np.clip(pix[:, 0].astype(int), 0, W - 1)
     py = np.clip(pix[:, 1].astype(int), 0, H - 1)
     inside = (pix[:, 0] >= 0) & (pix[:, 0] < W) & (pix[:, 1] >= 0) & (pix[:, 1] < H)
     f_mask = np.where(inside, alpha[py, px], 0.0)
-    side_w = (smoothstep(0.12, 0.45, facing) * f_mask * (1.0 - face_w)).astype(np.float32)
+    sgn = -1.0 if side == "right" else 1.0                 # 사람의 오른쪽 = -x
+    f_side = smoothstep(-0.01, 0.03, sgn * co[:, 0])
+    view_w = (smoothstep(0.15, 0.5, facing) * f_mask * f_side).astype(np.float32)
 
-    uv_layer = me.uv_layers.new(name="SideProj")
+    uv_layer = me.uv_layers.new(name=f"View{k}")
     loop_v = np.empty(len(me.loops), np.int32)
     me.loops.foreach_get("vertex_index", loop_v)
     uvs = np.stack([pix[:, 0] / W, 1.0 - pix[:, 1] / H], axis=1)[loop_v]
     uv_layer.data.foreach_set("uv", uvs.astype(np.float32).ravel())
-    attr = me.attributes.new("SideW", "FLOAT", "POINT")
-    attr.data.foreach_set("value", side_w)
-    log(f"side photo projected on {int((side_w > 0.1).sum())} verts")
+    attr = me.attributes.new(f"ViewW{k}", "FLOAT", "POINT")
+    attr.data.foreach_set("value", view_w)
+    log(f"view {name} projected on {int((view_w > 0.1).sum())} verts")
 
 
 def project_face(body, rig):
@@ -1009,8 +1168,18 @@ def project_face(body, rig):
     attr = me.attributes.new("FaceW", "FLOAT", "POINT")
     attr.data.foreach_set("value", face_w)
     log("face projected; landmarks used:", len(keys))
-    if C.get("side"):
-        project_side(body, co, nrm, lm_mesh, face_w, C["side"])
+    if C.get("views") and FACE.get("mp"):
+        cand = np.where((facing > 0.15) & (f_chin > 0.5) & (ears < 0.05) & (pix[:, 0] > 0) & (pix[:, 0] < W)
+                        & (pix[:, 1] > 0) & (pix[:, 1] < H) & front_visible(co))[0]
+        mp3, mpn = mp_on_mesh(co, nrm, pix, cand)
+        if os.environ.get("JM_DEBUG"):        # (개발용) 카메라 맞춤 분석용 덤프
+            with open(os.path.join(OUT, f"debug_mp3_{C['face']}.json"), "w") as f:
+                json.dump({"mp3": mp3.tolist(), "mpn": mpn.tolist(),
+                           "ears": {k: lm_mesh[k].tolist() for k in ("ear_r", "ear_l")},
+                           "lm": {k: v.tolist() for k, v in lm_mesh.items()},
+                           "cand_co": co[cand].tolist(), "cand_pix": pix[cand].tolist()}, f)
+        for k, name in enumerate(C["views"]):
+            project_view(body, co, nrm, mp3, mpn, lm_mesh, k, name)
     return lm_mesh, keys, co, nrm
 
 
@@ -1058,6 +1227,7 @@ def render_silhouette(body, rig, lm_mesh, path):
     scene.world = world
     cam = bpy.data.cameras.new("SilCam")
     cam.type = "ORTHO"
+    cam.sensor_fit = "HORIZONTAL"           # ortho_scale = 사진 가로 폭 (세로가 긴 사진에서도)
     cam.ortho_scale = W * s
     co_ = bpy.data.objects.new("SilCam", cam)
     scene.collection.objects.link(co_)
@@ -1093,6 +1263,7 @@ def measure_head(body, rig, lm_mesh, co):
 # ------------------------------------------------------------------ 4b. 3D 안경
 GLASSES_RIM_R = 0.0023        # 테 굵기 (반지름, m)
 GLASSES_TEMPLE_R = 0.0018
+GLASSES_METAL_R = 0.0008      # 가는 금속테 (Chichimonster, Jwmonster)
 
 
 def build_glasses(body, rig, lm_mesh, keys, co, nrm):
@@ -1103,7 +1274,7 @@ def build_glasses(body, rig, lm_mesh, keys, co, nrm):
     """
     G = FACE.get("glasses")
     if not G:
-        return None
+        return []
     photo = np.array([FACE["landmarks"][k] for k in keys])
     mesh_xz = np.array([[lm_mesh[k][0], lm_mesh[k][2]] for k in keys])
     pc = photo.mean(axis=0)
@@ -1167,8 +1338,12 @@ def build_glasses(body, rig, lm_mesh, keys, co, nrm):
     def lift3(line):
         return [Vector((x, fy(x), z)) for x, z in line]
 
-    paths = [(lift3(r), True, GLASSES_RIM_R) for r in rims]
-    paths.append((lift3(bridge), False, GLASSES_RIM_R * 1.15))
+    metal = bool(C.get("glasses_metal"))
+    rim_r = GLASSES_METAL_R if metal else GLASSES_RIM_R
+    temple_r = GLASSES_METAL_R * 0.9 if metal else GLASSES_TEMPLE_R
+    # (점들, 닫힘, 반지름, 금색 부품?) 금속테는 렌즈 테만 검정, 코다리/다리는 금색
+    paths = [(lift3(r), True, rim_r, False) for r in rims]
+    paths.append((lift3(bridge), False, rim_r * 1.15, metal))
 
     # 다리: 경첩(사진 속 다리 끝) -> 머리 옆면을 따라 귀 윗부분 -> 귀 뒤로 살짝 내려감
     for t_xz, side in zip(temples, (-1, 1)):
@@ -1205,8 +1380,22 @@ def build_glasses(body, rig, lm_mesh, keys, co, nrm):
             sx = side_x(y, z)
             x = (sx + 0.003) if sx is not None else last_x
             pts.append(Vector((side * x, y, z)))
-        paths.append((pts, False, GLASSES_TEMPLE_R))
+        paths.append((pts, False, temple_r, metal))
 
+    result = []
+    for gold in (False, True):
+        part = [(pts, closed, radius) for pts, closed, radius, g in paths if g == gold]
+        if not part:
+            continue
+        ob = glasses_object(part, "GlassesGold" if gold else "Glasses",
+                            (0.62, 0.45, 0.2) if gold else (0.012, 0.011, 0.011), 0.3 if gold else 0.45, 1.0 if gold else 0.0)
+        result.append(ob)
+    log(f"glasses: {len(paths)} parts ({'metal' if metal else 'plastic'}), frame plane y={a:.3f}")
+    return result
+
+
+def glasses_object(paths, name, color, roughness, metallic):
+    """선(점들)마다 둥근 관으로 만들어 하나의 메쉬로 합친다. 뼈대는 Head 에 100%."""
     objs = []
     for i, (pts, closed, radius) in enumerate(paths):
         cu = bpy.data.curves.new(f"GlassesPart{i}", "CURVE")
@@ -1237,23 +1426,23 @@ def build_glasses(body, rig, lm_mesh, keys, co, nrm):
     bpy.ops.object.convert(target="MESH")
     bpy.ops.object.join()
     glasses = bpy.context.view_layer.objects.active
-    glasses.name = "Glasses"
+    glasses.name = name
     me = glasses.data
-    me.name = "Glasses"
+    me.name = name
     for poly in me.polygons:
         poly.use_smooth = True
     if not me.uv_layers:
         me.uv_layers.new(name="UVMap")
     vg = glasses.vertex_groups.new(name="head")
     vg.add(list(range(len(me.vertices))), 1.0, "REPLACE")
-    mat = bpy.data.materials.new("GlassesBlack")
+    mat = bpy.data.materials.new(name + "Mat")
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (0.012, 0.011, 0.011, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.45
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = metallic
     me.materials.clear()
     me.materials.append(mat)
-    log(f"glasses: {len(paths)} parts, {len(me.vertices)} verts, frame plane y={a:.3f}")
     return glasses
 
 
@@ -1344,15 +1533,183 @@ def make_clothes_texture(data, color="black"):
 SHIRT_V_MIN = 0.565   # 옷 UV 에서 이 위쪽이 티셔츠 (아래는 청바지)
 
 
-def bake_clothes_print(clothes, rig, base_img, print_path, out_size=2048):
+def shirt_faces(clothes, rig):
+    """윗옷 면 번호들: 옷 메쉬는 윗옷/바지가 따로 떨어진 두 덩어리 -> 엉덩이보다 확실히 위까지 오는 덩어리 = 윗옷"""
+    me = clothes.data
+    mw = np.array(clothes.matrix_world)
+    n = len(me.vertices)
+    co = np.empty(n * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    z = (co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3])[:, 2]
+    parent = np.arange(n)
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    ev = np.empty(len(me.edges) * 2, np.int32)
+    me.edges.foreach_get("vertices", ev)
+    for a, b in ev.reshape(-1, 2):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+    roots = np.array([find(i) for i in range(n)])
+    hips = bone_head(rig, "root").z
+    top = {r: z[roots == r].max() for r in np.unique(roots)}
+    shirt_roots = {r for r, t in top.items() if t > hips + 0.25}
+    return {f.index for f in me.polygons if roots[f.vertices[0]] in shirt_roots}
+
+
+def shirt_uv_mask(clothes, faces, size):
+    """윗옷 면들을 텍스처(UV) 위에 칠한 마스크. 행 0 = 텍스처 아래쪽 (Blender 픽셀 순서)"""
+    me = clothes.data
+    uvd = me.uv_layers[0].data
+    mask = np.zeros((size, size), bool)
+    for f in me.polygons:
+        if f.index not in faces:
+            continue
+        pts = np.array([uvd[li].uv[:] for li in f.loop_indices]) * size
+        for i in range(1, len(pts) - 1):
+            tri = np.array([pts[0], pts[i], pts[i + 1]])
+            x0, y0 = np.floor(tri.min(0)).astype(int) - 1
+            x1, y1 = np.ceil(tri.max(0)).astype(int) + 1
+            x0, y0, x1, y1 = max(0, x0), max(0, y0), min(size, x1), min(size, y1)
+            if x1 <= x0 or y1 <= y0:
+                continue
+            gx, gy = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+            (ax, ay), (bx, by), (cx, cy) = tri
+            d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(d) < 1e-9:
+                continue
+            l1 = ((by - cy) * (gx - cx) + (cx - bx) * (gy - cy)) / d
+            l2 = ((cy - ay) * (gx - cx) + (ax - cx) * (gy - cy)) / d
+            inside = (l1 >= -0.02) & (l2 >= -0.02) & (l1 + l2 <= 1.02)
+            mask[y0:y1, x0:x1] |= inside
+    return mask
+
+
+def big_blobs(mask, min_px):
+    """마스크에서 min_px 보다 큰 연결 덩어리만 남긴다 (4-이웃, 순수 numpy)"""
+    h, w = mask.shape
+    lab = np.zeros((h, w), np.int32)
+    out = np.zeros((h, w), bool)
+    ys, xs = np.nonzero(mask)
+    nxt = 1
+    for y0, x0 in zip(ys, xs):
+        if lab[y0, x0]:
+            continue
+        stack = [(y0, x0)]
+        lab[y0, x0] = nxt
+        pix = []
+        while stack:
+            y, x = stack.pop()
+            pix.append((y, x))
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= yy < h and 0 <= xx < w and mask[yy, xx] and not lab[yy, xx]:
+                    lab[yy, xx] = nxt
+                    stack.append((yy, xx))
+        if len(pix) >= min_px:
+            py, px = zip(*pix)
+            out[list(py), list(px)] = True
+        nxt += 1
+    return out
+
+
+def make_suit_texture(data, clothes, rig, color):
+    """
+    (Chichimonster, Jwmonster) 긴팔 윗옷의 줄무늬/로고/깃을 지우고 단색(black/gray)으로. 남색 목둘레(C["collar"])는 따로 칠함.
+    청바지는 그대로. 반환: (이미지, 윗옷 면 번호들)
+    """
+    rel = C.get("clothes", CLOTHES)[0]
+    folder = os.path.dirname(rel)
+    suit = os.path.basename(folder)
+    src = bpy.data.images.load(os.path.join(data, folder, f"{suit}_diffuse.png"))
+    a = image_to_np(src)[..., :3].copy()
+    h, w = a.shape[:2]
+    faces = shirt_faces(clothes, rig)
+    shirt = shirt_uv_mask(clothes, faces, w)
+    shirt = blur(shirt.astype(np.float32), 2, 1) > 0.01            # 이음매 쪽으로 살짝 넓힘 (bake 가장자리 번짐 방지)
+    lum = a @ np.array([0.299, 0.587, 0.114], np.float32)
+    med = np.median(a[shirt], axis=0)
+    dev = np.linalg.norm(a - med, axis=2)
+    local = blur(lum, 12, 2)
+    odd = shirt & ((dev > 0.12) | (lum < local - 0.05))             # 줄무늬/로고/깃/글자
+    collar = shirt & (dev > 0.12) & (lum < np.median(lum[shirt])) & (a[..., 2] > a[..., 0] + 0.15)
+    # 목둘레(남색 깃)는 큰 덩어리 두 개뿐: 이음매의 작은 남색 점들은 깃이 아니라 지울 것
+    collar = big_blobs(collar, 1500)
+    odd = blur(odd.astype(np.float32), 6, 2) > 0.02
+    keep = (shirt & ~odd).astype(np.float32)
+    # 지운 자리를 주변 주름 명암으로 채움: 큰 로고 한가운데까지 닿도록 여러 크기로 (작은 것부터)
+    filled = np.zeros_like(lum)
+    done = np.zeros(lum.shape, bool)
+    for r in (10, 30, 80):
+        wsum = blur(keep, r, 3)
+        est = blur(lum * keep, r, 3) / np.maximum(wsum, 1e-4)
+        ok = (wsum > 0.05) & ~done
+        filled[ok] = est[ok]
+        done |= ok
+    filled[~done] = np.median(lum[shirt & ~odd])
+    shade = np.where(odd, filled, lum)
+    base = np.median(shade[shirt])
+    rng = np.random.default_rng(5)
+    grain = blur(rng.normal(0, 1, (h, w)).astype(np.float32), 1, 1) * 0.006
+    if color == "gray":
+        heather = blur(rng.normal(0, 1, (h, w)).astype(np.float32), 0, 1) * 0.03    # 회색 면 티 특유의 섞인 결
+        g = np.clip(0.4 + (shade - base) * 0.7 + grain + heather, 0.12, 0.62)
+        a[shirt] = np.stack([g, g, g * 1.025], axis=2)[shirt]
+    else:
+        dark = np.clip(0.055 + (shade - base) * 0.45 + grain, 0.008, 0.2)
+        a[shirt] = np.stack([dark, dark, dark * 1.06], axis=2)[shirt]
+    if C.get("collar") and collar.any():
+        cm = blur(collar.astype(np.float32), 1, 1) > 0.3
+        col = np.array(C["collar"], np.float32)
+        k = np.clip(1.0 + (shade - base) * 1.5, 0.6, 1.3)[..., None]
+        a[cm] = (col[None, None, :] * k)[cm]
+    img = np_to_image("ClothesBase", np.dstack([a, np.ones((h, w))]))
+    bpy.data.images.remove(src)
+    log(f"suit {suit}: shirt {int(shirt.sum())} px, logo/stripes {int((odd & shirt).sum())} px, collar {int(collar.sum())} px")
+    return img, faces
+
+
+def zipper_image():
+    """회색 집업 후드티의 지퍼 (세로로 긴 RGBA): 짙은 회색 이빨 + 얇은 테이프 + 위쪽 손잡이"""
+    W_, H_ = 40, 2000
+    img = np.zeros((H_, W_, 4), np.float32)
+    x = np.arange(W_)[None, :]
+    y = np.arange(H_)[:, None]
+    c = W_ / 2
+    tape = np.abs(x - c) < 15
+    teeth = np.abs(x - c) < 6
+    tooth_row = ((y // 7) % 2 == 0)
+    left = (x < c)
+    t_on = np.where(left, tooth_row, ~tooth_row)
+    col = np.zeros((H_, W_, 3), np.float32)
+    col[:] = (0.22, 0.22, 0.23)                               # 테이프 (옷보다 조금 어두운 회색)
+    tc = np.where(t_on[..., None], (0.1, 0.1, 0.11), (0.06, 0.06, 0.065))
+    col = np.where(teeth[..., None], tc, col)
+    img[..., :3] = col
+    img[..., 3] = np.where(tape, 1.0, 0.0)
+    # 손잡이 (위쪽): 금속 회색 탭
+    pull = (np.abs(x - c) < 9) & (y > H_ - 120) & (y < H_ - 20)
+    img[pull[..., 0] if pull.ndim == 3 else pull] = (0.55, 0.56, 0.58, 1.0)
+    out = bpy.data.images.new("Zipper", W_, H_, alpha=True)
+    out.pixels.foreach_set(img.ravel())
+    return out
+
+
+def bake_clothes_print(clothes, rig, base_img, print_path, out_size=2048, place=None, faces=None):
     """
     티셔츠 앞면/뒷면에 사진을 인쇄해서 옷 텍스처에 굽는다.
-    가슴 위쪽(목 아래)에 사진 비율 그대로, 가슴 폭의 약 78% 크기. 뒷면은 뒤에서 봤을 때 바르게 보이도록 좌우 반전.
+    기본: 가슴 위쪽(목 아래)에 사진 비율 그대로, 가슴 폭의 약 78% 크기. 뒷면은 뒤에서 봤을 때 바르게 보이도록 좌우 반전.
+    place = {"x": 가운데 x(m, +는 사람의 왼쪽), "drop": 목 아래로 내려온 거리, "width": 폭(m), "height": 높이, "back": 뒷면도?}
+    faces = 윗옷 면 번호들 (없으면 UV 높이로 판단)
     """
     me = clothes.data
     base_uv = me.uv_layers[0].name
     mw = clothes.matrix_world
-    pimg = bpy.data.images.load(print_path)
+    pimg = bpy.data.images.load(print_path) if isinstance(print_path, str) else print_path
     aspect = pimg.size[0] / max(1, pimg.size[1])
 
     neck = bone_head(rig, "neck01")
@@ -1363,6 +1720,8 @@ def bake_clothes_print(clothes, rig, base_img, print_path, out_size=2048):
     nmat = mw.to_3x3().inverted().transposed()
 
     def is_shirt(f):
+        if faces is not None:
+            return f.index in faces
         return sum(l[uvl].uv.y for l in f.loops) / len(f.loops) > SHIRT_V_MIN
 
     # 가슴 높이에서 앞면 폭 측정
@@ -1375,7 +1734,14 @@ def bake_clothes_print(clothes, rig, base_img, print_path, out_size=2048):
         w, h = box, box / aspect
     else:
         w, h = box * aspect, box
-    cx, x0, z0 = 0.0, -w / 2, top - h
+    back_too = True
+    if place:
+        top = neck.z - place.get("drop", 0.075)
+        w = place.get("width", w)
+        h = place.get("height", w / aspect)
+        back_too = place.get("back", True)
+    cx = place.get("x", 0.0) if place else 0.0
+    x0, z0 = cx - w / 2, top - h
 
     puv = bm.loops.layers.uv.new("PrintUV")
     front_n = back_n = 0
@@ -1385,7 +1751,7 @@ def bake_clothes_print(clothes, rig, base_img, print_path, out_size=2048):
         if is_shirt(f):
             if n.y < -0.3:
                 side = 1
-            elif n.y > 0.3:
+            elif n.y > 0.3 and back_too:
                 side = -1
         for l in f.loops:
             if side == 0:
@@ -1400,7 +1766,7 @@ def bake_clothes_print(clothes, rig, base_img, print_path, out_size=2048):
     bm.to_mesh(me)
     bm.free()
     me.update()
-    log(f"shirt print {os.path.basename(print_path)}: {w:.2f} x {h:.2f} m, faces front {front_n} back {back_n}")
+    log(f"shirt print {pimg.name}: {w:.3f} x {h:.3f} m at x {cx:+.3f}, faces front {front_n} back {back_n}")
 
     target = bpy.data.images.new("ClothesBaked", out_size, out_size, alpha=False)
     mat = bpy.data.materials.new("BakeClothes")
@@ -1452,13 +1818,13 @@ def bake_body(body, skin_img, out_size):
     uv2 = N("ShaderNodeUVMap"); uv2.uv_map = "FaceProj"
     t_skin = N("ShaderNodeTexImage"); t_skin.image = skin_img
     t_photo = N("ShaderNodeTexImage"); t_photo.image = photo; t_photo.extension = "EXTEND"
-    side = C.get("side")
-    if side:
-        uv3 = N("ShaderNodeUVMap"); uv3.uv_map = "SideProj"
-        t_side = N("ShaderNodeTexImage"); t_side.extension = "EXTEND"
-        t_side.image = bpy.data.images.load(os.path.join(OUT, f"face_projection_{side}.png"))
-        a_side = N("ShaderNodeAttribute"); a_side.attribute_name = "SideW"
-        mix_side = N("ShaderNodeMixRGB")
+    views = []
+    for k, vname in enumerate(C.get("views", [])):
+        uvn = N("ShaderNodeUVMap"); uvn.uv_map = f"View{k}"
+        tv = N("ShaderNodeTexImage"); tv.extension = "EXTEND"
+        tv.image = bpy.data.images.load(os.path.join(OUT, f"face_projection_{vname}.png"))
+        av = N("ShaderNodeAttribute"); av.attribute_name = f"ViewW{k}"
+        views.append((uvn, tv, av, N("ShaderNodeMixRGB")))
     a_face = N("ShaderNodeAttribute"); a_face.attribute_name = "FaceW"
     a_hair = N("ShaderNodeAttribute"); a_hair.attribute_name = "HairW"
     noise = N("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 260.0; noise.inputs["Detail"].default_value = 3.0
@@ -1475,7 +1841,8 @@ def bake_body(body, skin_img, out_size):
         hair_tile.projection = "BOX"
         hair_tile.projection_blend = 0.35
         hair_map = N("ShaderNodeMapping")
-        hair_map.inputs["Scale"].default_value = (1 / 0.07, 1 / 0.07, 1 / 0.07)
+        ts = FACE.get("hair_tile_m", 0.07)
+        hair_map.inputs["Scale"].default_value = (1 / ts, 1 / ts, 1 / ts)
     mix_hair = N("ShaderNodeMixRGB")
     mix_face = N("ShaderNodeMixRGB")
     emit = N("ShaderNodeEmission")
@@ -1496,15 +1863,15 @@ def bake_body(body, skin_img, out_size):
     else:
         L(hair_mul.outputs[0], mix_hair.inputs[2])
     L(a_face.outputs["Fac"], mix_face.inputs[0])
-    if side:
-        # 피부/머리색 -> (옆모습 사진) -> (정면 사진)
-        L(uv3.outputs["UV"], t_side.inputs["Vector"])
-        L(a_side.outputs["Fac"], mix_side.inputs[0])
-        L(mix_hair.outputs[0], mix_side.inputs[1])
-        L(t_side.outputs["Color"], mix_side.inputs[2])
-        L(mix_side.outputs[0], mix_face.inputs[1])
-    else:
-        L(mix_hair.outputs[0], mix_face.inputs[1])
+    # 피부/머리색 -> (옆모습 사진들) -> (정면 사진)
+    prev = mix_hair.outputs[0]
+    for uvn, tv, av, mx in views:
+        L(uvn.outputs["UV"], tv.inputs["Vector"])
+        L(av.outputs["Fac"], mx.inputs[0])
+        L(prev, mx.inputs[1])
+        L(tv.outputs["Color"], mx.inputs[2])
+        prev = mx.outputs[0]
+    L(prev, mix_face.inputs[1])
     L(t_photo.outputs["Color"], mix_face.inputs[2])
     L(mix_face.outputs[0], emit.inputs["Color"])
     L(emit.outputs[0], out.inputs["Surface"])
@@ -1739,8 +2106,11 @@ def face_preview(out_dir, rig, shape_only=False):
     scene.camera = co
     eye_z = (eye_world(rig, "L").z + eye_world(rig, "R").z) / 2
     tgt = Vector((0, -0.08, eye_z - 0.04))
-    for name, off, lens in (("front", (0, -0.6, 0.0), 60), ("low", (-0.12, -0.42, -0.2), 45),
-                            ("side", (0.42, -0.42, 0.04), 55), ("side_r", (-0.5, -0.3, 0.04), 55)):
+    shots = [("front", (0, -0.6, 0.0), 60), ("low", (-0.12, -0.42, -0.2), 45),
+             ("side", (0.42, -0.42, 0.04), 55), ("side_r", (-0.5, -0.3, 0.04), 55)]
+    if os.environ.get("JM_EARS"):            # (개발용) 귀 쪽 가까이
+        shots = [("ear_l", (0.55, -0.12, 0.02), 85), ("ear_r", (-0.55, -0.12, 0.02), 85)]
+    for name, off, lens in shots:
         cam.lens = lens
         co.location = tgt + Vector(off)
         co.rotation_euler = (co.location - tgt).to_track_quat("Z", "Y").to_euler()
@@ -1783,11 +2153,23 @@ def main():
         face_preview(argv[argv.index("--face-preview") + 1], rig, "--shape-only" in argv)
         return
     baked = bake_body(body, skin, SKIN_TEX_SIZE)
-    cloth_base = make_clothes_texture(data, C["shirt"])
+    faces = None
+    if C.get("clothes"):                     # 긴팔 윗옷 (후드티 색)
+        cloth_base, faces = make_suit_texture(data, clothes[0], rig, C["shirt"])
+    else:
+        cloth_base = make_clothes_texture(data, C["shirt"])
     if C.get("print"):
         cloth_img = bake_clothes_print(clothes[0], rig, cloth_base, os.path.join(ROOT, "source", C["print"]))
     else:
         cloth_img = cloth_base               # 그림 없는 티셔츠
+    for pr in C.get("prints", []):           # 작은 인쇄/지퍼 (차례로 덧입힘)
+        if pr.get("zipper"):
+            cloth_img = bake_clothes_print(clothes[0], rig, cloth_img, zipper_image(),
+                                           place={"x": 0.0, "drop": -0.03, "width": 0.012, "height": 0.6, "back": False},
+                                           faces=faces)
+        else:
+            cloth_img = bake_clothes_print(clothes[0], rig, cloth_img, os.path.join(ROOT, "source", pr["src"]),
+                                           place=pr, faces=faces)
     shoes_img = bpy.data.images.load(os.path.join(data, "clothes/shoes05/shoes05_diffuse.png"))
 
     low = title.lower()
@@ -1807,9 +2189,9 @@ def main():
     scale = TARGET_HEIGHT / height
     log(f"original height {height:.3f} m -> scale {scale:.3f}")
     parts = [(body, "Skin"), (clothes[0], "Clothes"), (clothes[1], "Shoes")]
-    if glasses is not None:
-        parts.append((glasses, "Glasses"))
-        meshes.append(glasses)
+    for g in glasses:
+        parts.append((g, g.name))
+        meshes.append(g)
     export_model(rig, parts, os.path.join(ASSETS, C["model"]), scale)
 
     for m in meshes:

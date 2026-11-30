@@ -6,7 +6,7 @@
     <RootNamespace>Jeongmonster</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DebugType>embedded</DebugType>
@@ -44,6 +44,14 @@
     <EmbeddedResource Include="Assets\pig_voice.wav" LogicalName="Jeongmonster.pig_voice.wav" />
     <EmbeddedResource Include="Assets\pig_snort.wav" LogicalName="Jeongmonster.pig_snort.wav" />
     <EmbeddedResource Include="Assets\pig_slam.wav" LogicalName="Jeongmonster.pig_slam.wav" />
+
+    <EmbeddedResource Include="Assets\chichimonster_model.bin" LogicalName="Jeongmonster.chichimonster_model.bin" />
+    <EmbeddedResource Include="Assets\chichi_skin.jpg" LogicalName="Jeongmonster.chichi_skin.jpg" />
+    <EmbeddedResource Include="Assets\chichi_clothes.jpg" LogicalName="Jeongmonster.chichi_clothes.jpg" />
+
+    <EmbeddedResource Include="Assets\jwmonster_model.bin" LogicalName="Jeongmonster.jwmonster_model.bin" />
+    <EmbeddedResource Include="Assets\jw_skin.jpg" LogicalName="Jeongmonster.jw_skin.jpg" />
+    <EmbeddedResource Include="Assets\jw_clothes.jpg" LogicalName="Jeongmonster.jw_clothes.jpg" />
     <!-- 활/화살 -->
     <EmbeddedResource Include="Assets\bow_icon.png" LogicalName="Jeongmonster.bow_icon.png" />
     <EmbeddedResource Include="Assets\arrow_icon.png" LogicalName="Jeongmonster.arrow_icon.png" />

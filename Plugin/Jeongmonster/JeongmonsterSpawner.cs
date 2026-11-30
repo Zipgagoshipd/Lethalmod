@@ -7,8 +7,8 @@ using Random = UnityEngine.Random;
 namespace Jeongmonster
 {
     /// <summary>
-    /// 매 판(착륙할 때마다) 시설 안에 Jeongmonster, Yangmonster, Pigmonster 를 1마리씩 내보낸다. 호스트에서만 동작.
-    /// 셋 다 게임의 랜덤 스폰 목록에는 등록하지 않는다. Jeongmonster 는 그 뒤 번식으로만 늘어난다.
+    /// 매 판(착륙할 때마다) 시설 안에 Jeongmonster, Yangmonster, Pigmonster, Chichimonster, Jwmonster 를 1마리씩 내보낸다.
+    /// 호스트에서만 동작. 모두 게임의 랜덤 스폰 목록에는 등록하지 않는다. Jeongmonster 는 그 뒤 번식으로만 늘어난다.
     ///
     /// - 착륙 후 (괴물마다 설정한) 최소 ~ 최대 초 사이에, 그 판에 아직 한 마리도 없으면 소환
     /// - 비어 있는 실내 환풍구에서 나온다 (환풍구 열리는 소리/애니메이션 포함). 환풍구가 없으면 실내 AI 노드에서.
@@ -23,6 +23,8 @@ namespace Jeongmonster
         internal static int YangSpawnedThisRound;
         /// <summary>이번 판에 나온 Pigmonster 수. PigmonsterAI.Start 가 서버에서 올린다.</summary>
         internal static int PigSpawnedThisRound;
+        /// <summary>이번 판에 나온 Chichimonster / Jwmonster 수. 각 AI 의 Start 가 서버에서 올린다.</summary>
+        internal static int ChichiSpawnedThisRound, JwSpawnedThisRound;
 
         private class Entry
         {
@@ -59,6 +61,22 @@ namespace Jeongmonster
                 DelayMin = () => Plugin.Cfg.PigSpawnDelayMin.Value,
                 DelayMax = () => Plugin.Cfg.PigSpawnDelayMax.Value,
                 Count = () => PigSpawnedThisRound,
+            },
+            new Entry
+            {
+                Type = () => Plugin.ChichiEnemyType,
+                Enabled = () => Plugin.Cfg.ChichiGuaranteedSpawn.Value,
+                DelayMin = () => Plugin.Cfg.ChichiSpawnDelayMin.Value,
+                DelayMax = () => Plugin.Cfg.ChichiSpawnDelayMax.Value,
+                Count = () => ChichiSpawnedThisRound,
+            },
+            new Entry
+            {
+                Type = () => Plugin.JwEnemyType,
+                Enabled = () => Plugin.Cfg.JwGuaranteedSpawn.Value,
+                DelayMin = () => Plugin.Cfg.JwSpawnDelayMin.Value,
+                DelayMax = () => Plugin.Cfg.JwSpawnDelayMax.Value,
+                Count = () => JwSpawnedThisRound,
             },
         };
 
@@ -97,6 +115,8 @@ namespace Jeongmonster
                 SpawnedThisRound = 0;
                 YangSpawnedThisRound = 0;
                 PigSpawnedThisRound = 0;
+                ChichiSpawnedThisRound = 0;
+                JwSpawnedThisRound = 0;
                 ArrowDamage.ResetRound();
                 foreach (Entry e in _entries)
                 {

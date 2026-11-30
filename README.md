@@ -1,18 +1,26 @@
 # Jeongmonster — 리썰 컴퍼니 괴물 모드
 
-플레이어와 같은 키의 사람처럼 생긴, 사진 속 얼굴을 한 괴물 셋을 추가하는 모드입니다.
+플레이어와 같은 키의 사람처럼 생긴, 사진 속 얼굴을 한 괴물 다섯을 추가하는 모드입니다.
 - **Jeongmonster**: 폐품 도둑 / 사람 먹는 괴물, 다른 괴물을 먹고 번식
 - **Yangmonster**: 활을 든 궁수 괴물 (체력 1), 죽으면 플레이어가 쓸 수 있는 활과 화살 3개를 떨어뜨림
 - **Pigmonster**: 안경 쓴 고도비만 괴물, 바닥의 폐품을 주워 먹고 커지며 배로 돌진, 죽으면 먹은 폐품을 다 토해 냄
+- **Chichimonster**: 두 손을 항복하듯 뒷머리에 올리고 게다리춤을 추며 쫓아옴, 잡히면 춤이 옮아 물건을 떨구고 어지러워짐
+- **Jwmonster**: 절대 일어서지 않고 바닥을 기어 다님, 안 보면 빠르게 기어 와서 발목을 잡고 묾
 
 썬더스토어용 설명(영문)은 [`Thunderstore/README.md`](Thunderstore/README.md) 에 있습니다.
 
 | Jeongmonster | Yangmonster | Yangmonster 조준 | Pigmonster | Pigmonster 얼굴 |
 |---|---|---|---|---|
-| ![jeong](Blender/output/preview_front.jpg) | ![yang](Blender/output/preview_yang_front.jpg) | ![archer](Blender/output/archer_full_side.jpg) | ![pig](Blender/output/preview_pig_front.jpg) | ![pigface](Blender/output/preview_pig_face_front.jpg) |
+| ![jeong](Blender/output/preview_face_front.jpg) | ![yang](Blender/output/preview_yang_face_front.jpg) | ![archer](Blender/output/archer_full_side.jpg) | ![pig](Blender/output/preview_pig_front.jpg) | ![pigface](Blender/output/preview_pig_face_front.jpg) |
+
+| Chichimonster | 게다리춤 (손은 뒷머리) | Jwmonster | 포복 | 발목 잡기 |
+|---|---|---|---|---|
+| ![chichi](Blender/output/preview_chichi_face_front.jpg) | ![dance](Blender/output/chichi_pose_open.jpg) | ![jw](Blender/output/preview_jw_face_front.jpg) | ![crawl](Blender/output/jw_pose_crawl_a.jpg) | ![grab](Blender/output/jw_pose_grab.jpg) |
 
 Jeongmonster 와 Yangmonster 는 티셔츠 앞뒤에 보내주신 사진이 인쇄되어 있습니다 (Jeongmonster: 검은 티셔츠에 입술 내민 사진,
 Yangmonster: 흰 티셔츠에 혀 내민 사진). Pigmonster 는 사진과 같은 그림 없는 검은 티셔츠입니다.
+Chichimonster 는 사진처럼 검은 긴팔(왼쪽 가슴에 사진에서 따온 "C'EST LA VIE" 글자), Jwmonster 는 회색 긴팔에
+지퍼와 남색 목둘레(사진 속 회색 집업 후드티)입니다. 두 괴물 모두 사진처럼 동그란 금속테 안경을 씁니다 (3D, 검은 테 + 금색 다리).
 
 ## Jeongmonster 행동
 
@@ -37,7 +45,7 @@ Yangmonster: 흰 티셔츠에 혀 내민 사진). Pigmonster 는 사진과 같�
   같은 소리에서 잘라낸 비명이 추가로 나오고, 그동안은 반복 소리를 살짝 줄여서 비명이 잘 들리게 합니다.
   물어뜯는 소리는 게임 안의 바닐라 적 소리를 빌려 씁니다.
 - 출산할 때 보내주신 출산 소리(`Sounds/source/birth.m4a`)가 나옵니다 (가장 큰 부분이 새끼가 나오는 순간에 맞춰짐).
-- **Yangmonster 와 Pigmonster 는 절대 공격하거나 먹지 않습니다.**
+- **Yangmonster, Pigmonster, Chichimonster, Jwmonster 는 절대 공격하거나 먹지 않습니다.**
 
 ## Yangmonster 행동
 
@@ -67,6 +75,29 @@ Yangmonster: 흰 티셔츠에 혀 내민 사진). Pigmonster 는 사진과 같�
 - **죽으면 그때까지 먹은 폐품이 같은 값으로 전부 쏟아져 나옵니다** (돼지 저금통).
 - Jeongmonster 는 Pigmonster 를 공격하지/먹지 않습니다. Yangmonster 화살은 길을 막고 서 있으면 Pigmonster 도 맞습니다.
 
+## Chichimonster 행동
+
+- **매 판 1마리** (착륙 후 40~140초 사이, 시설 안 환풍구). 게임 랜덤 스폰으로는 나오지 않습니다.
+- 두 손바닥을 **항복하듯 뒷머리에 올린 채**(팔꿈치는 양옆으로) 늘 **게다리춤**을 춥니다: 무릎을 굽혀 다리를 넓게 벌리고,
+  박자(초당 2.2박)에 맞춰 두 무릎을 벌렸다 오므리며 엉덩이를 들썩입니다. 돌아다닐 때는 게처럼 옆으로 걷습니다.
+- 플레이어를 보면 **늘 그 플레이어 쪽을 보면서 옆걸음으로, 두 박마다 좌우로 지그재그**하며 다가옵니다 (속도 4.4,
+  좌우 폭 1.6m, 가까워지면 곧장). 똑바로 오지 않아서 맞히기 어렵습니다.
+- 붙잡히면 **"춤 전염"**: 12 피해, **손을 들어 들고 있던 물건을 떨어뜨리고**(항복), **4초 동안 화면이 흔들리고(취한 효과)
+  절반 속도**로 느려집니다 (거미줄과 같은 방식). 괴물은 그 옆에서 1.8초 동안 승리의 춤을 춘 뒤 다시 쫓아옵니다.
+- 체력 5. 활은 다른 괴물과 같은 규칙. 맞으면 때린 사람에게 춤추며 다가갑니다.
+- **소리는 아직 없습니다** (나중에 보내주시면 넣을 자리: 프리팹의 Voice/VoiceFx 소스).
+
+## Jwmonster 행동
+
+- **매 판 1마리** (착륙 후 40~140초 사이, 시설 안 환풍구). 게임 랜덤 스폰으로는 나오지 않습니다.
+- **절대 일어서지 않습니다**: 엎드려서 팔꿈치로 바닥을 끌며 기어 다니고(개구리처럼 다리를 번갈아 차올림), 고개만 들어 앞을 봅니다.
+  몸이 낮아서(충돌 상자 높이 약 0.8m) 가구 뒤에 있으면 잘 안 보입니다.
+- **수줍음**: 누군가 쳐다보고 있으면 천천히(1.8) 다가오고, **아무도 안 보면 엄청 빠르게(5.5)** 기어 옵니다 (등 뒤로 다가옴).
+- 가까이 오면 **발목을 붙잡습니다**: 2.4초 동안 걸어서 벗어날 수 없고 3번 뭅니다 (한 번에 12). **때리면 바로 놓습니다.**
+- 놓은 뒤에는 4초 동안 멀리 기어서 도망갔다가 다시 사냥합니다 (다음 잡기까지 6초).
+- 체력 4. 활은 다른 괴물과 같은 규칙 (머리는 바닥 가까이 낮게).
+- **소리는 아직 없습니다** (나중에 넣을 수 있게 Voice/VoiceFx 소스는 준비돼 있음).
+
 ## 활과 화살
 
 | | 머리 | 몸 |
@@ -93,17 +124,21 @@ Plugin/Jeongmonster/          C# 모드 소스 (BepInEx + LethalLib)
   JeongmonsterAI*.cs          Jeongmonster AI / 행동 / 코드 애니메이션
   YangmonsterAI*.cs           Yangmonster AI / 활 쏘기 / 코드 애니메이션 (팔은 RigIK.cs)
   PigmonsterAI*.cs            Pigmonster AI / 폐품 먹기 / 돌진 / 코드 애니메이션 (손은 RigIK.cs)
-  MonsterPrefabBuilder.cs     세 괴물 공통 적 프리팹 조립 (Unity 에디터 불필요)
-  JeongmonsterPrefab.cs / YangmonsterPrefab.cs / PigmonsterPrefab.cs   각 괴물 전용 부분
+  ChichimonsterAI*.cs         Chichimonster AI / 게다리춤 지그재그 / 춤 전염(ChichiDanceFever) / 코드 애니메이션
+  JwmonsterAI*.cs             Jwmonster AI / 포복 / 발목 잡기 / 코드 애니메이션 (엎드린 자세)
+  MonsterPrefabBuilder.cs     괴물 공통 적 프리팹 조립 (Unity 에디터 불필요)
+  *Prefab.cs                  각 괴물 전용 부분
   BowItems.cs, BowItem.cs, ArrowItem.cs, BowMeshes.cs   활/화살 아이템 (모양도 코드로 생성)
   ArrowProjectile.cs, ArrowDamage.cs, ArrowNet.cs       날아가는 화살, 피해 규칙, 네트워크 메시지
-  JeongmonsterNet.cs          괴물 네트워크 메시지 (Jeongmonster 안기/먹기, Pigmonster 폐품 먹기)
-  JeongmonsterSpawner.cs      매 판 세 괴물 1마리씩 소환 (호스트)
+  JeongmonsterNet.cs          괴물 네트워크 메시지 (Jeongmonster 안기/먹기, Pigmonster 폐품 먹기, Chichimonster 붙잡기, Jwmonster 발목 잡기)
+  JeongmonsterSpawner.cs      매 판 다섯 괴물 1마리씩 소환 (호스트)
 Thunderstore/                 업로드용 manifest.json, icon.png, README.md, CHANGELOG.md
 Blender/
-  source/                     얼굴 사진(face_crop.jpg, yang_face_young.jpg, yang_face_side.jpg, pig_face.png), 티셔츠 인쇄 사진(shirt_*.jpg)
+  source/                     얼굴 사진(jeong_face_front.png, yang_face_front.png, pig_face.png, chichi_*.jpg, jw_*.png),
+                              티셔츠 인쇄 사진(shirt_*.jpg/png)
+  source/landmarks/           사진마다 MediaPipe 얼굴 특징점 478개 (tools/detect_landmarks.py 로 만듦)
   tools/                      모델 생성 / 미리보기 / 아이콘 스크립트
-  output/                     Jeongmonster/Yangmonster/Pigmonster .blend / .fbx, 미리보기 렌더
+  output/                     괴물별 .blend / .fbx, 미리보기 렌더
 Sounds/source/                받은 소리 원본 (괴성, Yangmonster 대사 3개, 출산 소리, Pigmonster 소리)
 Sounds/tools/make_bow_sfx.py  활 소리 합성 (시위 튕김, 화살 박힘, 시위 당김, 화살 거는 딸깍)
 Sounds/tools/make_pig_sfx.py  Pigmonster 효과음 합성 (돌진 예고 콧김, 몸통 박치기)
@@ -160,6 +195,12 @@ Settings → **Import local mod** 로 zip 을 넣어서 실제로 동작하는�
 Yangmonster(`[Yangmonster]` 섹션): `GuaranteedSpawn`, `SpawnDelayMin`/`Max`, `Health`(기본 1), `ShootRange`(22),
 `DrawTime`(시위 당기는 시간 1초), `ShootInterval`(2.6초), `ArrowSpeed`(30), `AimSpread`(빗나감 각도 1.6),
 `VoiceGap`(대사 사이 쉬는 시간 2초), `WalkSpeed`, `SightRange`.
+Chichimonster(`[Chichimonster]` 섹션): `GuaranteedSpawn`, `SpawnDelayMin`/`Max`(40/140), `Health`(5), `RoamSpeed`(2.3),
+`ChaseSpeed`(4.4), `ZigzagWidth`(좌우 폭 1.6m), `DanceDamage`(12), `DropHeldItem`(켜짐), `DizzyTime`(4초), `DizzyStrength`(0.7),
+`Slowdown`(2.2 = 절반 이하 속도), `VictoryDanceTime`(1.8초), `Cooldown`(3초), `SightRange`(22), `LoseInterestTime`(8).
+Jwmonster(`[Jwmonster]` 섹션): `GuaranteedSpawn`, `SpawnDelayMin`/`Max`(40/140), `Health`(4), `RoamSpeed`(1.6),
+`WatchedSpeed`(쳐다볼 때 1.8), `UnwatchedSpeed`(안 볼 때 5.5), `GrabRange`(1.3), `GrabTime`(2.4초), `BiteDamage`(12), `Bites`(3),
+`RetreatTime`(4초), `GrabCooldown`(6초), `SightRange`(25), `LoseInterestTime`(10).
 Pigmonster(`[Pigmonster]` 섹션): `GuaranteedSpawn`, `SpawnDelayMin`/`Max`(30/110), `Health`(8), `HealthPerMeal`(1),
 `ChaseSpeed`(3.4), `ChargeRange`(11), `ChargeWindup`(예고 0.9초), `ChargeSpeed`(13), `ChargeTime`(1.1), `ChargeCooldown`(4),
 `RecoverTime`(헐떡임 2.2초), `SlamDamage`(40), `BumpDamage`(10), `Knockback`(22), `EatScrap`(켜짐), `EatTime`(3.5초),
@@ -173,8 +214,8 @@ AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합
 - **내장 소리 바꾸기**: 새 파일을 `Plugin/Jeongmonster/Assets/scream.wav` (16bit PCM WAV) 로 바꾸고 다시 빌드.
   m4a 등은 `ffmpeg -i 입력.m4a -ac 1 -ar 44100 -c:a pcm_s16le Plugin/Jeongmonster/Assets/scream.wav` 로 변환.
 - **얼굴 바꾸기**: 아래 "모델 다시 만들기" 참고. `Blender/source/` 의 얼굴 사진을 바꾸고
-  `Blender/tools/make_face_texture.py` 의 `PROFILES` 에서 그 캐릭터의 `landmarks`(눈/눈꼬리/코/입/턱/귀 픽셀 좌표)를
-  새 사진에 맞게 고칩니다. `Blender/output/face_mask_debug_<이름>.png` 에서 점 위치를 확인할 수 있습니다.
+  `python3 Blender/tools/detect_landmarks.py <face_landmarker.task> <사진 이름>` 으로 특징점을 다시 찾은 뒤 모델을 다시 만듭니다.
+  `Blender/output/face_mask_debug_<이름>.png` 에서 점/마스크를 확인할 수 있습니다. (Pigmonster 만 예전 방식: `PROFILES["pig"]["landmarks"]` 에 직접 적은 좌표)
 - **티셔츠 인쇄 바꾸기**: `Blender/source/shirt_jeong.jpg` / `shirt_yang.jpg` 를 바꾸고 모델을 다시 만듭니다.
 
 ## 모델 다시 만들기 (Blender)
@@ -189,21 +230,37 @@ AI 는 호스트가 계산하므로 모두 같은 설정을 쓰는 걸 권장합
    을 MPFB 의 데이터 폴더(`<Blender 설정>/extensions/.user/user_default/mpfb/data/`)에 압축 해제
 4. `pip install opencv-python-headless numpy pillow scipy`
 
-실행: `BLENDER=/path/to/blender ./Blender/build_model.sh` (세 캐릭터 모두)
+실행: `BLENDER=/path/to/blender ./Blender/build_model.sh` (다섯 캐릭터 모두)
 → `Plugin/Jeongmonster/Assets/` 의 모델/텍스처가 갱신되고 `Blender/output/` 에 미리보기 렌더가 생깁니다.
 한 캐릭터만: `blender -b -P Blender/tools/build_monster.py -- --character yang --render`.
 캐릭터별 체형(키, 나이, 체중), 표정, 티셔츠 색/인쇄, 턱 벌림 각도 등은 `Blender/tools/build_monster.py` 의 `CHARACTERS` 에서 바꿉니다.
 얼굴 투영만 몇 초 만에 확인: `blender -b -P Blender/tools/build_monster.py -- --character yang --face-preview <폴더>`.
 
-Yangmonster 얼굴은 보내주신 사진 두 장으로 입힙니다.
-- **정면 사진** (`Blender/source/yang_face_young.jpg`, 젊을 때 사진): 얼굴과 앞머리. Jeongmonster 와 같은 방식
-  (특징점 TPS). 사진처럼 입을 다문 무표정이라 3D 머리도 표정 없이, 입을 다문 상태로 만듭니다.
-- **3/4 옆모습 사진** (`Blender/source/yang_face_side.jpg`): 머리 옆쪽(귀, 옆머리, 윗볼).
-  사진을 찍은 카메라 위치를 특징점으로 역산해서 원근 그대로 투영하고, 오른쪽은 그대로 / 왼쪽은 좌우 대칭으로 씁니다
-  (`CHARACTERS["yang"]["side"]`). 실외 사진이라 `make_face_texture.py` 가 피부/머리색을 정면 사진에 맞추고,
-  그늘진 턱 아래는 쓰지 않습니다 (`PROFILES["yang_side"]["cut"]`).
-처음 받은 ① 사진(`yang_face.jpg`, 아래에서 올려 찍은 웃는 사진)은 얼굴에 쓰지 않습니다 (예전 1.2.0~1.2.1 버전에서 사용).
-3D 머리의 생김새는 MakeHuman 모양 변형으로 조정합니다 (`CHARACTERS["yang"]["targets"]`, 예: 콧대 높이기
+얼굴 만드는 방식 (1.4.0, Jeongmonster/Yangmonster/Chichimonster/Jwmonster):
+- **특징점**: 사진마다 MediaPipe FaceLandmarker 로 찾은 478개 점(`Blender/source/landmarks/*.json`, 개발 때 한 번
+  `tools/detect_landmarks.py` 로 만들어 둠 → 빌드에는 MediaPipe 불필요)에서 눈/눈꼬리/눈꺼풀/코끝/입꼬리/입술/턱을 고르고,
+  볼/턱선은 MediaPipe 얼굴 윤곽, 관자놀이/정수리는 머리 마스크(머리카락 포함)에서 자동으로 계산합니다.
+- **배경**: 배경을 지운 PNG(정/양/jw)는 투명 부분을 그대로, 흰 벽 사진(chichi)은 테두리에 닿은 밝은 벽을 지웁니다.
+  턱선 아래(목/옷)는 잘라냅니다.
+- **머리 모양을 사진에 맞춤** (`fit_to_photo`): 사진의 특징점·얼굴 윤곽(귀가 튀어나온 줄은 MediaPipe 윤곽 폭)·머리카락 윤곽에
+  3D 머리를 맞춥니다. 사진 속 고개가 숙여져/들려 있으면(MediaPipe 가 잰 pitch, Yangmonster 사진은 약 15도 숙임)
+  그 절반만큼 바로 세운 위치로 머리 모양을 맞추고(`PROFILES[...]["pitch_fix"]`, 기본 0.5), 사진은 그대로 휘어 입힙니다.
+  확인용: `--silhouette <png>` 로 사진과 1:1 로 겹치는 정면 실루엣.
+- **옆모습 사진** (Chichimonster/Jwmonster, `CHARACTERS[...]["views"]`): 정면 사진의 MediaPipe 점을 3D 머리 위로 옮기고
+  (정면에서 보이는 면만), 옆 사진의 같은 점들 + 손으로 찍은 귀 5점(가운데/위/아래/앞/뒤, `PROFILES[...]["ears"]`)으로
+  카메라 위치를 역산해 원근 그대로 투영합니다 (남는 오차는 TPS). 오른쪽 사진은 머리 오른쪽, 왼쪽 사진은 왼쪽에만.
+  얼굴 앞은 정면 사진이 덮고, 정면 사진의 귀(옆으로 늘어나 보이는 부분)는 쓰지 않습니다. 옆 사진의 색은 정면 사진에 맞추고,
+  귓불 아래(목 뒤 후드)는 잘라냅니다.
+- **머리카락**: 정수리/옆/뒤는 사진의 머리카락을 이어 붙인 타일(`hair_tile`, chichi/jw 는 위에서 찍은 사진에서 따옴).
+- **안경** (Chichimonster/Jwmonster): 렌즈 테는 사진에서 자동으로 따낸 가운데 선(`PROFILES[...]["glasses"]["rims"]`),
+  코 다리/경첩은 손으로 찍은 선. 사진에서 테·금색 테두리·코받침·렌즈 반사를 지우고 렌즈 안쪽 색을 바깥 피부에 맞춘 뒤,
+  같은 자리에 3D 금속테(`glasses_metal`: 검은 렌즈 테 `Glasses` + 금색 코 다리/다리 `GlassesGold`)를 씌웁니다.
+  옆모습 사진에서도 안경 다리를 지웁니다.
+- 아래에서 찍은 사진(`*_bottom`)은 쓰지 않습니다.
+- 옷: Chichimonster/Jwmonster 는 긴팔(`male_casualsuit02`)의 줄무늬/로고를 지우고 검정/회색으로, 사진의 가슴 글자
+  (`Blender/source/shirt_chichi.png`)나 지퍼를 정해진 자리에 굽습니다 (`CHARACTERS[...]["prints"]`).
+
+Yangmonster 는 예전 요청대로 콧대를 높인 모양 변형을 계속 씁니다 (`CHARACTERS["yang"]["targets"]`, 예: 콧대 높이기
 `nose/nose-greek-incr`, `nose/nose-scale-depth-incr`, `nose/nose-hump-incr`). 시험할 때는 빌드 명령 앞에
 `JM_TARGETS="nose/nose-greek-incr=0.8,nose/nose-scale-depth-incr=1.0"` 처럼 붙여서 바로 볼 수 있습니다.
 
@@ -224,6 +281,8 @@ Pigmonster 얼굴은 보내주신 정면 사진 한 장(`Blender/source/pig_face
 - `Blender/tools/preview_poses.py`: Jeongmonster 자세(안기/먹기/걷기/뛰기/출산) → `Blender/output/pose_*.jpg`
 - `Blender/tools/preview_archer.py`: Yangmonster 활 쏘는 자세(C# 의 IK 계산과 같음) → `Blender/output/archer_*.jpg`
 - `Blender/tools/preview_pig.py`: Pigmonster 자세(걷기/돌진 예고/돌진/헐떡임/줍기/먹기, 손 IK 포함) → `Blender/output/pig_pose_*.jpg`
+- `Blender/tools/preview_chichi_jw.py`: Chichimonster 게다리춤(손은 뒷머리 IK)과 Jwmonster 포복/발목 잡기/죽음
+  → `Blender/output/chichi_pose_*.jpg`, `jw_pose_*.jpg`
 
 아이콘/효과음: `python3 Blender/tools/make_item_icons.py` (활/화살 아이콘), `python3 Sounds/tools/make_bow_sfx.py` (활 소리),
 `python3 Sounds/tools/make_pig_sfx.py` (Pigmonster 효과음).
@@ -234,9 +293,11 @@ Pigmonster 얼굴은 보내주신 정면 사진 한 장(`Blender/source/pig_face
   실내에 직접 스폰해서 테스트하는 걸 추천합니다.
 - 멀티 테스트: 폐품 든 사람 / 안 든 사람 / 안겨 있을 때 다른 사람이 삽으로 때리거나 스턴 → 풀려나는지 확인.
 - 첫 1마리가 나오면 로그에 `Guaranteed spawn: Jeongmonster at a vent on <달 이름>` 이 찍힙니다
-  (Yangmonster, Pigmonster 도 `Guaranteed spawn: Yangmonster ...` / `Guaranteed spawn: Pigmonster ...`).
+  (다른 괴물도 `Guaranteed spawn: Yangmonster ...` / `Pigmonster` / `Chichimonster` / `Jwmonster`).
 - Pigmonster 테스트: 폐품을 바닥에 두고 먹으러 오는지, 먹으면 커지는지, 콧김 뒤 돌진에 맞으면 날아가는지,
   죽이면 먹은 폐품이 같은 값으로 나오는지 (로그 `Pigmonster died and dropped ...`) 확인.
+- Chichimonster 테스트: 지그재그 옆걸음으로 오는지, 잡히면 물건을 떨구고 화면이 흔들리며 느려졌다가 4초 뒤 돌아오는지.
+- Jwmonster 테스트: 쳐다보면 느리고 돌아서면 빨라지는지, 발목을 잡으면 못 걷고 물리는지, 삽으로 치면 바로 놓는지.
 - 활 테스트: Yangmonster 를 잡고 활/화살 3개 줍기 → 화살이 활에 장전되는지(안내 문구 `Arrows : 3 (ready)`, 활에 화살이 걸려 보임),
   쏘고 나서 다음 화살을 거는 모션이 나오는지,
   괴물 몸 2방/머리 1방에 죽는지, 친구 몸 2방/머리 1방에 죽는지 확인.

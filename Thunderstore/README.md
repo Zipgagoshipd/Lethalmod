@@ -1,11 +1,13 @@
 # Jeongmonster
 
-Three disturbingly human monsters, exactly as tall as you, each wearing a real face.
+Five disturbingly human monsters, exactly as tall as you, each wearing a real face.
 
 - **Jeongmonster** — a laughing scrap thief that eats you, eats other monsters and breeds.
 - **Yangmonster** — a blank-faced archer with a bow. Fragile, but it shoots to kill.
 - **Pigmonster** — a grinning, morbidly obese glutton in glasses. It eats the scrap you left on the floor and
   body-slams you with its belly.
+- **Chichimonster** — hands behind its head as if surrendering, it crab-dances after you. Its dance is contagious.
+- **Jwmonster** — it never stands up. It crawls across the floor and grabs your ankles when you look away.
 
 ## Jeongmonster
 
@@ -32,7 +34,7 @@ It never spawns naturally after that — the only way there can be more of them 
 - The baby is tiny at first, **grows to full size in 3 seconds**, and then acts like any other Jeongmonster.
 - Unkillable monsters (Coil-head, Jester...) are left alone unless you enable `EatUnkillableMonsters`.
   At most 8 Jeongmonsters can be alive at once (`MaxJeongmonsters`).
-- It **never touches a Yangmonster or a Pigmonster**.
+- It **never touches its friends**: Yangmonster, Pigmonster, Chichimonster and Jwmonster.
 
 After eating (scrap or a player) it is full for a while and ignores everyone.
 It has 4 HP — a few shovel hits will kill it.
@@ -63,6 +65,32 @@ Tip: if it starts *walking* toward you, grab some scrap. Losing your loot beats 
 - It has **8 HP** (plus what it ate). Arrows follow the bow rules below.
 - **When it dies, everything it ate comes back out** — the same items, with the same value.
 - Jeongmonsters leave it alone. Yangmonster arrows still hit it if it stands in the way.
+
+## Chichimonster
+
+- **Exactly one per round** inside the facility. It never spawns naturally.
+- Both hands rest on the back of its head, like someone surrendering. It is not surrendering: it never stops doing
+  the **crab-leg dance** — knees bent wide, flapping its legs in and out to the beat.
+- When it sees you it dances toward you **sideways, zigzagging left and right**, always facing you. Hard to hit,
+  hard to outrun in a straight line.
+- If it reaches you its **dance is contagious**: 12 damage, you **put your hands up and drop what you are holding**,
+  and for 4 seconds **your head spins and you move at half speed**. It does a little victory dance next to you,
+  then comes for you again.
+- It has **5 HP**. Arrows follow the bow rules below.
+- It makes no sound yet (its voice will be added in a later update).
+
+## Jwmonster
+
+- **Exactly one per round** inside the facility. It never spawns naturally.
+- It **never stands up**: it drags itself across the floor on its elbows, head raised, watching your feet.
+  It is low and easy to miss behind furniture. **Look down.**
+- **It is shy.** While someone is looking at it, it crawls slowly. The moment nobody is looking, it **scuttles across
+  the floor terrifyingly fast**.
+- If it reaches you it **grabs your ankle**: you cannot walk away for a couple of seconds and it **bites** (3 bites,
+  12 damage each). **Hit it and it lets go at once.**
+- After a grab it crawls away for a few seconds, then hunts again.
+- It has **4 HP**. Arrows follow the bow rules below (aim for the head, close to the floor).
+- It makes no sound yet (its voice will be added in a later update).
 
 ## Bow & arrows
 
@@ -126,6 +154,20 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 | Pigmonster | GrowthPerMeal / MaxSize | 0.06 / 1.4 | how much it grows per meal / maximum size |
 | Pigmonster | DropEatenScrap | true | eaten scrap comes back out when it dies |
 | Pigmonster | VoiceGap | 2 | seconds of silence between two plays of its sound |
+| Chichimonster | GuaranteedSpawn | true | spawn one Chichimonster every round |
+| Chichimonster | SpawnDelayMin / Max | 40 / 140 | seconds after landing for its spawn |
+| Chichimonster | Health | 5 | hit points |
+| Chichimonster | ChaseSpeed / ZigzagWidth | 4.4 / 1.6 | dancing speed / how far it zigzags to each side |
+| Chichimonster | DanceDamage / DropHeldItem | 12 / true | damage when it catches you / you drop your item |
+| Chichimonster | DizzyTime / DizzyStrength / Slowdown | 4 / 0.7 / 2.2 | how long, how strongly and how slow you are afterwards |
+| Chichimonster | VictoryDanceTime / Cooldown | 1.8 / 3 | its victory dance / minimum time between catches |
+| Jwmonster | GuaranteedSpawn | true | spawn one Jwmonster every round |
+| Jwmonster | SpawnDelayMin / Max | 40 / 140 | seconds after landing for its spawn |
+| Jwmonster | Health | 4 | hit points |
+| Jwmonster | WatchedSpeed / UnwatchedSpeed | 1.8 / 5.5 | crawling speed while someone looks at it / while nobody does |
+| Jwmonster | GrabRange / GrabTime | 1.3 / 2.4 | it grabs your ankle from this close, for this long |
+| Jwmonster | BiteDamage / Bites | 12 / 3 | damage per bite / bites per grab |
+| Jwmonster | RetreatTime / GrabCooldown | 4 / 6 | seconds it crawls away after a grab / between grabs |
 | Bow | ArrowSpeed | 45 | speed of arrows shot by players |
 | Bow | ShotInterval | 1.0 | seconds to nock the next arrow after a shot (min 0.65) |
 | Bow | ArrowsDropped | 3 | arrows dropped with the bow when a Yangmonster dies |

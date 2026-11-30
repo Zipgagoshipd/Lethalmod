@@ -11,6 +11,8 @@ namespace Jeongmonster
     ///                      피해자 본인의 클라이언트만 보낼 수 있다 (서버가 보낸 사람을 확인).
     /// 서버 -> 모두      : BeginCarry, BeginEatScrap, CancelCarry, BeginEatMonster
     ///                      PigBeginEat(아이템), PigEndEat(먹은 개수, 못 먹었으면 -1) - Pigmonster 가 바닥 폐품을 먹을 때
+    ///                      ChichiCatch(플레이어) - Chichimonster 가 춤추며 플레이어를 붙잡음 (그 플레이어가 피해/어지럼증)
+    ///                      JwGrab(플레이어), JwRelease - Jwmonster 가 발목을 잡음 / 놓음
     /// </summary>
     internal static class JeongmonsterNet
     {
@@ -26,6 +28,9 @@ namespace Jeongmonster
             BeginEatMonster = 13,
             PigBeginEat = 20,
             PigEndEat = 21,
+            ChichiCatch = 22,
+            JwGrab = 23,
+            JwRelease = 24,
         }
 
         private static CustomMessagingManager _registeredOn;
@@ -153,6 +158,18 @@ namespace Jeongmonster
 
         private static void HandleClient(Op op, ulong enemyId, int playerIndex, ulong arg)
         {
+            if (op == Op.ChichiCatch)
+            {
+                if (FindEnemy(enemyId) is ChichimonsterAI chichi) chichi.CatchLocal(Player(playerIndex));
+                return;
+            }
+            if (op == Op.JwGrab || op == Op.JwRelease)
+            {
+                if (!(FindEnemy(enemyId) is JwmonsterAI jw)) return;
+                if (op == Op.JwGrab) jw.GrabLocal(Player(playerIndex));
+                else jw.ReleaseLocal();
+                return;
+            }
             if (op == Op.PigBeginEat || op == Op.PigEndEat)
             {
                 if (!(FindEnemy(enemyId) is PigmonsterAI pig)) return;

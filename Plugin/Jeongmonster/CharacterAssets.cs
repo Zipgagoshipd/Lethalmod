@@ -5,8 +5,9 @@ using UnityEngine;
 namespace Jeongmonster
 {
     /// <summary>
-    /// 괴물 한 종류(Jeongmonster, Yangmonster, Pigmonster)의 모델/텍스처/머티리얼.
-    /// 모두 같은 형식(JMON)의 모델과 같은 뼈 구조를 쓰고, 텍스처만 다르다 (Pigmonster 는 안경 메쉬가 하나 더 있음).
+    /// 괴물 한 종류(Jeongmonster, Yangmonster, Pigmonster, Chichimonster, Jwmonster)의 모델/텍스처/머티리얼.
+    /// 모두 같은 형식(JMON)의 모델과 같은 뼈 구조를 쓰고, 텍스처만 다르다
+    /// (안경을 쓴 괴물은 안경 메쉬가 더 있음: Glasses = 검은 테, GlassesGold = 금색 코다리/다리).
     /// 머티리얼은 게임 셰이더가 준비된 뒤(괴물이 처음 나타날 때) 만든다.
     /// </summary>
     internal class CharacterAssets
@@ -31,6 +32,8 @@ namespace Jeongmonster
             {
                 case "Skin": m = JeongmonsterAssets.NewLit(Key + "_Skin", SkinTex, SkinSmoothness); break;
                 case "Glasses": m = JeongmonsterAssets.ColorMaterial(Key + "_Glasses", new Color(0.035f, 0.032f, 0.032f), 0.55f); break;
+                // 가는 금속테의 코다리/다리 (Chichimonster, Jwmonster)
+                case "GlassesGold": m = JeongmonsterAssets.ColorMaterial(Key + "_GlassesGold", new Color(0.78f, 0.6f, 0.32f), 0.7f, 0.85f); break;
                 case "Clothes": m = JeongmonsterAssets.NewLit(Key + "_Clothes", ClothesTex, 0.12f); break;
                 case "Shoes": m = JeongmonsterAssets.NewLit(Key + "_Shoes", ShoesTex, 0.25f); break;
                 default: m = JeongmonsterAssets.NewLit(Key + "_" + name, Texture2D.grayTexture, 0.2f); break;

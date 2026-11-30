@@ -10,6 +10,7 @@ Blender/output/face_head_alpha_*.png
 Blender/output/face_mask_debug_*.png
 Blender/output/face_glasses_mask_*.png
 Blender/output/face_hairtile_*.png
+Blender/output/debug_*.json
 Blender/output/*_skin.png
 Blender/output/*_clothes.png
 Blender/output/*.glb

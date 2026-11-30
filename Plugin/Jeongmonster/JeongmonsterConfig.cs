@@ -86,6 +86,43 @@ namespace Jeongmonster
         public readonly ConfigEntry<bool> PigDropEatenScrap;
         public readonly ConfigEntry<float> PigVoiceGap;
 
+        public readonly ConfigEntry<string> ChichiName;
+        public readonly ConfigEntry<float> ChichiPowerLevel;
+        public readonly ConfigEntry<bool> ChichiGuaranteedSpawn;
+        public readonly ConfigEntry<float> ChichiSpawnDelayMin;
+        public readonly ConfigEntry<float> ChichiSpawnDelayMax;
+        public readonly ConfigEntry<int> ChichiHealth;
+        public readonly ConfigEntry<float> ChichiRoamSpeed;
+        public readonly ConfigEntry<float> ChichiChaseSpeed;
+        public readonly ConfigEntry<int> ChichiSightRange;
+        public readonly ConfigEntry<float> ChichiLoseInterestTime;
+        public readonly ConfigEntry<float> ChichiZigzagWidth;
+        public readonly ConfigEntry<int> ChichiDanceDamage;
+        public readonly ConfigEntry<bool> ChichiDropHeldItem;
+        public readonly ConfigEntry<float> ChichiDizzyTime;
+        public readonly ConfigEntry<float> ChichiDizzyStrength;
+        public readonly ConfigEntry<float> ChichiSlowdown;
+        public readonly ConfigEntry<float> ChichiVictoryDanceTime;
+        public readonly ConfigEntry<float> ChichiCooldown;
+
+        public readonly ConfigEntry<string> JwName;
+        public readonly ConfigEntry<float> JwPowerLevel;
+        public readonly ConfigEntry<bool> JwGuaranteedSpawn;
+        public readonly ConfigEntry<float> JwSpawnDelayMin;
+        public readonly ConfigEntry<float> JwSpawnDelayMax;
+        public readonly ConfigEntry<int> JwHealth;
+        public readonly ConfigEntry<float> JwRoamSpeed;
+        public readonly ConfigEntry<float> JwWatchedSpeed;
+        public readonly ConfigEntry<float> JwUnwatchedSpeed;
+        public readonly ConfigEntry<int> JwSightRange;
+        public readonly ConfigEntry<float> JwLoseInterestTime;
+        public readonly ConfigEntry<float> JwGrabRange;
+        public readonly ConfigEntry<float> JwGrabTime;
+        public readonly ConfigEntry<int> JwBiteDamage;
+        public readonly ConfigEntry<int> JwBites;
+        public readonly ConfigEntry<float> JwRetreatTime;
+        public readonly ConfigEntry<float> JwGrabCooldown;
+
         public readonly ConfigEntry<float> ArrowSpeed;
         public readonly ConfigEntry<float> BowShotInterval;
         public readonly ConfigEntry<int> ArrowsDropped;
@@ -242,6 +279,78 @@ namespace Jeongmonster
                 "When it dies, everything it ate comes back out (same items, same value).");
             PigVoiceGap = cfg.Bind("Pigmonster", "VoiceGap", 2f,
                 "Seconds of silence between two plays of its voice (it repeats it nonstop).");
+
+            ChichiName = cfg.Bind("Chichimonster", "Name", "Chichimonster",
+                "Name of the fourth monster (the dancer) on the scanner and in the bestiary.");
+            ChichiPowerLevel = cfg.Bind("Chichimonster", "PowerLevel", 1f,
+                "How much of the moon's indoor power budget the Chichimonster uses.");
+            ChichiGuaranteedSpawn = cfg.Bind("Chichimonster", "GuaranteedSpawn", true,
+                "Spawn exactly one Chichimonster inside the facility every round. It never spawns naturally. Host only.");
+            ChichiSpawnDelayMin = cfg.Bind("Chichimonster", "SpawnDelayMin", 40f,
+                "Earliest time (seconds after landing) for its spawn.");
+            ChichiSpawnDelayMax = cfg.Bind("Chichimonster", "SpawnDelayMax", 140f,
+                "Latest time (seconds after landing) for its spawn.");
+            ChichiHealth = cfg.Bind("Chichimonster", "Health", 5,
+                "Hit points (a shovel hit does 1). Arrows still follow the bow rules: headshot = dead, 2 body shots = dead.");
+            ChichiRoamSpeed = cfg.Bind("Chichimonster", "RoamSpeed", 2.3f,
+                "Speed while dancing around the facility.");
+            ChichiChaseSpeed = cfg.Bind("Chichimonster", "ChaseSpeed", 4.4f,
+                "Speed of its crab-leg dance toward a player. It zigzags sideways, so it closes in a bit slower than this.");
+            ChichiSightRange = cfg.Bind("Chichimonster", "SightRange", 22,
+                "How far it can see players.");
+            ChichiLoseInterestTime = cfg.Bind("Chichimonster", "LoseInterestTime", 8f,
+                "Seconds without seeing its target before it gives up.");
+            ChichiZigzagWidth = cfg.Bind("Chichimonster", "ZigzagWidth", 1.6f,
+                "How far it shuffles to each side while dancing toward you (meters). 0 = straight at you.");
+            ChichiDanceDamage = cfg.Bind("Chichimonster", "DanceDamage", 12,
+                "Damage when it dances into you.");
+            ChichiDropHeldItem = cfg.Bind("Chichimonster", "DropHeldItem", true,
+                "When it catches you, you put your hands up and drop whatever you are holding.");
+            ChichiDizzyTime = cfg.Bind("Chichimonster", "DizzyTime", 4f,
+                "Seconds you stay dizzy and slow after it catches you (its dance is contagious).");
+            ChichiDizzyStrength = cfg.Bind("Chichimonster", "DizzyStrength", 0.7f,
+                "How strongly your view sways while dizzy (0 = not at all, 1 = a lot).");
+            ChichiSlowdown = cfg.Bind("Chichimonster", "Slowdown", 2.2f,
+                "How much slower you move while dizzy (2 = half speed).");
+            ChichiVictoryDanceTime = cfg.Bind("Chichimonster", "VictoryDanceTime", 1.8f,
+                "Seconds it stays and does a victory dance next to you after catching you.");
+            ChichiCooldown = cfg.Bind("Chichimonster", "Cooldown", 3f,
+                "Minimum seconds between two catches.");
+
+            JwName = cfg.Bind("Jwmonster", "Name", "Jwmonster",
+                "Name of the fifth monster (the crawler) on the scanner and in the bestiary.");
+            JwPowerLevel = cfg.Bind("Jwmonster", "PowerLevel", 1f,
+                "How much of the moon's indoor power budget the Jwmonster uses.");
+            JwGuaranteedSpawn = cfg.Bind("Jwmonster", "GuaranteedSpawn", true,
+                "Spawn exactly one Jwmonster inside the facility every round. It never spawns naturally. Host only.");
+            JwSpawnDelayMin = cfg.Bind("Jwmonster", "SpawnDelayMin", 40f,
+                "Earliest time (seconds after landing) for its spawn.");
+            JwSpawnDelayMax = cfg.Bind("Jwmonster", "SpawnDelayMax", 140f,
+                "Latest time (seconds after landing) for its spawn.");
+            JwHealth = cfg.Bind("Jwmonster", "Health", 4,
+                "Hit points (a shovel hit does 1). Arrows still follow the bow rules: headshot = dead, 2 body shots = dead.");
+            JwRoamSpeed = cfg.Bind("Jwmonster", "RoamSpeed", 1.6f,
+                "Speed while crawling around the facility.");
+            JwWatchedSpeed = cfg.Bind("Jwmonster", "WatchedSpeed", 1.8f,
+                "Speed while crawling toward a player who is looking at it.");
+            JwUnwatchedSpeed = cfg.Bind("Jwmonster", "UnwatchedSpeed", 5.5f,
+                "Speed while crawling toward a player who is NOT looking at it (it scuttles up behind you).");
+            JwSightRange = cfg.Bind("Jwmonster", "SightRange", 25,
+                "How far it can see players.");
+            JwLoseInterestTime = cfg.Bind("Jwmonster", "LoseInterestTime", 10f,
+                "Seconds without seeing its target before it gives up.");
+            JwGrabRange = cfg.Bind("Jwmonster", "GrabRange", 1.3f,
+                "It grabs your ankle when it gets this close.");
+            JwGrabTime = cfg.Bind("Jwmonster", "GrabTime", 2.4f,
+                "Seconds it holds your ankle (you cannot walk away). Hitting it makes it let go at once.");
+            JwBiteDamage = cfg.Bind("Jwmonster", "BiteDamage", 12,
+                "Damage of each bite while it holds your ankle.");
+            JwBites = cfg.Bind("Jwmonster", "Bites", 3,
+                "Number of bites during one grab.");
+            JwRetreatTime = cfg.Bind("Jwmonster", "RetreatTime", 4f,
+                "Seconds it crawls away after letting go, before it hunts again.");
+            JwGrabCooldown = cfg.Bind("Jwmonster", "GrabCooldown", 6f,
+                "Minimum seconds between two grabs.");
 
             ArrowSpeed = cfg.Bind("Bow", "ArrowSpeed", 45f,
                 "Speed of arrows shot by players.");
