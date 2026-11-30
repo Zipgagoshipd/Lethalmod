@@ -3,8 +3,9 @@
 ## 1.4.2
 - **Chichimonster and Jwmonster faces reshaped to look like the real people.** The 3D shape of the face is now
   measured from all five photos (front, left, right, top and bottom) and the head is fitted to it: a higher nose,
-  fuller lips and chin, round full cheeks and a soft jaw. Before, only the outline seen from the front was matched,
-  so from any other angle they had flat noses, hollow cheeks and a long, square jaw.
+  fuller lips and chin, round full cheeks, and a soft jaw that runs smoothly into a thicker neck. Before, only the
+  outline seen from the front was matched, so from any other angle they had flat noses, hollow cheeks and a long,
+  square jaw.
 - The face photo is now pinned to the head with hundreds of face points instead of about twenty, and the side photos
   line up with the new shape, so the faces also match the photos from the side.
 

@@ -125,6 +125,8 @@ CHARACTERS = {
         "title": "Chichimonster",
         "face": "chichi",                    # 정면 사진 (안경은 사진에서 지우고 3D 로 씌움)
         "views": ["chichi_right", "chichi_left"],   # 오른쪽/왼쪽 얼굴 사진 -> 머리 옆쪽 (귀, 옆머리, 관자놀이)
+        # 사진처럼 턱 밑 살이 목으로 부드럽게 이어지고 목이 굵게 (MakeHuman 기본은 턱선이 각지고 목이 가늘어 '기가채드' 같음)
+        "targets": {"neck/neck-double-incr": 0.8, "neck/measure-neck-circ-incr": 0.5},
         "jaw_open": 0.0,
         "fit_to_photo": True,
         # 보통 체구 (사용자 요청)
@@ -146,6 +148,7 @@ CHARACTERS = {
         "title": "Jwmonster",
         "face": "jw",
         "views": ["jw_right", "jw_left"],
+        "targets": {"neck/neck-double-incr": 0.8, "neck/measure-neck-circ-incr": 0.5},   # 턱 밑 살, 굵은 목 (chichi 와 같음)
         "jaw_open": 0.0,
         "fit_to_photo": True,
         "macro": {"gender": 1.0, "age": 0.4, "muscle": 0.4, "weight": 0.6, "proportions": 0.5, "height": 0.48,
