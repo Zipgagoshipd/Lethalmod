@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.2
+- **Chichimonster and Jwmonster faces reshaped to look like the real people.** The 3D shape of the face is now
+  measured from all five photos (front, left, right, top and bottom) and the head is fitted to it: a higher nose,
+  fuller lips and chin, round full cheeks and a soft jaw. Before, only the outline seen from the front was matched,
+  so from any other angle they had flat noses, hollow cheeks and a long, square jaw.
+- The face photo is now pinned to the head with hundreds of face points instead of about twenty, and the side photos
+  line up with the new shape, so the faces also match the photos from the side.
+
 ## 1.4.1
 - **Jwmonster now crawls like a spider**: on its hands and the tips of its toes, body hanging low, elbows and knees jutting
   up like spider legs. It skitters in jerky bursts (freeze, snap its head sideways, dart forward), lifts its legs high,

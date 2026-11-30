@@ -16,7 +16,7 @@ namespace Jeongmonster
     {
         public const string Guid = "lethalmod.jeongmonster";
         public const string Name = "Jeongmonster";
-        public const string Version = "1.4.1";
+        public const string Version = "1.4.2";
 
         internal static ManualLogSource Log;
         internal static JeongmonsterConfig Cfg;

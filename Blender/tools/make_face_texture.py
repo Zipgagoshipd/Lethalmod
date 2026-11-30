@@ -62,6 +62,8 @@ PROFILES = {
     "chichi": {
         "src": "chichi_front.jpg",
         "bg": "wall",
+        # 얼굴의 입체 모양(볼/턱선/턱 깊이)을 이 사진들과 함께 계산 (아래에서 찍은 사진도 여기서만 씀)
+        "ba_views": ["chichi_right.jpg", "chichi_left.jpg", "chichi_top.jpg", "chichi_bottom.jpg"],
         "hair_tile": {"src": "chichi_top.jpg", "box": (380, 1000, 400, 1020)},   # 위에서 찍은 사진의 곱슬머리
         "alpha_erode": 21, "alpha_blur": 12,
         # 동그란 금속테 안경: 렌즈 테(검은 선, 자동으로 따낸 가운데 선), 코 위 다리, 경첩(다리 시작)
@@ -119,6 +121,7 @@ PROFILES = {
     # -------------------------------------------------------------- Jwmonster (배경 투명 PNG 5장 중 4장)
     "jw": {
         "src": "jw_front.png",
+        "ba_views": ["jw_right.png", "jw_left.png", "jw_top.png", "jw_bottom.png"],
         # 머리카락 윗부분이 사진 위로 잘림: 정수리 높이는 옆모습 사진의 비율(눈~정수리 = 눈~턱 x 1.26)로 정함
         "head_top_ratio": 1.26,
         "hair_tile": {"src": "jw_top.png", "box": (140, 500, 330, 690)},
@@ -664,6 +667,107 @@ def read_info(name):
         return json.load(f)
 
 
+def _rodrigues(w):
+    th = float(np.linalg.norm(w))
+    if th < 1e-12:
+        return np.eye(3)
+    k = w / th
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + np.sin(th) * K + (1 - np.cos(th)) * K @ K
+
+
+def _point_normals(X, k=12):
+    """점 구름의 법선 (가까운 점 k개의 주성분), 카메라 쪽(-z)을 향하게"""
+    d = np.linalg.norm(X[:, None, :] - X[None, :, :], axis=2)
+    nb = np.argsort(d, axis=1)[:, :k]
+    n = np.zeros_like(X)
+    for i in range(len(X)):
+        Q = X[nb[i]] - X[nb[i]].mean(0)
+        n[i] = np.linalg.svd(Q)[2][-1]
+    n[n[:, 2] > 0] *= -1
+    return n
+
+
+def bundle_adjust(D0, view_srcs):
+    """
+    얼굴의 실제 입체 모양: 정면 + 여러 방향 사진의 MediaPipe 점 468개를 함께 맞춘다 (약한 원근 카메라 번들 조정).
+    정면 사진 좌표계 (x 오른쪽, y 아래 픽셀, z = 깊이(카메라 반대쪽 +), 단위 = 정면 사진 픽셀)로 돌려준다.
+    처음 값 = 정면 사진의 MediaPipe 3D 점, 다른 사진의 카메라 = MediaPipe 고개 각도 차이에서 시작.
+    """
+    from scipy.optimize import least_squares
+    from scipy.sparse import lil_matrix
+    N = 468
+    P0 = np.array(D0["pts"], np.float64)[:N]
+    X0 = P0.copy()
+    c0 = X0.mean(0)
+    views = []
+    for src in view_srcs:
+        D = load_mp(src)
+        if D is None:
+            raise SystemExit(f"no landmarks for {src}")
+        views.append((np.array(D["pts"], np.float64)[:N], D))
+
+    def rvec(R):
+        ang = np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1))
+        if ang < 1e-6:
+            return np.zeros(3)
+        return ang / (2 * np.sin(ang)) * np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
+
+    cams = []
+    for P, D in views:
+        yaw, pitch, roll = (np.radians(D[k] - D0[k]) for k in ("yaw", "pitch", "roll"))
+        best = None
+        for sy in (1, -1):
+            for sp in (1, -1):
+                R = _rodrigues(np.array([0, 0, roll])) @ _rodrigues(np.array([sp * pitch, 0, 0])) @ \
+                    _rodrigues(np.array([0, sy * yaw, 0]))
+                A = ((X0 - c0) @ R.T)[:, :2]
+                Pc = P[:, :2] - P[:, :2].mean(0)
+                sc = np.sum(A * Pc) / np.sum(A * A)
+                t = P[:, :2].mean(0) - sc * A.mean(0)
+                err = np.linalg.norm(sc * A + t - P[:, :2], axis=1).mean()
+                if best is None or err < best[0]:
+                    best = (err, np.concatenate([rvec(R), [np.log(max(sc, 1e-6))], t]))
+        cams.append(best[1])
+    nv = len(views)
+    n0 = _point_normals(X0)
+    vis = [(n0 @ (_rodrigues(c[:3]).T @ np.array([0, 0, -1.0]))) > 0.2 for c in cams]
+    vis_f = n0[:, 2] < 0
+
+    def unpack(q):
+        return q[:N * 3].reshape(N, 3), q[N * 3:].reshape(nv, 6)
+
+    def proj(X, c):
+        return np.exp(c[3]) * ((X - c0) @ _rodrigues(c[:3]).T)[:, :2] + c[4:6]
+
+    def resid(q):
+        X, C = unpack(q)
+        r = [((X[:, :2] - P0[:, :2]) * vis_f[:, None]).ravel()]
+        for (P, _), c, vv in zip(views, C, vis):
+            r.append(((proj(X, c) - P[:, :2]) * vv[:, None]).ravel())
+        r.append((X[:, 2] - X0[:, 2]) * 0.15)              # 잘 안 보이는 점은 정면 MediaPipe 깊이 쪽으로
+        return np.concatenate(r)
+
+    S = lil_matrix((N * 2 * (1 + nv) + N, N * 3 + nv * 6), dtype=int)
+    for i in range(N):
+        S[2 * i:2 * i + 2, 3 * i:3 * i + 3] = 1
+        for v in range(nv):
+            o = N * 2 * (1 + v)
+            S[o + 2 * i:o + 2 * i + 2, 3 * i:3 * i + 3] = 1
+            S[o + 2 * i:o + 2 * i + 2, N * 3 + 6 * v:N * 3 + 6 * v + 6] = 1
+        S[N * 2 * (1 + nv) + i, 3 * i + 2] = 1
+    res = least_squares(resid, np.concatenate([X0.ravel(), np.concatenate(cams)]), jac_sparsity=S,
+                        loss="soft_l1", f_scale=4.0, max_nfev=200)
+    X, C = unpack(res.x)
+    errs = []
+    for (P, _), c, vv in zip(views, C, vis):
+        errs.append(float(np.median(np.linalg.norm(proj(X, c) - P[:, :2], axis=1)[vv])))
+    span = float(np.linalg.norm(X[33] - X[263]))
+    print(f"  3D face from {nv + 1} photos: reprojection median {', '.join(f'{e:.1f}' for e in errs)} px "
+          f"(eye-corner span {span:.0f} px)")
+    return X
+
+
 def build_mp(name, P):
     """MediaPipe 특징점이 있는 사진 (정면/옆모습)"""
     view = P.get("view", "front")
@@ -709,6 +813,7 @@ def build_mp(name, P):
         info["landmarks"] = {k: [round(v[0], 2), round(v[1], 2)] for k, v in L.items()}
         # 고개 각도는 반만 바로잡는다: 완전히 세우면 사진과 달라 보이고(얼굴 아래가 길어짐), 게임에서도 보통 살짝 위에서 봄
         pitch = float(D.get("pitch", 0.0)) * P.get("pitch_fix", 0.5)
+        info["shape_pitch"] = round(pitch, 2) if abs(pitch) > 1.0 else 0.0
         if abs(pitch) > 1.0:
             F, rowmap = pitch_fixed(P3, pitch, L, mask)
             info["shape_landmarks"] = {k: [round(v[0], 2), round(v[1], 2)] for k, v in F.items()}
@@ -719,6 +824,10 @@ def build_mp(name, P):
         er = ear_rows(P2, mask, L)
         if er:
             info["ear_rows"] = er
+        if P.get("ba_views"):
+            # 여러 방향 사진으로 계산한 얼굴의 입체 모양 (build_monster.fit_face_shape_to_photos 가 3D 얼굴을 이 모양에 맞춤)
+            X3 = bundle_adjust(D, P["ba_views"])
+            info["mp3d"] = [[round(float(v), 1) for v in p] for p in X3]
         top = L["head_top"][1]
     else:
         L = {}

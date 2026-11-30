@@ -629,7 +629,9 @@ def inflate_scalp(body, rig):
 
 
 # ------------------------------------------------------------------ 3b. 머리를 사진 비율에 맞추기
+VIEW_CAMS = {}  # 옆모습 사진마다 역산한 카메라 (name -> (위치, 회전, 초점 px, W, H)): 개발용 비교 렌더
 EYE_POS = {}   # 머리를 사진에 맞춰 변형한 뒤의 눈 위치 ("L"/"R"). 비어 있으면 리그의 눈 뼈 위치
+MP_TARGETS = {}  # fit_face_shape_to_photos: 사진으로 잰 얼굴 점 468개의 머리 좌표 ("pts") + 얼굴 윤곽 점 번호 ("outline")
 
 
 def eye_world(rig, side):
@@ -638,12 +640,15 @@ def eye_world(rig, side):
 
 
 def tps3_fit(src, dst, reg=1e-8):
-    """3D 박판 스플라인 (U(r) = r): src 점이 dst 로 가는 매끈한 변위장"""
+    """
+    3D 박판 스플라인 (U(r) = r): src 점이 dst 로 가는 매끈한 변위장. reg > 0 이면 점을 정확히 지나지 않고 매끈하게 (평활화).
+    3D 쌍조화 함수의 그린 함수는 -r 이므로, U = r 로 쓸 때 평활화 항은 빼야 한다 (더하면 행렬이 특이해져 폭주할 수 있음).
+    """
     n = len(src)
     K = np.linalg.norm(src[:, None, :] - src[None, :, :], axis=2)
     Pm = np.hstack([np.ones((n, 1)), src])
     L = np.zeros((n + 4, n + 4))
-    L[:n, :n] = K + reg * np.eye(n)
+    L[:n, :n] = K - reg * np.eye(n)
     L[:n, n:] = Pm
     L[n:, :n] = Pm.T
     Y = np.vstack([dst - src, np.zeros((4, 3))])
@@ -830,6 +835,228 @@ def fit_head_to_photo(body, rig):
         f"max move {shift.max() * 1000:.1f} mm, eyes now {np.linalg.norm(EYE_POS['L'] - EYE_POS['R']) * 1000:.1f} mm apart")
 
 
+# MediaPipe 입술 안쪽 테두리 (입 다문 선): 정면에서 그 자리를 찍으면 입 안/이 쪽에 닿으므로 얼굴 모양 맞춤에서 뺌
+MP_INNER_LIPS = [13, 14, 78, 308, 80, 310, 81, 311, 82, 312, 87, 317, 88, 318, 95, 324, 178, 402, 191, 415]
+# 얼굴 모양 맞춤 보고용 묶음
+MP_DEPTH_GROUPS = {"nose": [1, 4, 5, 6, 168, 197, 195], "lips": [0, 17, 37, 267, 84, 314], "chin": [18, 200, 199, 175],
+                   "cheeks": [50, 280, 205, 425, 36, 266, 101, 330, 123, 352]}
+
+
+def fit_face_shape_to_photos(body, rig):
+    """
+    (Chichimonster/Jwmonster) 얼굴의 입체 모양을, 여러 방향 사진으로 계산한 실제 얼굴 점들(FACE["mp3d"],
+    make_face_texture.bundle_adjust: 정면/좌/우/위/아래 사진의 MediaPipe 점 468개)에 맞춘다.
+    정면 맞춤(fit_head_to_photo)은 정면 윤곽만 맞추므로 깊이는 MakeHuman 남자 머리 그대로다. 사진으로 잰 실제 얼굴보다
+    코/콧대가 12~20mm, 입술/턱 끝이 8~14mm 낮고 볼이 꺼져 있어서, 비스듬히 보면 볼이 홀쭉하고 턱만 각진 얼굴이
+    된다 (사용자: "기가채드가 됐다, 싱크로율도 안 맞는다").
+    사진으로 잰 3D 얼굴은 고개 기울기(roll/yaw, 정면 맞춤과 같은 만큼의 pitch)만 바로 세우고 크기/위치를 머리에 맞춘다
+    (닮음 변환 하나: 모양은 그대로라 옆/위/아래 사진과 그대로 맞음). 기준 = 눈 꼬리/눈썹/미간 (얼굴 위쪽은 제자리).
+    1) 얼굴 안쪽 점(코, 입술, 턱 끝, 볼, 눈썹): 정면 사진에서 그 점이 찍힌 머리 표면 점을 그 점의 3D 자리로 (같은 점끼리 짝).
+       눈(눈꺼풀/안구)은 모양 그대로 두고 눈 점들의 평균만큼만 옆/위아래로 (최대 4mm).
+    2) 얼굴 윤곽(턱선, 턱 밑, 귀 앞 볼): 정면에서 비껴 보이는 곳이라 가장 가까운 표면 점을 그 자리로 (비강체 ICP, 두 번).
+    이마/머리카락, 뒤통수, 귀, 목은 그대로. 둘 다 매끈한 3D 변형(TPS).
+    결과는 MP_TARGETS 에 남겨 정면 사진 투영(점 수백 개)과 옆모습 카메라 역산(윤곽 점)에 씀.
+    """
+    X3 = FACE.get("mp3d")
+    if not X3 or os.environ.get("JM_NO_DEPTH"):
+        return
+    X3 = np.array(X3, np.float64)[:468]
+    # 사진 px 단위의 머리 좌표: x(사람의 왼쪽 +), 깊이(뒤 +), 위
+    B = np.stack([X3[:, 0], X3[:, 2], -X3[:, 1]], axis=1)
+    # 정면 사진 속 고개의 기울기(roll)/돌아감(yaw)을 없애고 (좌우 짝 점이 같은 높이/깊이), 정면 맞춤과 같은 만큼 pitch 를 세움.
+    # 회전만 하므로 모양(옆/위/아래 사진과 맞는 입체)은 그대로. (예전처럼 깊이만 돌리면 위아래가 어긋나 옆모습이 안 맞음)
+    lr = [(33, 263), (133, 362), (61, 291), (50, 280), (205, 425), (98, 327), (58, 288), (172, 397)]
+    dv = np.array([B[j] - B[i] for i, j in lr])
+    roll = math.atan2(np.median(dv[:, 2]), np.median(dv[:, 0]))
+    yaw = math.atan2(np.median(dv[:, 1]), np.median(dv[:, 0]))
+    th = math.radians(FACE.get("shape_pitch", 0.0))
+    cr, sr, cy, sy, ct, st = math.cos(roll), math.sin(roll), math.cos(yaw), math.sin(yaw), math.cos(th), math.sin(th)
+    Mrot = (np.array([[1, 0, 0], [0, ct, st], [0, -st, ct]])            # pitch: 깊이' = 깊이 cos + 위 sin
+            @ np.array([[cy, sy, 0], [-sy, cy, 0], [0, 0, 1]])          # yaw
+            @ np.array([[cr, 0, sr], [0, 1, 0], [-sr, 0, cr]]))         # roll
+    me = body.data
+    n = len(me.vertices)
+    mw = np.array(body.matrix_world)
+    R, T = mw[:3, :3], mw[:3, 3]
+
+    def read_co():
+        loc = np.empty(n * 3, np.float32)
+        me.vertices.foreach_get("co", loc)
+        return loc.reshape(-1, 3).astype(np.float64) @ R.T + T
+
+    co = read_co()
+    nrm = np.empty(n * 3, np.float32)
+    me.vertices.foreach_get("normal", nrm)
+    nrm = nrm.reshape(-1, 3).astype(np.float64) @ R.T
+    lm, _ = mesh_landmarks(body, rig)
+    chin_z = lm["chin"][2]
+    keys = [k for k in FACE["landmarks"] if k in lm and k not in C.get("tps_exclude", [])]
+    photo = np.array([FACE["landmarks"][k] for k in keys], np.float64)
+    mesh_xz = np.array([[lm[k][0], lm[k][2]] for k in keys])
+    pc = photo.mean(axis=0)
+    inv = tps_fit((photo - pc) / 100.0, mesh_xz)                 # 사진 픽셀 -> 머리 정면 (x, z)
+    xz = tps_eval(inv, (X3[:, :2] - pc) / 100.0)
+    s = math.sqrt(((mesh_xz - mesh_xz.mean(0)) ** 2).sum() / ((photo - pc) ** 2).sum())   # 사진 px -> m
+
+    gi = body.vertex_groups["ears"].index
+    ear_w = np.zeros(n, np.float32)
+    for v in me.vertices:
+        for g in v.groups:
+            if g.group == gi:
+                ear_w[v.index] = g.weight
+
+    P0 = np.array(FACE["mp"], np.float64)[:468]
+    eye_y = (P0[33, 1] + P0[263, 1]) / 2
+    span = np.linalg.norm(P0[33] - P0[263])                    # 눈 바깥 꼬리 사이
+    er, el = (P0[33] + P0[133]) / 2, (P0[263] + P0[362]) / 2
+    oval = set(MP_OVAL_L + MP_OVAL_R)
+    near_eye = (np.linalg.norm(P0 - er, axis=1) < 0.28 * span) | (np.linalg.norm(P0 - el, axis=1) < 0.28 * span)
+
+    # 정면에서 보이는 머리 표면 (입 안/눈구멍 안쪽, 귀, 턱 밑 제외): 사진 점이 찍힌 정면 자리 -> 그 표면 점
+    facing0 = -nrm[:, 1]
+    ci = np.where(front_visible(co) & (facing0 > 0.15) & (ear_w < 0.05) & (co[:, 2] > chin_z - 0.012))[0]
+    cxz = co[ci][:, [0, 2]]
+    hit_j, hit_w = np.zeros((468, 3), np.int64), np.zeros((468, 3))
+    for i in range(468):
+        d = np.hypot(cxz[:, 0] - xz[i, 0], cxz[:, 1] - xz[i, 1])
+        j = np.argpartition(d, 3)[:3]
+        hit_j[i], hit_w[i] = ci[j], 1.0 / (d[j] + 5e-4)
+    hit_w /= hit_w.sum(1, keepdims=True)
+
+    def hits(c):
+        return (c[hit_j] * hit_w[..., None]).sum(1)
+
+    H = hits(co)
+    hf = (facing0[hit_j] * hit_w).sum(1)
+    # 기준: 눈 꼬리/눈썹/미간 (얼굴 위쪽은 지금 머리 자리에 두고, 그 아래는 사진으로 잰 입체 그대로)
+    ref = [33, 133, 263, 362, 70, 63, 105, 66, 107, 336, 296, 334, 293, 300, 9, 151, 108, 337]
+    rb = (B - B[ref].mean(0)) @ Mrot.T * s
+    target = rb + np.median(H[ref] - rb[ref], axis=0)
+    target[:, 0] -= np.mean(target[[33, 263, 133, 362], 0])          # 좌우 가운데 = 머리 가운데 (x=0)
+    log(f"   photo face 3D: roll {math.degrees(roll):+.1f}, yaw {math.degrees(yaw):+.1f}, pitch {math.degrees(th):+.1f} deg removed")
+
+    def report(c, label):
+        h = hits(c)
+        parts = [f"{g} {np.mean(h[ids, 1] - target[ids, 1]) * 1000:+.1f}/{np.mean(h[ids, 2] - target[ids, 2]) * 1000:+.1f}"
+                 for g, ids in MP_DEPTH_GROUPS.items()]
+        log(f"   {label}: gap depth/height (mm, + = head behind/above photo) " + ", ".join(parts))
+
+    report(co, "before")
+    head = co[:, 2] > chin_z - 0.01
+    anchors = []                                                   # 움직이지 않을 점들
+    back = np.where(head & ((co[:, 1] > lm["ear_r"][1] + 0.02) | (co[:, 2] > lm["head_top"][2] - 0.05)))[0]
+    anchors += [co[j] for j in back[:: max(1, len(back) // 80)]]
+    ears_i = np.where(ear_w > 0.5)[0]
+    anchors += [co[j] for j in ears_i[:: max(1, len(ears_i) // 16)]]
+    for dz in (0.045, 0.09):
+        band = np.where((np.abs(co[:, 2] - (chin_z - dz)) < 0.004) & (np.abs(co[:, 0]) < 0.12) & (np.abs(co[:, 1]) < 0.15))[0]
+        anchors += [co[j] for j in band[:: max(1, len(band) // 12)]]
+    eyes_src, eyes_dst = [], []                                     # 눈꺼풀/안구는 모양 그대로 (눈 점들 평균만큼 옆/위아래로)
+    for c_, ring in EYE_OPENINGS:
+        ids = [33, 133, 159, 145, 160, 144, 158, 153] if c_[0] < 0 else [263, 362, 386, 374, 387, 373, 385, 380]
+        dm = np.mean(target[ids] - H[ids], axis=0)
+        dm[1] = 0.0
+        dm = dm * min(1.0, 0.004 / max(np.linalg.norm(dm), 1e-9))
+        for p in [np.asarray(c_)] + [np.asarray(q) for q in ring[:: max(1, len(ring) // 8)]]:
+            eyes_src.append(p)
+            eyes_dst.append(p + dm)
+
+    def dedupe(idx, gap=0.004):
+        keep, taken = [], []
+        for i in idx:
+            if all(np.linalg.norm(H[i] - q) >= gap for q in taken):
+                keep.append(i)
+                taken.append(H[i])
+        return keep
+
+    models = []
+
+    def apply(src, dst, reg):
+        nonlocal co
+        model = tps3_fit(np.array(src), np.array(dst), reg=reg)
+        zone = co[:, 2] > chin_z - 0.09
+        w = smoothstep(chin_z - 0.075, chin_z - 0.02, co[:, 2])
+        d = np.zeros_like(co)
+        d[zone] = tps3_eval(model, co[zone])
+        d *= w[:, None]
+        co = co + d
+        models.append(model)
+        return np.linalg.norm(d, axis=1).max()
+
+    # 1) 얼굴 안쪽: 같은 점끼리 짝지어 사진으로 잰 3D 자리로
+    inner = [i for i in range(468) if i not in oval and i not in MP_INNER_LIPS and not near_eye[i]
+             and P0[i, 1] > eye_y - 0.42 * span and hf[i] > 0.45]
+    inner = dedupe(inner)
+    step = target[inner] - H[inner]
+    ln = np.linalg.norm(step, axis=1, keepdims=True)
+    step *= np.minimum(1.0, 0.025 / np.maximum(ln, 1e-9))
+    src = [H[i] for i in inner] + anchors + eyes_src
+    dst = [H[i] + step[k] for k, i in enumerate(inner)] + anchors + eyes_dst
+    mv = apply(src, dst, 2e-3)
+    log(f"   inner face: {len(inner)} points, moves up to {ln.max() * 1000:.1f} mm (median {np.median(ln) * 1000:.1f}), "
+        f"max vertex move {mv * 1000:.1f} mm")
+    report(co, "after inner")
+
+    # 2) 윤곽 (턱선/턱 밑/귀 앞 볼): 가장 가까운 비스듬한 표면 점을 그 자리로 (두 번)
+    H = hits(co)
+    outline = [i for i in range(468) if P0[i, 1] > eye_y - 0.1 * span and not near_eye[i] and i not in MP_INNER_LIPS
+               and (i in oval or (hf[i] <= 0.45 and abs(P0[i, 0] - P0[1, 0]) > 0.35 * span))]
+    keep_inner = [H[i] for i in inner]
+    for it in range(2):
+        nrm_now = nrm                                              # 법선은 처음 것 (윤곽 판정용으로 충분)
+        region = np.where((co[:, 2] > chin_z - 0.035) & (co[:, 1] < lm["ear_r"][1] + 0.01) & (ear_w < 0.05)
+                          & (-nrm_now[:, 1] < 0.8))[0]
+        rc = co[region]
+        pairs = {}
+        for i in outline:
+            d = np.linalg.norm(rc - target[i], axis=1)
+            j = int(np.argmin(d))
+            if d[j] < 0.03:
+                pairs.setdefault(int(region[j]), []).append(target[i] - rc[j])
+        src, dst, taken = [], [], []
+        for vi, ds in sorted(pairs.items(), key=lambda kv: -len(kv[1])):
+            p = co[vi]
+            if any(np.linalg.norm(p - q) < 0.006 for q in taken):
+                continue
+            step = np.mean(ds, axis=0)
+            step *= min(1.0, 0.015 / max(np.linalg.norm(step), 1e-9))   # 한 번에 최대 15mm
+            taken.append(p)
+            src.append(p)
+            dst.append(p + step)
+        nout = len(src)
+        src += keep_inner + anchors + eyes_dst
+        dst += keep_inner + anchors + eyes_dst
+        mv = apply(src, dst, 5e-3)
+        keep_inner = list(hits(co)[inner])
+        err = np.array([np.linalg.norm(co[region] - target[i], axis=1).min() for i in outline])
+        log(f"   outline pass {it + 1}: {nout} points, max vertex move {mv * 1000:.1f} mm, "
+            f"median gap {np.median(err) * 1000:.1f} mm (90% {np.percentile(err, 90) * 1000:.1f} mm)")
+    report(co, "final")
+    me.vertices.foreach_set("co", ((co - T) @ np.linalg.inv(R).T).astype(np.float32).ravel())
+    me.update()
+    # 옆모습 카메라 맞춤용: 윤곽 점은 정면에서 찍으면 볼 앞쪽에 잘못 닿으므로, 사진으로 잰 3D 자리(지금 머리 표면 위)를 씀
+    MP_TARGETS["pts"] = target
+    MP_TARGETS["outline"] = sorted(set(outline) | {i for i in oval if P0[i, 1] > eye_y - 0.1 * span})
+    # 정면 사진도 이 점들로 입힘 (옮긴 머리 표면 점 <-> 정면 사진 속 그 점): 정면/옆 텍스처가 같은 자리에 맞게
+    low_oval = [i for i in oval if P0[i, 1] > eye_y - 0.1 * span]
+    Hf = hits(co)
+    MP_TARGETS["front"] = {"xz": np.vstack([Hf[inner][:, [0, 2]], target[low_oval][:, [0, 2]]]),
+                           "px": np.vstack([P0[inner], P0[low_oval]])}
+
+    def moved(p):
+        p = np.asarray(p, np.float64)
+        for m in models:
+            ww = smoothstep(chin_z - 0.075, chin_z - 0.02, p[..., 2])
+            p = p + tps3_eval(m, p.reshape(-1, 3)).reshape(p.shape) * np.asarray(ww)[..., None]
+        return p
+
+    for side in ("L", "R"):
+        EYE_POS[side] = moved(np.array(eye_world(rig, side)))
+    for i, (c_, ring) in enumerate(EYE_OPENINGS):
+        EYE_OPENINGS[i] = (moved(c_), moved(ring))
+    log(f"face 3D shape fitted to photos ({s * 1000:.2f} mm/px)")
+
+
 # ------------------------------------------------------------------ 4. 얼굴 투영
 def tps_fit(src, dst, reg=1e-6):
     n = len(src)
@@ -1010,9 +1237,11 @@ def fit_camera(X3, x2, W, H, yaw0=0.0, pitch0=0.0, weights=None, focal=None):
                         break
                 rms = float(np.sqrt(((project(p, X3)[0] - x2) ** 2).sum(1).mean()))
                 if project(p, X3)[1].min() > 0 and (best is None or rms < best[0]):
-                    best = (rms, p.copy(), project)
-    rms, p, project = best
-    return (lambda X: project(p, X)), p[3:6], rms
+                    best = (rms, p.copy(), project, R0)
+    rms, p, project, R0 = best
+    fn = (lambda X: project(p, X))  # noqa: E731
+    fn.R, fn.f, fn.W, fn.H = rodrigues(p[0:3]) @ R0, f, W, H      # 미리보기 렌더용 (카메라 축 x=오른쪽, y=아래, z=앞)
+    return fn, p[3:6], rms
 
 
 def front_visible(co, cell=0.003, tol=0.004):
@@ -1087,6 +1316,23 @@ def project_view(body, co, nrm, mp3, mpn, lm_mesh, k, name):
     X, x, w = with_ears(vis, 6.0)
     cam, cam_pos, rms = fit_camera(X, x, W, H, V.get("yaw", 0.0), V.get("pitch", 0.0), w)
     log(f"view {name}: {len(vis)} visible face points + {len(ear_keys)} ear, camera {np.round(cam_pos, 3)}, rms {rms:.1f}px")
+    if os.environ.get("JM_DEBUG"):           # (개발용) 카메라 맞춤 오차를 부위별로
+        span = np.linalg.norm(x2_all[33] - x2_all[263])
+        r_all = cam(mp3)[0] - x2_all[:len(mp3)]
+        groups = {"eyes": [33, 133, 263, 362, 159, 145, 386, 374], "brows": [70, 105, 107, 336, 334, 300],
+                  "nose": [1, 4, 5, 6, 168, 197, 195, 98, 327], "lips": [0, 17, 37, 267, 84, 314, 61, 291],
+                  "chin": [18, 200, 199, 175, 152], "jaw": [148, 176, 149, 150, 136, 172, 58, 377, 400, 378, 379, 365, 397, 288],
+                  "cheek": [50, 280, 205, 425, 123, 352, 116, 345], "oval_up": [234, 93, 132, 454, 323, 361, 127, 356]}
+        for g, ids in groups.items():
+            ids = [i for i in ids if i in set(vis.tolist())]
+            if ids:
+                rr = r_all[ids]
+                log(f"      {g:7s} dx {rr[:, 0].mean():6.1f} dy {rr[:, 1].mean():6.1f} px  rms {np.sqrt((rr ** 2).sum(1).mean()):5.1f}"
+                    f" ({np.sqrt((rr ** 2).sum(1).mean()) / span * 100:4.1f}% of eye span)")
+        for e in ear_keys:
+            pe = cam(lm_mesh[e][None, :])[0][0]
+            log(f"      {e:12s} d {np.round(pe - np.array(ears[e]), 0)} px")
+    VIEW_CAMS[name] = (cam_pos, cam.R, cam.f, W, H)
 
     uv, depth = cam(co)
     sub = vis[np.linspace(0, len(vis) - 1, min(len(vis), 70)).astype(int)]
@@ -1138,6 +1384,12 @@ def project_face(body, rig):
     keys = [k for k in FACE["landmarks"] if k in lm_mesh and k not in C.get("tps_exclude", [])]
     dst = np.array([FACE["landmarks"][k] for k in keys])
     src = np.array([[lm_mesh[k][0], lm_mesh[k][2]] for k in keys])
+    if MP_TARGETS.get("front"):
+        # 얼굴 점들을 사진으로 잰 3D 자리로 옮겼으면 그 점들(수백 개)로 입힘. 겹치는 몇 개 특징점(코끝/입/턱/볼)은 뺌
+        drop = {"nose_tip", "mouth_r", "mouth_l", "lip_top", "lip_bottom", "chin", "cheek_r", "cheek_l", "jaw_r", "jaw_l"}
+        kk = [i for i, k in enumerate(keys) if k not in drop]
+        src = np.vstack([src[kk], MP_TARGETS["front"]["xz"]])
+        dst = np.vstack([dst[kk], MP_TARGETS["front"]["px"]])
     center = src.mean(axis=0)
     model = tps_fit((src - center) / 0.1, dst)
     pix = tps_eval(model, (co[:, [0, 2]] - center) / 0.1)
@@ -1167,14 +1419,26 @@ def project_face(body, rig):
     face_w = (f_mask * f_front * f_chin * (1.0 - 0.85 * ears)).astype(np.float32)
     attr = me.attributes.new("FaceW", "FLOAT", "POINT")
     attr.data.foreach_set("value", face_w)
-    log("face projected; landmarks used:", len(keys))
+    log("face projected; landmarks used:", len(src))
     if C.get("views") and FACE.get("mp"):
         cand = np.where((facing > 0.15) & (f_chin > 0.5) & (ears < 0.05) & (pix[:, 0] > 0) & (pix[:, 0] < W)
                         & (pix[:, 1] > 0) & (pix[:, 1] < H) & front_visible(co))[0]
         mp3, mpn = mp_on_mesh(co, nrm, pix, cand)
+        if MP_TARGETS:                       # 얼굴 윤곽 점: 사진으로 잰 3D 자리에서 가장 가까운 머리 표면 점
+            gi_e = body.vertex_groups["ears"].index
+            skin = np.ones(n, bool)
+            for v in me.vertices:
+                for g in v.groups:
+                    if g.group == gi_e and g.weight > 0.05:
+                        skin[v.index] = False
+            si = np.where(skin & (co[:, 2] > chin[2] - 0.04))[0]
+            for i in MP_TARGETS["outline"]:
+                j = si[int(np.argmin(np.linalg.norm(co[si] - MP_TARGETS["pts"][i], axis=1)))]
+                mp3[i], mpn[i] = co[j], nrm[j] / max(1e-9, np.linalg.norm(nrm[j]))
         if os.environ.get("JM_DEBUG"):        # (개발용) 카메라 맞춤 분석용 덤프
             with open(os.path.join(OUT, f"debug_mp3_{C['face']}.json"), "w") as f:
                 json.dump({"mp3": mp3.tolist(), "mpn": mpn.tolist(),
+                           "targets": MP_TARGETS["pts"].tolist() if MP_TARGETS else None,
                            "ears": {k: lm_mesh[k].tolist() for k in ("ear_r", "ear_l")},
                            "lm": {k: v.tolist() for k, v in lm_mesh.items()},
                            "cand_co": co[cand].tolist(), "cand_pix": pix[cand].tolist()}, f)
@@ -1245,6 +1509,67 @@ def render_silhouette(body, rig, lm_mesh, path):
     log("silhouette:", path)
 
 
+def use_view_camera(name):
+    """(개발용) VIEW_CAMS 의 옆모습 사진 카메라를 장면 카메라로 (Blender 카메라 축: x=오른쪽, y=위, -z=앞)"""
+    scene = bpy.context.scene
+    pos, Rm, f, W, H = VIEW_CAMS[name]
+    cam = bpy.data.cameras.new("VC_" + name)
+    cam.sensor_fit = "HORIZONTAL"
+    cam.sensor_width = 36.0
+    cam.lens = f * 36.0 / W
+    ob = bpy.data.objects.new("VC_" + name, cam)
+    scene.collection.objects.link(ob)
+    M = Matrix.Identity(4)
+    right, down, fwd = Rm[0], Rm[1], Rm[2]
+    for r_ in range(3):
+        M[r_][0], M[r_][1], M[r_][2], M[r_][3] = right[r_], -down[r_], -fwd[r_], pos[r_]
+    ob.matrix_world = M
+    scene.camera = ob
+    return W, H
+
+
+def render_view_cams(out_dir):
+    """(개발용) 지금 장면을 옆모습 사진의 카메라(역산)로 렌더: viewpv_<사진>.jpg"""
+    scene = bpy.context.scene
+    for name in VIEW_CAMS:
+        W, H = use_view_camera(name)
+        k = 640 / max(W, H)
+        scene.render.resolution_x, scene.render.resolution_y = int(W * k), int(H * k)
+        scene.render.image_settings.file_format = "JPEG"
+        scene.render.filepath = os.path.join(out_dir, f"viewpv_{name}.jpg")
+        bpy.ops.render.render(write_still=True)
+
+
+def render_view_silhouettes(body, out_dir):
+    """(개발용) 옆모습 사진을 찍은 카메라(역산) 그대로 머리 실루엣을 렌더 -> 사진 위 윤곽 비교용 PNG"""
+    scene = bpy.context.scene
+    for o in list(scene.objects):
+        if o.type == "MESH" and o != body:
+            o.hide_render = True
+    mat = bpy.data.materials.new("SilWhite2")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    em = nt.nodes.new("ShaderNodeEmission")
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    body.data.materials.clear()
+    body.data.materials.append(mat)
+    world = bpy.data.worlds.new("Black2")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
+    scene.world = world
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 1
+    scene.render.image_settings.file_format = "PNG"
+    for name in VIEW_CAMS:
+        W, H = use_view_camera(name)
+        scene.render.resolution_x, scene.render.resolution_y = int(W), int(H)
+        scene.render.filepath = os.path.join(out_dir, f"vsil_{name}.png")
+        bpy.ops.render.render(write_still=True)
+        log("view silhouette:", scene.render.filepath)
+
+
 def measure_head(body, rig, lm_mesh, co):
     log("body matrix", [list(r) for r in body.matrix_world], "rig matrix", [list(r) for r in rig.matrix_world])
     el, er = np.array(eye_world(rig, "L")), np.array(eye_world(rig, "R"))
@@ -1275,6 +1600,7 @@ def build_glasses(body, rig, lm_mesh, keys, co, nrm):
     G = FACE.get("glasses")
     if not G:
         return []
+    # 몇 개 특징점(눈 꼬리/위아래, 코끝, 입, 관자놀이...)으로만: 테가 둥글게 매끈히 옮겨짐 (점이 많으면 눈 둘레에서 출렁임)
     photo = np.array([FACE["landmarks"][k] for k in keys])
     mesh_xz = np.array([[lm_mesh[k][0], lm_mesh[k][2]] for k in keys])
     pc = photo.mean(axis=0)
@@ -2138,9 +2464,13 @@ def main():
         fill_mouth(body, rig)
     inflate_scalp(body, rig)
     fit_head_to_photo(body, rig)
+    fit_face_shape_to_photos(body, rig)
     lm_mesh, keys, co, nrm = project_face(body, rig)
     if "--measure" in argv:                 # (개발용) 머리 정면 윤곽을 눈 사이 거리 단위로 출력
         measure_head(body, rig, lm_mesh, co)
+        return
+    if "--view-silhouettes" in argv:        # (개발용) 옆모습 사진 카메라로 실루엣 렌더
+        render_view_silhouettes(body, argv[argv.index("--view-silhouettes") + 1])
         return
     if "--silhouette" in argv:              # (개발용) 사진과 같은 틀로 정면 실루엣 렌더 (사진 위에 겹쳐 비교)
         render_silhouette(body, rig, lm_mesh, argv[argv.index("--silhouette") + 1])
@@ -2151,6 +2481,8 @@ def main():
     if "--face-preview" in argv:            # 얼굴 투영 빠른 확인: 굽지 않고 투영 머티리얼 그대로 얼굴만 렌더
         bake_body(body, skin, 64)
         face_preview(argv[argv.index("--face-preview") + 1], rig, "--shape-only" in argv)
+        if "--view-renders" in argv:        # (개발용) 옆모습 사진을 찍은 카메라 그대로 (사진과 나란히 비교)
+            render_view_cams(argv[argv.index("--face-preview") + 1])
         return
     baked = bake_body(body, skin, SKIN_TEX_SIZE)
     faces = None
