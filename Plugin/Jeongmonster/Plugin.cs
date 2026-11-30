@@ -16,7 +16,7 @@ namespace Jeongmonster
     {
         public const string Guid = "lethalmod.jeongmonster";
         public const string Name = "Jeongmonster";
-        public const string Version = "1.4.0";
+        public const string Version = "1.4.1";
 
         internal static ManualLogSource Log;
         internal static JeongmonsterConfig Cfg;
@@ -178,10 +178,11 @@ namespace Jeongmonster
                 monsterName.ToUpperInvariant() + "\n\n" +
                 "Sigurd's danger level: 65%\n\n" +
                 "Scientific name: Homo reptans\n\n" +
-                "A creature with round glasses and a thin mustache that never stands up. It drags itself across the floor " +
-                "on its elbows, head raised, watching your feet.\n\n" +
-                "It is shy. While you look at it, it crawls toward you slowly. The moment you turn your back, it scuttles " +
-                "across the floor terrifyingly fast.\n\n" +
+                "A creature with round glasses and a thin mustache that never stands up. It scuttles across the floor on its " +
+                "hands and the tips of its toes like a spider, body hanging low, elbows and knees jutting up, head raised, " +
+                "watching you. It moves in jerky bursts, freezes, snaps its head sideways, then darts forward again.\n\n" +
+                "It is shy. While you look at it, it creeps toward you slowly. The moment you turn your back, it skitters " +
+                "across the floor terrifyingly fast, and when it gets close it pounces.\n\n" +
                 "If it reaches you it grabs your ankle. You cannot walk away while it holds on, and it bites. " +
                 "Hit it and it lets go at once. After a grab it crawls away into the dark for a few seconds, then comes back.\n\n" +
                 "It is low to the ground and hard to see behind furniture. Look down.\n\n" +

@@ -8,9 +8,10 @@ namespace Jeongmonster
     /// <summary>
     /// Jwmonster 괴물 AI (Jeongmonster 모드의 다섯 번째 괴물). 보통 체구, 동그란 금속테 안경, 얇은 콧수염.
     ///
-    /// 사용자 지정: 아래(바닥)를 기어 다니며 플레이어를 공격한다. 소리는 나중에 (지금은 없음).
+    /// 사용자 지정: 아래(바닥)를 기어 다니며 플레이어를 공격한다. "거미처럼 무섭게 기어오는 것" (1.4.1). 소리는 나중에.
     /// 능력은 "알아서" -> 이렇게 정함:
-    ///  - 절대 일어서지 않고 팔꿈치로 바닥을 끌며 기어 다닌다 (낮아서 잘 안 보임).
+    ///  - 절대 일어서지 않고 거미처럼 손발 네 개로 낮게 기어 다닌다 (팔꿈치/무릎이 옆 위로 솟음, 낮아서 잘 안 보임).
+    ///    멈칫 섰다가 확 튀어나오는 식으로 끊어서 움직이고(UpdateSkitter), 가까워지면 확 덮친다.
     ///  - 수줍음: 누가 쳐다보고 있으면 천천히 다가오고, 아무도 안 보면 엄청 빠르게 기어 온다 (등 뒤로 다가옴).
     ///  - 닿으면 발목을 붙잡는다: 붙잡힌 동안은 걸어서 벗어날 수 없고, 몇 번 문다. 때리면 바로 놓는다.
     ///  - 놓은 뒤에는 잠깐 멀리 기어서 도망갔다가 다시 사냥한다.
@@ -32,6 +33,8 @@ namespace Jeongmonster
         private float _nextGrab;
         private float _grabEnd;
         private bool _watched;
+        private bool _burstOn = true;
+        private float _burstSwitch;
 
         // ---------------------------------------------------------------- 로컬 (모든 클라이언트)
         private int _lastState = -1;
@@ -93,8 +96,9 @@ namespace Jeongmonster
             BoxCollider box = col != null ? col.GetComponent<BoxCollider>() : null;
             if (box != null)
             {
-                box.center = new Vector3(0f, 0.24f, 0.08f) * s;
-                box.size = new Vector3(0.78f, 0.48f, 1.6f) * s;
+                // 거미 자세: 손발을 옆으로 넓게 벌림, 팔꿈치/무릎이 몸통보다 높이 솟음
+                box.center = new Vector3(0f, 0.25f, 0.02f) * s;
+                box.size = new Vector3(0.95f, 0.5f, 1.5f) * s;
             }
             Transform scan = root.Find("ScanNode");
             if (scan != null) scan.localPosition = new Vector3(0f, 0.35f, 0.3f) * s;
@@ -237,8 +241,7 @@ namespace Jeongmonster
                 ServerGrab(targetPlayer);
                 return;
             }
-            _watched = AnyoneWatching();
-            agent.speed = _watched ? Cfg.JwWatchedSpeed.Value : Cfg.JwUnwatchedSpeed.Value;
+            _watched = AnyoneWatching();      // 속도는 UpdateSkitter 가 매 프레임 정함
             moveTowardsDestination = true;
             SetMovingTowardsTargetPlayer(targetPlayer);
         }
@@ -354,6 +357,7 @@ namespace Jeongmonster
                 _stateChangedAt = now;
                 if (old == Grabbing && _lastState != Grabbing && now - _grabStart > 0.3f) ReleaseLocal();
             }
+            if (IsOwner && !isEnemyDead && stunNormalizedTimer <= 0f && currentBehaviourStateIndex == Stalking) UpdateSkitter(now);
             // 오너: 잡고 있는 동안 플레이어 쪽을 봄
             if (IsOwner && !isEnemyDead && currentBehaviourStateIndex == Grabbing && Valid(targetPlayer))
             {
@@ -363,6 +367,24 @@ namespace Jeongmonster
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), 240f * Time.deltaTime);
             }
             UpdateGrabLocal(now);
+        }
+
+        /// <summary>
+        /// 오너: 거미처럼 끊어서 움직임 - 0.45~1.1초 확 튀어나왔다가 0.12~0.38초 멈칫. 쳐다보면 느리게, 안 보면 빠르게.
+        /// 3m 안으로 들어오면 멈칫 없이 확 덮침 (LungeSpeed).
+        /// </summary>
+        private void UpdateSkitter(float now)
+        {
+            if (now >= _burstSwitch)
+            {
+                _burstOn = !_burstOn;
+                _burstSwitch = now + (_burstOn ? Random.Range(0.45f, 1.1f) : Random.Range(0.12f, 0.38f));
+            }
+            float speed = _watched ? Cfg.JwWatchedSpeed.Value : Cfg.JwUnwatchedSpeed.Value;
+            bool lunge = Valid(targetPlayer) &&
+                         Vector3.Distance(targetPlayer.transform.position, transform.position) < 3f * Mathf.Max(1f, _fullScale * 0.6f);
+            if (lunge) agent.speed = Mathf.Max(speed, Cfg.JwLungeSpeed.Value);
+            else agent.speed = _burstOn ? speed * 1.2f : speed * 0.05f;
         }
 
         // ================================================================ 피격 / 사망

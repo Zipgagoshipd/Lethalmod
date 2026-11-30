@@ -73,80 +73,122 @@ def chichi_pose(rig, bounce, flap, sway, party=False, step=0.0, lead=1.0, moving
     rig.fk()
 
 
-# ------------------------------------------------------------------ Jwmonster
-def jw_pose(rig, phase, moving=1.0, fast=0.0, grab=None, chomp=0.0, dead=False):
-    """JwmonsterAI.Animate 의 엎드린 포복 (grab = 붙잡은 발목 위치, 모델 원점 기준 m)"""
+# ------------------------------------------------------------------ Jwmonster (거미처럼 기어 옴)
+SPIDER_HIPS = np.array([0.0, 0.16, -0.22])      # JwmonsterAI.SpiderHips
+DEAD_HIPS = np.array([0.0, 0.13, 0.1])
+STRIDE, STANCE = 0.5, 0.55
+HAND_SIDE, HAND_FWD, FOOT_SIDE, FOOT_FWD = 0.24, 0.16, 0.34, -0.06
+HAND_LIFT, FOOT_LIFT = 0.12, 0.1
+
+
+def solve_ik_bend(rig, upper, lower, end, target, pole, rest_bend):
+    """RigIK.Solve (restBend: 팔 = 뒤(0,0,-1), 다리 = 앞(0,0,1))"""
+    from preview_archer import frame, norm
+    s0 = rig.pos(upper)
+    la = np.linalg.norm(rig.pos(lower) - s0)
+    lb = np.linalg.norm(rig.pos(end) - rig.pos(lower))
+    to_t = target - s0
+    d = np.clip(np.linalg.norm(to_t), abs(la - lb) + 1e-3, (la + lb) * 0.999)
+    dirv = norm(to_t)
+    bend = norm((pole - s0) - np.dot(pole - s0, dirv) * dirv)
+    cos_a = np.clip((la * la + d * d - lb * lb) / (2 * la * d), -1, 1)
+    sin_a = math.sqrt(max(0.0, 1 - cos_a * cos_a))
+    elbow = s0 + la * (dirv * cos_a + bend * sin_a)
+    hand = s0 + dirv * d
+    rb = np.array(rest_bend, float)
+    a0, b0 = rig.child_local_dir(lower), rig.child_local_dir(end)
+    upper_w = frame(elbow - s0, bend) @ frame(a0, rb).T
+    lower_w = frame(hand - elbow, bend) @ frame(b0, rb).T
+    rig.local_rot[upper] = rig.parent_rot(upper).T @ upper_w
+    rig.local_rot[lower] = upper_w.T @ lower_w
+
+
+def jw_pose(rig, phase, moving=1.0, fast=0.0, grab=None, chomp=0.0, dead=False, twitch=None, twitch_limb=-1):
+    """JwmonsterAI.Animate (거미 자세). grab = 붙잡은 플레이어 발 위치 (모델 원점 기준 m)"""
     lr = rig.local_rot
     for k in lr:
         lr[k] = np.eye(3)
     s = rig.s
     hips_rest = np.array(rig.bones[rig.idx["Hips"]][2])
     if dead:
-        lr["Hips"] = E(90, 0, 0)
-        head_rot(lr, 0, 0, 0)
-        lr["Neck"], lr["Head"], lr["Jaw"] = E(0, 25, 0), E(4, 30, 0), E(12, 0, 0)
-        lr["UpperArm.L"], lr["UpperArm.R"] = E(-150, 0, -35), E(-60, 0, 70)
-        lr["LowerArm.L"], lr["LowerArm.R"] = E(-20, 0, 0), E(-40, 0, 0)
-        lr["UpperLeg.L"], lr["UpperLeg.R"] = E(-4, 0, -18), E(-4, 0, 12)
-        lr["LowerLeg.L"], lr["LowerLeg.R"] = E(15, 0, 0), E(35, 0, 0)
-        lr["Foot.L"], lr["Foot.R"] = E(30, 0, 0), E(30, 0, 0)
-        rig.hips_offset = (PRONE_HIPS - np.array([0, 0.03, 0]) - hips_rest) * s
+        jerk = 0.0
+        lr["Hips"], lr["Spine"], lr["Chest"] = E(-84, 0, 0), E(12, 0, 0), E(12, 0, 0)
+        lr["Neck"], lr["Head"], lr["Jaw"] = E(20, 0, 10), E(14, 25, 10), E(16, 0, 0)
+        lr["UpperArm.L"], lr["UpperArm.R"] = E(-140 + jerk, 0, -30), E(-140 - jerk, 0, 30)
+        lr["LowerArm.L"], lr["LowerArm.R"] = E(-105, 0, 0), E(-105, 0, 0)
+        lr["Hand.L"], lr["Hand.R"] = E(-40, 0, 0), E(-40, 0, 0)
+        lr["UpperLeg.L"], lr["UpperLeg.R"] = E(-95, 0, -25), E(-95, 0, 25)
+        lr["LowerLeg.L"], lr["LowerLeg.R"] = E(120, 0, 0), E(120, 0, 0)
+        lr["Foot.L"], lr["Foot.R"] = E(40, 0, 0), E(40, 0, 0)
+        rig.hips_offset = (DEAD_HIPS - hips_rest) * s
         rig.fk()
         return
+    grabbing = grab is not None
+    if grabbing:
+        moving = 0.0
     sn = math.sin(phase)
-    roll = sn * (4 + 6 * fast) * moving
-    lr["Hips"] = E(88, sn * 4 * moving, roll)
-    lr["Spine"] = E(-7 - 3 * fast, -sn * 4 * moving, -roll * 0.5)
-    lr["Chest"] = E(-9 - 4 * fast, -sn * 5 * moving, -roll * 0.3)
-    rig.hips_offset = (PRONE_HIPS + np.array([0, abs(math.cos(phase)) * 0.015 * moving, 0]) - hips_rest) * s
-    kick_l = 0.5 + 0.5 * math.sin(phase + math.pi) * moving
-    kick_r = 0.5 + 0.5 * math.sin(phase) * moving
-    lr["UpperLeg.L"] = E(-6, 0, -(10 + 26 * kick_l))
-    lr["UpperLeg.R"] = E(-6, 0, 10 + 26 * kick_r)
-    lr["LowerLeg.L"] = E(25 + 55 * kick_l, 0, 0)
-    lr["LowerLeg.R"] = E(25 + 55 * kick_r, 0, 0)
-    lr["Foot.L"], lr["Foot.R"] = E(20, 0, 0), E(20, 0, 0)
-    hx = -62.0
-    lr["Jaw"] = E(2, 0, 0)
-    if grab is not None:
-        hx = hx + (10 - hx) * chomp
-        lr["Jaw"] = E(8 + 22 * chomp, 0, 0)
-        lr["Spine"], lr["Chest"] = E(-12, 0, 0), E(-12 + 6 * chomp, 0, 0)
-    head_rot(lr, hx, 0, -roll * 0.6, neck=(0.55, 0.45, 0.4), head=(0.45, 0.55, 0.6))
+    roll = sn * (5 + 5 * fast) * moving
+    lr["Hips"] = E(88, sn * 5 * moving, roll)
+    lr["Spine"] = E(-2, -sn * 4 * moving, -roll * 0.5)
+    lr["Chest"] = E(-2, -sn * 5 * moving, -roll * 0.3)
+    hips = SPIDER_HIPS + np.array([0, abs(math.cos(phase)) * 0.02 * moving, 0])
+    head = np.array([-75.0, 0.0, -roll * 0.4])
+    tw = twitch if twitch is not None else np.zeros(3)
+    head = head + tw
+    lr["Jaw"] = E(4 + (14 if twitch is not None else 0), 0, 0)
+    if grabbing:
+        lr["Spine"], lr["Chest"] = E(-16, 0, 0), E(-12 + 6 * chomp, 0, 0)
+        hips = hips + np.array([0, 0.03, 0])
+        head[0] = head[0] + (-25 - head[0]) * chomp
+        lr["Jaw"] = E(10 + 22 * chomp, 0, 0)
+    head_rot(lr, *head, neck=(0.55, 0.45, 0.4), head=(0.45, 0.55, 0.6))
+    rig.hips_offset = (hips - hips_rest) * s
     rig.fk()
-    floor = 0.035 * s
+    travel = STRIDE * STANCE * s
+    lift_k = 0.7 + 0.6 * fast
 
-    def plant(shoulder, side, ph):
+    def plant(joint, side, side_off, z0, lift, height, ph, limb):
         u = (ph / (2 * math.pi)) % 1.0
-        reach_f, reach_b = (0.3 + 0.1 * fast) * s, 0.02 * s
-        lift = 0.0
+        ll = 0.0
         if moving < 0.05:
-            z = 0.2 * s
-        elif u < 0.6:
-            z = reach_f + (reach_b - reach_f) * (u / 0.6)
+            z = z0 * s - travel * 0.5
+        elif u < STANCE:
+            z = z0 * s - travel * (u / STANCE)
         else:
-            w = (u - 0.6) / 0.4
-            z = reach_b + (reach_f - reach_b) * w
-            lift = math.sin(w * math.pi) * 0.07 * s
-        b = rig.pos(shoulder)
-        p = np.array([b[0], 0, b[2]]) + FWD * z + RIGHT * (side * 0.1 * s)
-        p[1] = floor + lift
+            w = (u - STANCE) / (1 - STANCE)
+            sm = w * w * (3 - 2 * w)
+            z = z0 * s - travel + travel * sm
+            ll = math.sin(w * math.pi) * lift * s * lift_k
+        if limb == twitch_limb:
+            ll += 0.15 * s
+        b = rig.pos(joint)
+        p = np.array([b[0], 0, b[2]]) + FWD * z + RIGHT * (side * side_off * s)
+        p[1] = height * s + ll
         return p
 
-    tl = plant("UpperArm.L", -1, phase)
-    tr = plant("UpperArm.R", 1, phase + math.pi)
-    if grab is not None:
+    pa, pb = phase, phase + math.pi
+    hl = plant("UpperArm.L", -1, HAND_SIDE, HAND_FWD, HAND_LIFT, 0.035, pa, 0)
+    hr = plant("UpperArm.R", 1, HAND_SIDE, HAND_FWD, HAND_LIFT, 0.035, pb, 1)
+    fl = plant("UpperLeg.L", -1, FOOT_SIDE, FOOT_FWD, FOOT_LIFT, 0.07, pb, 2)
+    fr = plant("UpperLeg.R", 1, FOOT_SIDE, FOOT_FWD, FOOT_LIFT, 0.07, pa, 3)
+    if grabbing:
         g = np.array(grab, float)
         to_me = -g.copy()
         to_me[1] = 0
         to_me = to_me / max(1e-6, np.linalg.norm(to_me))
-        tr = g + UP * (0.1 * s) + to_me * (0.08 * s)
-        tl = FWD * (0.25 * s) - RIGHT * (0.18 * s)
-        tl[1] = floor
-    for side, up_, lo, hand, t in ((-1, "UpperArm.L", "LowerArm.L", "Hand.L", tl), (1, "UpperArm.R", "LowerArm.R", "Hand.R", tr)):
-        pole = rig.pos(up_) + RIGHT * (0.4 * side * s) + UP * (0.3 * s) - FWD * (0.1 * s)
-        solve_ik(rig, up_, lo, hand, t, pole)
-        lr[hand] = E(-20, 0, 0)
+        side_v = np.cross(UP, to_me)
+        hr = g + UP * (0.1 * s) + to_me * (0.07 * s) + side_v * (0.04 * s)
+        hl = g + UP * (0.32 * s) + to_me * (0.09 * s) - side_v * (0.05 * s)
+    arm = [(-1, "UpperArm.L", "LowerArm.L", "Hand.L", hl), (1, "UpperArm.R", "LowerArm.R", "Hand.R", hr)]
+    leg = [(-1, "UpperLeg.L", "LowerLeg.L", "Foot.L", fl), (1, "UpperLeg.R", "LowerLeg.R", "Foot.R", fr)]
+    for side, up_, lo, end, t in arm:
+        pole = rig.pos(up_) + RIGHT * (0.35 * side * s) + UP * (0.65 * s) - FWD * (0.05 * s)
+        solve_ik_bend(rig, up_, lo, end, t, pole, (0, 0, -1))
+        lr[end] = E(-65, 0, side * 15)
+    for side, up_, lo, end, t in leg:
+        pole = rig.pos(up_) + RIGHT * (0.45 * side * s) + UP * (0.55 * s) + FWD * (0.1 * s)
+        solve_ik_bend(rig, up_, lo, end, t, pole, (0, 0, 1))
+        lr[end] = E(50, 0, 0)
     rig.fk()
 
 
@@ -259,17 +301,21 @@ def main():
 
     bones, rec, subs, scale, mats = load("jwmonster_model.bin", {"Skin": "jw_skin.jpg", "Clothes": "jw_clothes.jpg",
                                                                   "Shoes": "shoes.jpg"})
-    for name, kw in (("crawl_a", dict(phase=0.0)), ("crawl_b", dict(phase=math.pi * 0.5)),
-                     ("crawl_fast", dict(phase=math.pi, fast=1.0)), ("idle", dict(phase=0.0, moving=0.0)),
-                     ("grab", dict(phase=0.0, moving=0.0, grab=(0.25, 0.0, 1.25), chomp=1.0)),
-                     ("dead", dict(phase=0.0, dead=True))):
+    shots = (("stand", dict(phase=0.0, moving=0.0)), ("crawl_a", dict(phase=0.0)), ("crawl_b", dict(phase=math.pi * 0.5)),
+             ("crawl_fast", dict(phase=math.pi * 0.6, fast=1.0)),
+             ("twitch", dict(phase=0.0, moving=0.0, twitch=np.array([-8.0, 20.0, 50.0]), twitch_limb=1)),
+             ("grab", dict(phase=0.0, grab=(0.25, 0.0, 1.25), chomp=1.0)), ("dead", dict(phase=0.0, dead=True)))
+    for name, kw in shots:
         rig = Rig(bones, scale)
         jw_pose(rig, **kw)
         render(scene, cam, bones, rec, subs, mats, rig, os.path.join(OUT, f"jw_pose_{name}.jpg"),
-               (2.9, -0.6, 1.4), (0, 0.15, 0.3), 38)
+               (2.9, -0.9, 1.5), (0, 0.1, 0.35), 36)
     rig = Rig(bones, scale)
-    jw_pose(rig, 0.0)
-    render(scene, cam, bones, rec, subs, mats, rig, os.path.join(OUT, "jw_pose_front.jpg"), (0.4, -2.9, 0.7), (0, -0.4, 0.35), 45)
+    jw_pose(rig, math.pi * 0.25)
+    render(scene, cam, bones, rec, subs, mats, rig, os.path.join(OUT, "jw_pose_front.jpg"), (0.5, -3.2, 0.9), (0, -0.3, 0.4), 40)
+    rig = Rig(bones, scale)
+    jw_pose(rig, math.pi * 0.25)
+    render(scene, cam, bones, rec, subs, mats, rig, os.path.join(OUT, "jw_pose_top.jpg"), (0.01, 0.2, 4.2), (0, 0.2, 0.0), 40)
 
 
 if __name__ == "__main__":

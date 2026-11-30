@@ -114,6 +114,7 @@ namespace Jeongmonster
         public readonly ConfigEntry<float> JwRoamSpeed;
         public readonly ConfigEntry<float> JwWatchedSpeed;
         public readonly ConfigEntry<float> JwUnwatchedSpeed;
+        public readonly ConfigEntry<float> JwLungeSpeed;
         public readonly ConfigEntry<int> JwSightRange;
         public readonly ConfigEntry<float> JwLoseInterestTime;
         public readonly ConfigEntry<float> JwGrabRange;
@@ -332,9 +333,11 @@ namespace Jeongmonster
             JwRoamSpeed = cfg.Bind("Jwmonster", "RoamSpeed", 1.6f,
                 "Speed while crawling around the facility.");
             JwWatchedSpeed = cfg.Bind("Jwmonster", "WatchedSpeed", 1.8f,
-                "Speed while crawling toward a player who is looking at it.");
+                "Speed while crawling toward a player who is looking at it (it moves in jerky spider-like bursts).");
             JwUnwatchedSpeed = cfg.Bind("Jwmonster", "UnwatchedSpeed", 5.5f,
-                "Speed while crawling toward a player who is NOT looking at it (it scuttles up behind you).");
+                "Speed while crawling toward a player who is NOT looking at it (it skitters up behind you).");
+            JwLungeSpeed = cfg.Bind("Jwmonster", "LungeSpeed", 9f,
+                "Speed of its final pounce when it is within about 3 m of you.");
             JwSightRange = cfg.Bind("Jwmonster", "SightRange", 25,
                 "How far it can see players.");
             JwLoseInterestTime = cfg.Bind("Jwmonster", "LoseInterestTime", 10f,

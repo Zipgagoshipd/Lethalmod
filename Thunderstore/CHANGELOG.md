@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1
+- **Jwmonster now crawls like a spider**: on its hands and the tips of its toes, body hanging low, elbows and knees jutting
+  up like spider legs. It skitters in jerky bursts (freeze, snap its head sideways, dart forward), lifts its legs high,
+  and pounces when it gets within about 3 m (`LungeSpeed`). It still creeps slowly while you look at it.
+- When Jwmonster dies it flips onto its back and curls its legs up like a dead spider.
+
 ## 1.4.0
 - New faces for **Jeongmonster** and **Yangmonster**, made from new front-facing photos. The head shape is now fitted
   to the photo (eye distance, nose/mouth height, face outline) so they look much more like the real people.

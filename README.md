@@ -5,7 +5,7 @@
 - **Yangmonster**: 활을 든 궁수 괴물 (체력 1), 죽으면 플레이어가 쓸 수 있는 활과 화살 3개를 떨어뜨림
 - **Pigmonster**: 안경 쓴 고도비만 괴물, 바닥의 폐품을 주워 먹고 커지며 배로 돌진, 죽으면 먹은 폐품을 다 토해 냄
 - **Chichimonster**: 두 손을 항복하듯 뒷머리에 올리고 게다리춤을 추며 쫓아옴, 잡히면 춤이 옮아 물건을 떨구고 어지러워짐
-- **Jwmonster**: 절대 일어서지 않고 바닥을 기어 다님, 안 보면 빠르게 기어 와서 발목을 잡고 묾
+- **Jwmonster**: 절대 일어서지 않고 거미처럼 손발로 기어 다님, 안 보면 빠르게 기어 와서 덮치고 발목을 잡고 묾
 
 썬더스토어용 설명(영문)은 [`Thunderstore/README.md`](Thunderstore/README.md) 에 있습니다.
 
@@ -13,9 +13,9 @@
 |---|---|---|---|---|
 | ![jeong](Blender/output/preview_face_front.jpg) | ![yang](Blender/output/preview_yang_face_front.jpg) | ![archer](Blender/output/archer_full_side.jpg) | ![pig](Blender/output/preview_pig_front.jpg) | ![pigface](Blender/output/preview_pig_face_front.jpg) |
 
-| Chichimonster | 게다리춤 (손은 뒷머리) | Jwmonster | 포복 | 발목 잡기 |
+| Chichimonster | 게다리춤 (손은 뒷머리) | Jwmonster | 거미 기어가기 | 발목 잡기 |
 |---|---|---|---|---|
-| ![chichi](Blender/output/preview_chichi_face_front.jpg) | ![dance](Blender/output/chichi_pose_open.jpg) | ![jw](Blender/output/preview_jw_face_front.jpg) | ![crawl](Blender/output/jw_pose_crawl_a.jpg) | ![grab](Blender/output/jw_pose_grab.jpg) |
+| ![chichi](Blender/output/preview_chichi_face_front.jpg) | ![dance](Blender/output/chichi_pose_open.jpg) | ![jw](Blender/output/preview_jw_face_front.jpg) | ![crawl](Blender/output/jw_pose_front.jpg) | ![grab](Blender/output/jw_pose_grab.jpg) |
 
 Jeongmonster 와 Yangmonster 는 티셔츠 앞뒤에 보내주신 사진이 인쇄되어 있습니다 (Jeongmonster: 검은 티셔츠에 입술 내민 사진,
 Yangmonster: 흰 티셔츠에 혀 내민 사진). Pigmonster 는 사진과 같은 그림 없는 검은 티셔츠입니다.
@@ -90,9 +90,13 @@ Chichimonster 는 사진처럼 검은 긴팔(왼쪽 가슴에 사진에서 따�
 ## Jwmonster 행동
 
 - **매 판 1마리** (착륙 후 40~140초 사이, 시설 안 환풍구). 게임 랜덤 스폰으로는 나오지 않습니다.
-- **절대 일어서지 않습니다**: 엎드려서 팔꿈치로 바닥을 끌며 기어 다니고(개구리처럼 다리를 번갈아 차올림), 고개만 들어 앞을 봅니다.
+- **절대 일어서지 않습니다**: 사용자 요청대로 **거미처럼** 기어 다닙니다 (1.4.1). 손과 까치발로 몸통을 바닥 가까이 띄우고,
+  팔꿈치와 무릎이 양옆 위로 솟아 거미 다리처럼 보입니다. 대각선 손발을 번갈아 높이 들며 종종걸음으로 움직이고,
+  **멈칫 섰다가 확 튀어나오는** 식으로 끊어서 다가오며, 불규칙하게 **고개를 홱 꺾거나 다리 하나를 툭 드는 경련**을 합니다.
   몸이 낮아서(충돌 상자 높이 약 0.8m) 가구 뒤에 있으면 잘 안 보입니다.
 - **수줍음**: 누군가 쳐다보고 있으면 천천히(1.8) 다가오고, **아무도 안 보면 엄청 빠르게(5.5)** 기어 옵니다 (등 뒤로 다가옴).
+  3m 안으로 들어오면 멈칫 없이 **확 덮칩니다**(9, `LungeSpeed`).
+- 죽으면 뒤집혀서 팔다리를 오그립니다 (죽은 거미).
 - 가까이 오면 **발목을 붙잡습니다**: 2.4초 동안 걸어서 벗어날 수 없고 3번 뭅니다 (한 번에 12). **때리면 바로 놓습니다.**
 - 놓은 뒤에는 4초 동안 멀리 기어서 도망갔다가 다시 사냥합니다 (다음 잡기까지 6초).
 - 체력 4. 활은 다른 괴물과 같은 규칙 (머리는 바닥 가까이 낮게).
@@ -125,7 +129,7 @@ Plugin/Jeongmonster/          C# 모드 소스 (BepInEx + LethalLib)
   YangmonsterAI*.cs           Yangmonster AI / 활 쏘기 / 코드 애니메이션 (팔은 RigIK.cs)
   PigmonsterAI*.cs            Pigmonster AI / 폐품 먹기 / 돌진 / 코드 애니메이션 (손은 RigIK.cs)
   ChichimonsterAI*.cs         Chichimonster AI / 게다리춤 지그재그 / 춤 전염(ChichiDanceFever) / 코드 애니메이션
-  JwmonsterAI*.cs             Jwmonster AI / 포복 / 발목 잡기 / 코드 애니메이션 (엎드린 자세)
+  JwmonsterAI*.cs             Jwmonster AI / 거미처럼 기어가기(멈칫-돌진, 덮치기) / 발목 잡기 / 코드 애니메이션 (팔다리 IK)
   MonsterPrefabBuilder.cs     괴물 공통 적 프리팹 조립 (Unity 에디터 불필요)
   *Prefab.cs                  각 괴물 전용 부분
   BowItems.cs, BowItem.cs, ArrowItem.cs, BowMeshes.cs   활/화살 아이템 (모양도 코드로 생성)
@@ -199,7 +203,7 @@ Chichimonster(`[Chichimonster]` 섹션): `GuaranteedSpawn`, `SpawnDelayMin`/`Max
 `ChaseSpeed`(4.4), `ZigzagWidth`(좌우 폭 1.6m), `DanceDamage`(12), `DropHeldItem`(켜짐), `DizzyTime`(4초), `DizzyStrength`(0.7),
 `Slowdown`(2.2 = 절반 이하 속도), `VictoryDanceTime`(1.8초), `Cooldown`(3초), `SightRange`(22), `LoseInterestTime`(8).
 Jwmonster(`[Jwmonster]` 섹션): `GuaranteedSpawn`, `SpawnDelayMin`/`Max`(40/140), `Health`(4), `RoamSpeed`(1.6),
-`WatchedSpeed`(쳐다볼 때 1.8), `UnwatchedSpeed`(안 볼 때 5.5), `GrabRange`(1.3), `GrabTime`(2.4초), `BiteDamage`(12), `Bites`(3),
+`WatchedSpeed`(쳐다볼 때 1.8), `UnwatchedSpeed`(안 볼 때 5.5), `LungeSpeed`(마지막 덮치기 9), `GrabRange`(1.3), `GrabTime`(2.4초), `BiteDamage`(12), `Bites`(3),
 `RetreatTime`(4초), `GrabCooldown`(6초), `SightRange`(25), `LoseInterestTime`(10).
 Pigmonster(`[Pigmonster]` 섹션): `GuaranteedSpawn`, `SpawnDelayMin`/`Max`(30/110), `Health`(8), `HealthPerMeal`(1),
 `ChaseSpeed`(3.4), `ChargeRange`(11), `ChargeWindup`(예고 0.9초), `ChargeSpeed`(13), `ChargeTime`(1.1), `ChargeCooldown`(4),
@@ -281,7 +285,7 @@ Pigmonster 얼굴은 보내주신 정면 사진 한 장(`Blender/source/pig_face
 - `Blender/tools/preview_poses.py`: Jeongmonster 자세(안기/먹기/걷기/뛰기/출산) → `Blender/output/pose_*.jpg`
 - `Blender/tools/preview_archer.py`: Yangmonster 활 쏘는 자세(C# 의 IK 계산과 같음) → `Blender/output/archer_*.jpg`
 - `Blender/tools/preview_pig.py`: Pigmonster 자세(걷기/돌진 예고/돌진/헐떡임/줍기/먹기, 손 IK 포함) → `Blender/output/pig_pose_*.jpg`
-- `Blender/tools/preview_chichi_jw.py`: Chichimonster 게다리춤(손은 뒷머리 IK)과 Jwmonster 포복/발목 잡기/죽음
+- `Blender/tools/preview_chichi_jw.py`: Chichimonster 게다리춤(손은 뒷머리 IK)과 Jwmonster 거미 기어가기(팔다리 모두 IK)/경련/발목 잡기/죽음
   → `Blender/output/chichi_pose_*.jpg`, `jw_pose_*.jpg`
 
 아이콘/효과음: `python3 Blender/tools/make_item_icons.py` (활/화살 아이콘), `python3 Sounds/tools/make_bow_sfx.py` (활 소리),

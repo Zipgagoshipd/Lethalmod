@@ -7,7 +7,7 @@ Five disturbingly human monsters, exactly as tall as you, each wearing a real fa
 - **Pigmonster** — a grinning, morbidly obese glutton in glasses. It eats the scrap you left on the floor and
   body-slams you with its belly.
 - **Chichimonster** — hands behind its head as if surrendering, it crab-dances after you. Its dance is contagious.
-- **Jwmonster** — it never stands up. It crawls across the floor and grabs your ankles when you look away.
+- **Jwmonster** — it never stands up. It skitters across the floor like a spider and grabs your ankles when you look away.
 
 ## Jeongmonster
 
@@ -82,10 +82,11 @@ Tip: if it starts *walking* toward you, grab some scrap. Losing your loot beats 
 ## Jwmonster
 
 - **Exactly one per round** inside the facility. It never spawns naturally.
-- It **never stands up**: it drags itself across the floor on its elbows, head raised, watching your feet.
+- It **never stands up**: it scuttles **like a spider** on its hands and the tips of its toes, body hanging low,
+  elbows and knees jutting up. It moves in jerky bursts — freeze, snap its head sideways, dart forward.
   It is low and easy to miss behind furniture. **Look down.**
-- **It is shy.** While someone is looking at it, it crawls slowly. The moment nobody is looking, it **scuttles across
-  the floor terrifyingly fast**.
+- **It is shy.** While someone is looking at it, it creeps slowly. The moment nobody is looking, it **skitters across
+  the floor terrifyingly fast**, and within about 3 m it **pounces**.
 - If it reaches you it **grabs your ankle**: you cannot walk away for a couple of seconds and it **bites** (3 bites,
   12 damage each). **Hit it and it lets go at once.**
 - After a grab it crawls away for a few seconds, then hunts again.
@@ -165,6 +166,7 @@ Use a mod manager (r2modman / Thunderstore Mod Manager). **Every player in the l
 | Jwmonster | SpawnDelayMin / Max | 40 / 140 | seconds after landing for its spawn |
 | Jwmonster | Health | 4 | hit points |
 | Jwmonster | WatchedSpeed / UnwatchedSpeed | 1.8 / 5.5 | crawling speed while someone looks at it / while nobody does |
+| Jwmonster | LungeSpeed | 9 | speed of its final pounce (within about 3 m) |
 | Jwmonster | GrabRange / GrabTime | 1.3 / 2.4 | it grabs your ankle from this close, for this long |
 | Jwmonster | BiteDamage / Bites | 12 / 3 | damage per bite / bites per grab |
 | Jwmonster | RetreatTime / GrabCooldown | 4 / 6 | seconds it crawls away after a grab / between grabs |
