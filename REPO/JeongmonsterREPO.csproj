@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>JeongmonsterREPO</AssemblyName>
+    <RootNamespace>JeongmonsterREPO</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <!-- 참조 DLL 은 private 멤버를 public 으로 바꾼 것: unsafe 로 빌드해야 (UnverifiableCode) 게임의 Mono 가 접근 검사를 건너뜀 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Version>1.0.0</Version>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>embedded</DebugType>
+    <!-- 게임 DLL 들은 참조만 하고 빌드 결과물에 복사하지 않는다 -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <RestoreAdditionalProjectSources>https://nuget.bepinex.dev/v3/index.json</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" PrivateAssets="all" />
+    <PackageReference Include="UnityEngine.Modules" Version="2022.3.21" IncludeAssets="compile" PrivateAssets="all" />
+    <!-- NuGet 에 올라온 가장 최신 R.E.P.O. 참조 DLL (v0.4.4). 게임은 v0.5.x 지만 이 모드가 쓰는 부분은 그대로임 -->
+    <PackageReference Include="R.E.P.O.GameLibs.Steam" Version="0.4.4-ngd.0" PrivateAssets="all" />
+    <PackageReference Include="Zehs.REPOLib" Version="4.5.1" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- 모델/텍스처/소리: 리썰 판과 같은 파일 (Plugin/Jeongmonster/Assets) 을 DLL 안에 넣음 -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\jeongmonster_model.bin" LogicalName="JeongmonsterREPO.jeongmonster_model.bin" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\skin.jpg" LogicalName="JeongmonsterREPO.skin.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\clothes.jpg" LogicalName="JeongmonsterREPO.clothes.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\shoes.jpg" LogicalName="JeongmonsterREPO.shoes.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\scream.wav" LogicalName="JeongmonsterREPO.scream.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\birth.wav" LogicalName="JeongmonsterREPO.birth.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\yangmonster_model.bin" LogicalName="JeongmonsterREPO.yangmonster_model.bin" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\yang_skin.jpg" LogicalName="JeongmonsterREPO.yang_skin.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\yang_clothes.jpg" LogicalName="JeongmonsterREPO.yang_clothes.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\yang_voice_1.wav" LogicalName="JeongmonsterREPO.yang_voice_1.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\yang_voice_2.wav" LogicalName="JeongmonsterREPO.yang_voice_2.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\yang_voice_3.wav" LogicalName="JeongmonsterREPO.yang_voice_3.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\pigmonster_model.bin" LogicalName="JeongmonsterREPO.pigmonster_model.bin" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\pig_skin.jpg" LogicalName="JeongmonsterREPO.pig_skin.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\pig_clothes.jpg" LogicalName="JeongmonsterREPO.pig_clothes.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\pig_voice.wav" LogicalName="JeongmonsterREPO.pig_voice.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\pig_snort.wav" LogicalName="JeongmonsterREPO.pig_snort.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\pig_slam.wav" LogicalName="JeongmonsterREPO.pig_slam.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\chichimonster_model.bin" LogicalName="JeongmonsterREPO.chichimonster_model.bin" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\chichi_skin.jpg" LogicalName="JeongmonsterREPO.chichi_skin.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\chichi_clothes.jpg" LogicalName="JeongmonsterREPO.chichi_clothes.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\jwmonster_model.bin" LogicalName="JeongmonsterREPO.jwmonster_model.bin" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\jw_skin.jpg" LogicalName="JeongmonsterREPO.jw_skin.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\jw_clothes.jpg" LogicalName="JeongmonsterREPO.jw_clothes.jpg" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\bow_twang.wav" LogicalName="JeongmonsterREPO.bow_twang.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\bow_draw.wav" LogicalName="JeongmonsterREPO.bow_draw.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\arrow_hit.wav" LogicalName="JeongmonsterREPO.arrow_hit.wav" />
+    <EmbeddedResource Include="..\Plugin\Jeongmonster\Assets\arrow_nock.wav" LogicalName="JeongmonsterREPO.arrow_nock.wav" />
+  </ItemGroup>
+
+</Project>

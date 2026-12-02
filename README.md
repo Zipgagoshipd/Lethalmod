@@ -9,6 +9,8 @@
 
 썬더스토어용 설명(영문)은 [`Thunderstore/README.md`](Thunderstore/README.md) 에 있습니다.
 
+**R.E.P.O. 판**: 같은 괴물 다섯을 같은 행동 규칙으로 옮긴 R.E.P.O. 모드는 [`REPO/`](REPO/README.md) 에 있습니다 (`./build_repo.sh` 로 빌드).
+
 | Jeongmonster | Yangmonster | Yangmonster 조준 | Pigmonster | Pigmonster 얼굴 |
 |---|---|---|---|---|
 | ![jeong](Blender/output/preview_face_front.jpg) | ![yang](Blender/output/preview_yang_face_front.jpg) | ![archer](Blender/output/archer_full_side.jpg) | ![pig](Blender/output/preview_pig_front.jpg) | ![pigface](Blender/output/preview_pig_face_front.jpg) |
