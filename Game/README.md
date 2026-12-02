@@ -8,7 +8,8 @@
 ## 열기
 
 1. Unity Hub → **Add project from disk** → 이 `Game` 폴더를 고릅니다.
-   Unity **2022.3 LTS** 기준으로 만들었고, Unity 6 으로 열어도 됩니다(업그레이드를 물으면 진행).
+   Unity **2022.3.62f3 (LTS)** 기준입니다. 2022.3.62f1 은 Hub 에 보안 경고가 뜨는 버전이라 쓰지 마세요.
+   Unity 6 (6000.x) 으로 열어도 되게 맞춰 두었습니다(업그레이드를 물으면 진행).
 2. 처음 열면 가져오기(import)가 끝난 뒤 설정이 자동으로 한 번 돌아갑니다:
    리니어 색 공간, 빌드에 필요한 셰이더 포함, 빈 씬 `Assets/Scenes/Game.unity` 생성과 빌드 목록 등록.
    (다시 돌리려면 메뉴 **Jeongmonster → Run project setup again**)

@@ -50,8 +50,7 @@ namespace JeongHouse
             }
             Rb = gameObject.AddComponent<Rigidbody>();
             Rb.mass = Mass(kind);
-            Rb.drag = 0.05f;
-            Rb.angularDrag = 0.2f;
+            Compat.SetDamping(Rb, 0.05f, 0.2f);
             Rb.interpolation = RigidbodyInterpolation.Interpolate;
             Rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             Rb.isKinematic = hanging;
@@ -84,7 +83,7 @@ namespace JeongHouse
             Hanging = false;
             transform.SetParent(Game.I.Level.Root, true);
             Rb.isKinematic = false;
-            Rb.velocity = velocity;
+            Compat.SetVelocity(Rb, velocity);
             _thrownAt = Time.time;
         }
 
@@ -113,7 +112,7 @@ namespace JeongHouse
             gameObject.SetActive(true);
             Rb.isKinematic = false;
             Rb.interpolation = RigidbodyInterpolation.Interpolate;
-            Rb.velocity = velocity;
+            Compat.SetVelocity(Rb, velocity);
             Rb.angularVelocity = thrown ? Random.insideUnitSphere * 6f : Vector3.zero;
             _thrown = thrown;
             _thrownAt = Time.time;
@@ -225,7 +224,7 @@ namespace JeongHouse
                 go.AddComponent<BoxCollider>();
                 var rb = go.AddComponent<Rigidbody>();
                 rb.mass = 0.02f;
-                rb.velocity = Random.insideUnitSphere * 2f + Vector3.up * 1.5f;
+                Compat.SetVelocity(rb, Random.insideUnitSphere * 2f + Vector3.up * 1.5f);
                 Object.Destroy(go, 25f);
             }
         }

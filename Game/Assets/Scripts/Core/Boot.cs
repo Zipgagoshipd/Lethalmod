@@ -24,9 +24,9 @@ namespace JeongHouse
 
         private static void Start()
         {
-            if (Object.FindObjectOfType<Game>() != null) return;
-            foreach (Camera c in Object.FindObjectsOfType<Camera>()) Object.Destroy(c.gameObject);
-            foreach (Light l in Object.FindObjectsOfType<Light>()) Object.Destroy(l.gameObject);
+            if (Compat.FindOne<Game>() != null) return;
+            foreach (Camera c in Compat.FindAll<Camera>()) Object.Destroy(c.gameObject);
+            foreach (Light l in Compat.FindAll<Light>()) Object.Destroy(l.gameObject);
             AudioListener.pause = false;
             Time.timeScale = 1f;
             Game.Paused = false;

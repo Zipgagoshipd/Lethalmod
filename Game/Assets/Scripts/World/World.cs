@@ -485,7 +485,7 @@ namespace JeongHouse
             Sfx.Play("tv_click", transform.position, 0.7f);
             foreach (FlickerLight f in Game.I.Level.Lights)
                 if (f.Kind == "tv") f.ForcedOff = !On;
-            foreach (AudioSource s in FindObjectsOfType<AudioSource>())
+            foreach (AudioSource s in Compat.FindAll<AudioSource>())
                 if (s.clip != null && s.clip.name == "amb_tv") s.mute = !On;
         }
     }
