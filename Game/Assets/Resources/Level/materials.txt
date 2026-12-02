@@ -1,0 +1,781 @@
+[
+ {
+  "name": "books",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "brass",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 1.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "brick",
+  "tile": [
+   0.9,
+   0.9
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "brick_sooty",
+  "tile": [
+   0.9,
+   0.9
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "cardboard",
+  "tile": [
+   0.8,
+   0.8
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "ceramic",
+  "tile": [
+   0.6,
+   0.6
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "concrete",
+  "tile": [
+   2.5,
+   2.5
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "decal_blood",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "fade",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "decal_grime",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "fade",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.2,
+  "cull": true
+ },
+ {
+  "name": "decal_slime",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "fade",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "decal_tally",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "fade",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "decal_web",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "fade",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.0,
+  "cull": false
+ },
+ {
+  "name": "embers",
+  "tile": [
+   0.8,
+   0.8
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "emission": [
+   3.0,
+   1.2,
+   0.35
+  ],
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "glass",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "fade",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": false
+ },
+ {
+  "name": "ground",
+  "tile": [
+   3.0,
+   3.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "iron",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 1.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "mattress",
+  "tile": [
+   1.2,
+   1.2
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "paint_green",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "paint_white",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "pegboard",
+  "tile": [
+   1.2,
+   1.2
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "plaster",
+  "tile": [
+   2.0,
+   2.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "plaster_basement",
+  "tile": [
+   2.0,
+   2.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "plaster_wall",
+  "tile": [
+   5.6,
+   2.8
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": true,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "roof",
+  "tile": [
+   2.0,
+   2.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "rug",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "rug_blue",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "rust",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 1.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "sheet",
+  "tile": [
+   1.2,
+   1.2
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "siding",
+  "tile": [
+   2.0,
+   2.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "steel",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 1.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "stone",
+  "tile": [
+   1.5,
+   1.5
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "tiles_bath",
+  "tile": [
+   0.8,
+   0.8
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "tiles_checker",
+  "tile": [
+   1.2,
+   1.2
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "tiles_wall",
+  "tile": [
+   1.2,
+   1.2
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "velvet",
+  "tile": [
+   0.6,
+   0.6
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "velvet_green",
+  "tile": [
+   0.6,
+   0.6
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "wallpaper_damask",
+  "tile": [
+   5.6,
+   2.8
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": true,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "wallpaper_green",
+  "tile": [
+   5.6,
+   2.8
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": true,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "wallpaper_stripe",
+  "tile": [
+   5.6,
+   2.8
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": true,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "wood_dark",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "wood_floor",
+  "tile": [
+   2.0,
+   2.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "wood_mid",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ },
+ {
+  "name": "wood_raw",
+  "tile": [
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "normal": 1.0,
+  "mode": "opaque",
+  "wall": false,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 1.0,
+  "cull": true
+ }
+]

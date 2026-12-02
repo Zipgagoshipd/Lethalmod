@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compile-only check of the editor script (reference assemblies from the Unity3D.SDK package). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0618</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" IncludeAssets="compile" PrivateAssets="all" />
+    <Compile Include="../../../Game/Assets/Editor/**/*.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,595 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace JeongHouse
+{
+    internal interface IInteractable
+    {
+        bool CanInteract(Player p);
+        void Interact(Player p);
+    }
+
+    internal enum NoiseKind
+    {
+        Step,
+        Run,
+        Door,
+        Drop,
+        Crash,
+        Creak,
+        Voice,
+        Music,
+        Food,
+    }
+
+    /// <summary>Sounds the monsters can hear. Radius = how far it carries through open air.</summary>
+    internal static class Noise
+    {
+        public static event Action<Vector3, float, NoiseKind> Heard;
+
+        public static void Make(Vector3 pos, float radius, NoiseKind kind)
+        {
+            if (radius <= 0f) return;
+            Heard?.Invoke(pos, radius, kind);
+        }
+
+        public static void Clear() => Heard = null;
+    }
+
+    // ====================================================================== doors
+
+    internal class Door : MonoBehaviour, IInteractable
+    {
+        public float Sign = 1f, Angle = 95f;
+        public bool Small, StartRoomDoor;
+        public bool Locked;
+        public float Open;            // 0 closed .. 1 open
+        protected float _target, _speed = 1.6f;
+        private Quaternion _closed;
+        private float _nextCheck;
+        private AudioSource _src;
+
+        protected virtual void Awake()
+        {
+            _closed = transform.localRotation;
+            _src = Sfx.Attach(gameObject, Small ? 8f : 14f);
+        }
+
+        public bool IsOpen => _target > 0.5f;
+
+        public virtual bool CanInteract(Player p) => true;
+
+        public virtual void Interact(Player p)
+        {
+            if (Locked)
+            {
+                Sfx.PlayOn(_src, "door_locked", 0.8f);
+                Noise.Make(transform.position, 5f, NoiseKind.Door);
+                return;
+            }
+            SetOpen(!IsOpen, 1.6f, true);
+        }
+
+        public void SetOpen(bool open, float speed, bool byPlayer)
+        {
+            if (Locked && open) return;
+            if ((_target > 0.5f) == open) return;
+            _target = open ? 1f : 0f;
+            _speed = speed;
+            string clip = Small ? (open ? "cabinet_open" : "cabinet_close") : (open ? "door_open" : "door_close");
+            Sfx.PlayOn(_src, clip, speed > 2.5f ? 1f : 0.75f, Random.Range(0.92f, 1.06f));
+            if (byPlayer) Noise.Make(transform.position, Small ? 3f : (open ? 6f : 7f), NoiseKind.Door);
+        }
+
+        public void Snap(bool open)
+        {
+            _target = Open = open ? 1f : 0f;
+            Apply();
+        }
+
+        protected virtual void Update()
+        {
+            if (!Mathf.Approximately(Open, _target))
+            {
+                Open = Mathf.MoveTowards(Open, _target, Time.deltaTime * _speed);
+                Apply();
+            }
+            if (!Small && Time.time >= _nextCheck)
+            {
+                _nextCheck = Time.time + 0.2f;
+                MonsterCheck();
+            }
+        }
+
+        private void Apply()
+        {
+            float e = Open * Open * (3f - 2f * Open);
+            // the exporter keeps the house's handedness: opening towards local +Y (house) is a negative yaw here
+            transform.localRotation = _closed * Quaternion.Euler(0f, -Sign * Angle * e, 0f);
+        }
+
+        /// <summary>Monsters open doors in their way (fast, loud).</summary>
+        private void MonsterCheck()
+        {
+            if (Locked || IsOpen) return;
+            Vector3 c = transform.TransformPoint(new Vector3(0.45f, 1f, 0f));
+            foreach (Monster m in Monster.All)
+            {
+                if (m == null || !m.isActiveAndEnabled || m.Dead || !m.OpensDoors) continue;
+                Vector3 d = c - m.transform.position;
+                d.y = 0f;
+                if (d.sqrMagnitude < 1.5f * 1.5f && m.Moving && Vector3.Dot(m.Velocity.normalized, d.normalized) > 0.2f)
+                {
+                    SetOpen(true, 3.5f, false);
+                    return;
+                }
+            }
+        }
+    }
+
+    /// <summary>The front door: opens only when its three locks are gone. Opening it ends the game.</summary>
+    internal class FrontDoor : Door
+    {
+        public readonly List<Lock> Locks = new List<Lock>();
+
+        protected override void Awake()
+        {
+            base.Awake();
+            Locked = true;
+        }
+
+        public int LocksLeft
+        {
+            get
+            {
+                int n = 0;
+                foreach (Lock l in Locks)
+                    if (l != null && !l.Removed) n++;
+                return n;
+            }
+        }
+
+        public override void Interact(Player p)
+        {
+            Locked = LocksLeft > 0;
+            if (Locked)
+            {
+                Sfx.Play("door_rattle", transform.position + Vector3.up, 1f);
+                Noise.Make(transform.position, 10f, NoiseKind.Door);
+                p.Shake(0.4f, 0.15f);
+                return;
+            }
+            Game.I.BeginEscape(this);
+        }
+    }
+
+    /// <summary>One of the front door's locks. Each needs a specific item.</summary>
+    internal class Lock : MonoBehaviour, IInteractable
+    {
+        public string Kind = "padlock";
+        public FrontDoor Door;
+        public bool Removed;
+
+        public string NeedsItem => Kind == "padlock" ? "padkey" : Kind == "planks" ? "hammer" : "brasskey";
+
+        public bool CanInteract(Player p) => !Removed;
+
+        public void Interact(Player p)
+        {
+            if (Removed) return;
+            Item held = p.Held;
+            if (held == null || held.Kind != NeedsItem)
+            {
+                Sfx.Play(Kind == "planks" ? "plank_knock" : "lock_rattle", transform.position, 0.9f);
+                if (Door != null) Noise.Make(Door.transform.position, 6f, NoiseKind.Door);
+                return;
+            }
+            StartCoroutine(Unlock(p, held));
+        }
+
+        private System.Collections.IEnumerator Unlock(Player p, Item tool)
+        {
+            Removed = true;
+            Vector3 at = GetComponentInChildren<Renderer>() != null ? GetComponentInChildren<Renderer>().bounds.center : transform.position;
+            if (Kind == "padlock")
+            {
+                p.ConsumeHeld();
+                Sfx.Play("lock_turn", at, 1f);
+                yield return new WaitForSeconds(0.6f);
+                Sfx.Play("chain_fall", at, 1f);
+                Noise.Make(at, 10f, NoiseKind.Crash);
+                Drop(gameObject);
+            }
+            else if (Kind == "planks")
+            {
+                // pry the boards off one by one
+                var boards = new List<Transform>();
+                foreach (Transform c in transform) boards.Add(c);
+                Sfx.Play("plank_pry", at, 1f);
+                Noise.Make(at, 12f, NoiseKind.Crash);
+                p.Shake(0.5f, 0.2f);
+                yield return new WaitForSeconds(0.7f);
+                Sfx.Play("plank_pry", at + Vector3.down * 0.6f, 1f, 0.9f);
+                Noise.Make(at, 12f, NoiseKind.Crash);
+                Drop(gameObject);
+            }
+            else
+            {
+                p.ConsumeHeld();
+                Sfx.Play("lock_turn", at, 1f, 0.85f);
+                yield return new WaitForSeconds(0.35f);
+                Sfx.Play("lock_clunk", at, 1f);
+                Noise.Make(at, 6f, NoiseKind.Door);
+                gameObject.SetActive(false);
+            }
+            Game.I.OnLockRemoved(this);
+        }
+
+        /// <summary>The lock's parts fall to the floor as loose physics bodies.</summary>
+        private static void Drop(GameObject go)
+        {
+            go.layer = Layers.Item;
+            foreach (Collider c in go.GetComponentsInChildren<Collider>()) c.enabled = false;
+            var bc = go.AddComponent<BoxCollider>();
+            Bounds b = new Bounds(go.transform.position, Vector3.zero);
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+            bc.center = go.transform.InverseTransformPoint(b.center);
+            bc.size = new Vector3(Mathf.Max(0.05f, b.size.x), Mathf.Max(0.05f, b.size.y), Mathf.Max(0.05f, b.size.z));
+            var rb = go.AddComponent<Rigidbody>();
+            rb.mass = 2f;
+            rb.AddForce(new Vector3(Random.Range(-1f, 1f), 0.5f, 2f), ForceMode.Impulse);
+            rb.AddTorque(Random.onUnitSphere * 2f, ForceMode.Impulse);
+            go.AddComponent<SelfDestruct>().After = 30f;
+        }
+    }
+
+    internal class SelfDestruct : MonoBehaviour
+    {
+        public float After = 10f;
+        private void Start() => Destroy(gameObject, After);
+    }
+
+    internal class Drawer : MonoBehaviour, IInteractable
+    {
+        public float Slide = 0.35f;
+        private Vector3 _closed;
+        private float _open, _target;
+        private AudioSource _src;
+
+        private void Awake()
+        {
+            _closed = transform.localPosition;
+            _src = Sfx.Attach(gameObject, 7f);
+        }
+
+        public bool CanInteract(Player p) => true;
+
+        public void Interact(Player p)
+        {
+            _target = _target > 0.5f ? 0f : 1f;
+            Sfx.PlayOn(_src, _target > 0.5f ? "drawer_open" : "drawer_close", 0.8f, Random.Range(0.95f, 1.1f));
+            Noise.Make(transform.position, 3.5f, NoiseKind.Door);
+        }
+
+        private void Update()
+        {
+            if (Mathf.Approximately(_open, _target)) return;
+            _open = Mathf.MoveTowards(_open, _target, Time.deltaTime * 3f);
+            float e = _open * _open * (3f - 2f * _open);
+            transform.localPosition = _closed + transform.localRotation * new Vector3(0f, 0f, -Slide * e);
+        }
+    }
+
+    // ====================================================================== hiding
+
+    internal class HideSpot : MonoBehaviour, IInteractable
+    {
+        public string Type = "wardrobe";
+        public Vector3 Exit;
+        public bool HasExit;
+        public readonly List<Door> Doors = new List<Door>();
+        /// <summary>A monster saw the player get in.</summary>
+        public float SeenEnterAt = -99f;
+
+        private void Start()
+        {
+            if (Type != "bed" && transform.parent != null && transform.parent != Game.I.Level.Root)
+                foreach (Door d in transform.parent.GetComponentsInChildren<Door>(true))
+                    Doors.Add(d);
+            if (!HasExit)
+            {
+                Exit = transform.position + Front * 0.85f;
+                Exit.y = transform.position.y - 1.55f;
+            }
+            if (Type == "bed")
+            {
+                // the trigger the player looks at: the bed itself
+                Transform bed = FindBed();
+                if (bed != null) bed.gameObject.AddComponent<HideProxy>().Spot = this;
+            }
+        }
+
+        private Transform FindBed()
+        {
+            Collider[] hits = Physics.OverlapSphere(transform.position + Vector3.up * 0.3f, 0.6f, 1 << Layers.Level);
+            foreach (Collider c in hits)
+                if (c.transform.name.Contains("bed")) return c.transform;
+            return null;
+        }
+
+        /// <summary>The way the hidden player looks out (the house's "front" axis).</summary>
+        public Vector3 Front => -transform.forward;
+
+        public bool CanInteract(Player p) => p.HiddenIn == null;
+
+        public void Interact(Player p) => p.EnterHide(this);
+    }
+
+    /// <summary>Lets the player get under a bed by using the bed itself.</summary>
+    internal class HideProxy : MonoBehaviour, IInteractable
+    {
+        public HideSpot Spot;
+        public bool CanInteract(Player p) => Spot != null && p.HiddenIn == null;
+        public void Interact(Player p) => p.EnterHide(Spot);
+    }
+
+    // ====================================================================== props with life
+
+    internal class FlickerLight : MonoBehaviour
+    {
+        public Light L;
+        public float Base, Flicker;
+        public string Kind = "point";
+        private float _seed, _off, _nextBlink;
+        public bool ForcedOff;
+
+        public static FlickerLight Create(Transform t, Dictionary<string, string> tg)
+        {
+            var l = t.gameObject.AddComponent<Light>();
+            l.type = LightType.Point;
+            Vector3 c = Level.Vec(tg, "color", Vector3.one);
+            l.color = new Color(c.x, c.y, c.z);
+            l.intensity = Level.F(tg, "intensity", 1f) * 1.35f;
+            l.range = Level.F(tg, "range", 5f);
+            bool shadows = Level.F(tg, "shadows") > 0.5f;
+            l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            l.shadowStrength = 0.9f;
+            l.shadowBias = 0.03f;
+            l.shadowNormalBias = 0.3f;
+            l.renderMode = shadows ? LightRenderMode.ForcePixel : LightRenderMode.Auto;
+            var f = t.gameObject.AddComponent<FlickerLight>();
+            f.L = l;
+            f.Base = l.intensity;
+            f.Flicker = Level.F(tg, "flicker");
+            f.Kind = tg.TryGetValue("type", out string k) ? k : "point";
+            f._seed = Random.value * 100f;
+            return f;
+        }
+
+        private void Update()
+        {
+            if (L == null) return;
+            if (ForcedOff)
+            {
+                L.intensity = 0f;
+                return;
+            }
+            float t = Time.time + _seed;
+            float v = 1f;
+            switch (Kind)
+            {
+                case "tv":
+                    v = 0.55f + 0.45f * Mathf.PerlinNoise(t * 9f, 0f) * (Random.value > 0.97f ? 0.3f : 1f);
+                    L.color = Color.Lerp(new Color(0.5f, 0.6f, 1f), new Color(0.85f, 0.9f, 1f), Mathf.PerlinNoise(0f, t * 3f));
+                    break;
+                case "tube":
+                    if (Time.time >= _nextBlink)
+                    {
+                        _nextBlink = Time.time + Random.Range(0.4f, 6f);
+                        _off = Random.value < 0.6f ? Random.Range(0.04f, 0.35f) : 0f;
+                    }
+                    if (_off > 0f)
+                    {
+                        _off -= Time.deltaTime;
+                        v = Random.value < 0.5f ? 0.05f : 0.6f;
+                    }
+                    break;
+                default:
+                    if (Flicker > 0f)
+                    {
+                        float n = Mathf.PerlinNoise(t * (Flicker > 0.4f ? 7f : 2.5f), _seed);
+                        v = 1f - Flicker * 0.6f + Flicker * 0.6f * n;
+                        if (Flicker < 0.4f && Random.value < 0.002f) _off = 0.12f;
+                        if (_off > 0f)
+                        {
+                            _off -= Time.deltaTime;
+                            v *= 0.15f;
+                        }
+                    }
+                    break;
+            }
+            L.intensity = Base * v * Game.LightScale;
+        }
+    }
+
+    internal class AmbientSound : MonoBehaviour
+    {
+        public static void Create(Transform t, string kind)
+        {
+            AudioClip c = Res.Clip("amb_" + kind);
+            if (c == null) return;
+            var s = t.gameObject.AddComponent<AudioSource>();
+            s.clip = c;
+            s.loop = true;
+            s.spatialBlend = 1f;
+            s.rolloffMode = AudioRolloffMode.Linear;
+            s.minDistance = 1f;
+            s.maxDistance = kind == "clock" ? 14f : kind == "boiler" ? 12f : 8f;
+            s.volume = kind == "tv" ? 0.35f : 0.6f;
+            s.dopplerLevel = 0f;
+            s.time = Random.Range(0f, c.length * 0.9f);
+            s.Play();
+            t.gameObject.AddComponent<AmbientSound>();
+        }
+    }
+
+    internal class TvScreen : MonoBehaviour, IInteractable
+    {
+        private Material _mat;
+        private Texture2D _noise;
+        private Color32[] _px;
+        private float _next;
+        public bool On = true;
+
+        private void Start()
+        {
+            var r = GetComponent<MeshRenderer>();
+            if (r == null) return;
+            _mat = new Material(r.sharedMaterial);
+            r.sharedMaterial = _mat;
+            _noise = new Texture2D(96, 72, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
+            _px = new Color32[96 * 72];
+            _mat.EnableKeyword("_EMISSION");
+            _mat.SetTexture("_EmissionMap", _noise);
+            _mat.SetTexture("_MainTex", _noise);
+        }
+
+        private void Update()
+        {
+            if (_mat == null || Time.time < _next) return;
+            _next = Time.time + 1f / 20f;
+            if (!On)
+            {
+                _mat.SetColor("_EmissionColor", Color.black);
+                return;
+            }
+            int roll = Random.Range(0, 72);
+            for (int i = 0; i < _px.Length; i++)
+            {
+                byte v = (byte)Random.Range(20, 230);
+                if ((i / 96 + roll) % 72 < 3) v = (byte)Mathf.Min(255, v + 40);
+                _px[i] = new Color32(v, v, (byte)Mathf.Min(255, v + 10), 255);
+            }
+            _noise.SetPixels32(_px);
+            _noise.Apply(false);
+            _mat.SetColor("_EmissionColor", new Color(0.9f, 0.95f, 1.1f) * Random.Range(0.75f, 1f));
+        }
+
+        public bool CanInteract(Player p) => true;
+
+        public void Interact(Player p)
+        {
+            On = !On;
+            Sfx.Play("tv_click", transform.position, 0.7f);
+            foreach (FlickerLight f in Game.I.Level.Lights)
+                if (f.Kind == "tv") f.ForcedOff = !On;
+            foreach (AudioSource s in FindObjectsOfType<AudioSource>())
+                if (s.clip != null && s.clip.name == "amb_tv") s.mute = !On;
+        }
+    }
+
+    internal class ClockPart : MonoBehaviour
+    {
+        public bool Pendulum;
+        private Quaternion _base;
+        private float _lastTick;
+
+        private void Start() => _base = transform.localRotation;
+
+        private void Update()
+        {
+            if (Pendulum)
+            {
+                float a = Mathf.Sin(Time.time * Mathf.PI) * 9f;
+                transform.localRotation = _base * Quaternion.Euler(0f, 0f, a);
+            }
+            else
+            {
+                // hands: slow sweep (real time is not important; it should just move)
+                transform.localRotation = _base * Quaternion.Euler(0f, 0f, -Time.time * 6f);
+            }
+        }
+    }
+
+    /// <summary>The hall chandelier. The brass key hangs from it; hitting it knocks the key down.</summary>
+    internal class Chandelier : MonoBehaviour
+    {
+        private Quaternion _base;
+        private Vector2 _swing, _vel;
+        private Item _key;
+        private Transform _string;
+
+        private void Start()
+        {
+            _base = transform.localRotation;
+            var sc = gameObject.AddComponent<SphereCollider>();
+            sc.center = new Vector3(0f, -0.45f, 0f);
+            sc.radius = 0.38f;
+            gameObject.layer = Layers.Dynamic;
+            _key = GetComponentInChildren<Item>(true);
+            foreach (Transform c in transform)
+                if (c.name.Contains("keystring")) _string = c;
+        }
+
+        public void Hit(Vector3 dir, float strength)
+        {
+            _vel += new Vector2(dir.z, -dir.x) * strength * 30f;
+            Sfx.Play("chandelier", transform.position + Vector3.down * 0.4f, 0.9f);
+            Noise.Make(transform.position, 9f, NoiseKind.Crash);
+            if (_key != null && _key.transform.parent == transform)
+            {
+                _key.Release(dir * 1.5f);
+                if (_string != null) _string.gameObject.SetActive(false);
+                _key = null;
+            }
+        }
+
+        private void OnCollisionEnter(Collision c)
+        {
+            if (c.relativeVelocity.magnitude > 2f) Hit(c.relativeVelocity.normalized, c.relativeVelocity.magnitude / 8f);
+        }
+
+        private void Update()
+        {
+            _vel += -_swing * 6f * Time.deltaTime;
+            _vel *= Mathf.Exp(-0.6f * Time.deltaTime);
+            _swing += _vel * Time.deltaTime;
+            float idle = Mathf.Sin(Time.time * 0.7f) * 0.6f;
+            transform.localRotation = _base * Quaternion.Euler(_swing.x + idle, 0f, _swing.y);
+        }
+    }
+
+    internal class Rocker : MonoBehaviour
+    {
+        private Quaternion _base;
+        private float _phase, _nextCreak;
+        public float Amount = 1f;
+
+        private void Start() => _base = transform.localRotation;
+
+        private void Update()
+        {
+            _phase += Time.deltaTime * 1.7f;
+            float a = Mathf.Sin(_phase) * 6f * Amount;
+            transform.localRotation = _base * Quaternion.Euler(a, 0f, 0f);
+            if (Time.time >= _nextCreak && Mathf.Abs(Mathf.Sin(_phase)) > 0.98f)
+            {
+                _nextCreak = Time.time + 1.2f;
+                Sfx.Play("rocker_creak", transform.position, 0.35f, Random.Range(0.9f, 1.1f));
+            }
+        }
+    }
+
+    internal class Piano : MonoBehaviour, IInteractable
+    {
+        public bool CanInteract(Player p) => true;
+
+        public void Interact(Player p)
+        {
+            Sfx.Play("piano_" + Random.Range(0, 4), transform.position + Vector3.up, 1f);
+            Noise.Make(transform.position, 22f, NoiseKind.Music);
+        }
+    }
+}

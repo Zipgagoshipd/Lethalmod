@@ -1,0 +1,188 @@
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace JeongHouse
+{
+    /// <summary>
+    /// Yangmonster: the archer upstairs. It never stops talking (one of its three lines, a two-second pause, another).
+    /// When it sees you it walks into range, stops, draws for a second and shoots, again and again.
+    /// Its arrows hit whatever is in the way (other monsters too). It is fragile: any hit kills it,
+    /// and then it drops its bow with three arrows.
+    /// </summary>
+    internal partial class Yang : Monster
+    {
+        internal const int Roaming = 0, Approaching = 1, Shooting = 2;
+        private const float DrawTime = 1.0f, RecoverTime = 1.6f, ShootRange = 12f, SightRange = 18f, ArrowSpeed = 26f;
+
+        public Transform Bow, NockedArrow;
+        private float _drawStart = float.MaxValue;
+        private float _releaseTime = -100f;
+        private float _lostSight, _nextVoiceAt;
+        private int _lastVoice = -1;
+        private Vector3 _lastTargetPos, _targetVel;
+
+        public override bool IsHunting => State != Roaming;
+
+        protected override void OnBuilt()
+        {
+            MaxHealth = Health = 40f;
+            Storeys = "U";
+            var bow = new GameObject("YangBow") { layer = Layers.Monster };
+            bow.transform.SetParent(transform, false);
+            bow.transform.localScale = Vector3.one * 1.15f * BowVisuals.UnitScale;
+            BowVisuals.CreateBow(bow.transform, true);
+            Bow = bow.transform;
+            var nocked = new GameObject("YangNockedArrow") { layer = Layers.Monster };
+            nocked.transform.SetParent(transform, false);
+            nocked.transform.localScale = Vector3.one * BowVisuals.UnitScale;
+            BowVisuals.CreateArrow(nocked.transform);
+            nocked.SetActive(false);
+            NockedArrow = nocked.transform;
+            BowVisuals.ApplyMaterials(bow);
+            BowVisuals.ApplyMaterials(nocked);
+        }
+
+        protected override void OnDayReset()
+        {
+            _drawStart = float.MaxValue;
+            _lostSight = 0f;
+        }
+
+        protected override void Think(float dt)
+        {
+            VoiceTick();
+            Player p = P;
+            if (Stunned)
+            {
+                Halt();
+                if (State == Shooting) _drawStart = Time.time + 0.4f;
+                return;
+            }
+            if (State == Roaming)
+            {
+                if (Alive(p) && CanSee(p, SightRange, 0.1f))
+                {
+                    GoState(Approaching, p);
+                    return;
+                }
+                if (HeardRecently(0.2f) && SameStorey(_noisePos)) MoveTo(_noisePos, 2.2f);
+                else Roam(1.8f);
+                return;
+            }
+            if (!Alive(Target) || Target.Hidden)
+            {
+                GoState(Roaming);
+                return;
+            }
+            Vector3 tp = Target.transform.position;
+            Vector3 v = (tp - _lastTargetPos) / Mathf.Max(1e-3f, dt);
+            _lastTargetPos = tp;
+            if (v.sqrMagnitude < 400f) _targetVel = Vector3.Lerp(_targetVel, v, 1f - Mathf.Exp(-6f * dt));
+            bool sees = CanSee(Target, SightRange + 6f, -0.3f);
+            _lostSight = sees ? 0f : _lostSight + dt;
+            if (_lostSight > 8f)
+            {
+                GoState(Roaming);
+                return;
+            }
+            float dist = Vector3.Distance(Feet, tp);
+            if (State == Shooting)
+            {
+                Halt();
+                FaceTowards(tp, 300f);
+                if ((!sees && _lostSight > 1.2f) || dist > ShootRange + 4f) GoState(Approaching, Target);
+                else if (Time.time >= _drawStart + DrawTime) TryShoot();
+            }
+            else
+            {
+                if (sees && dist <= ShootRange)
+                {
+                    Halt();
+                    GoState(Shooting, Target);
+                    return;
+                }
+                MoveTo(sees ? tp : _lastSeenPos, 2.6f);
+            }
+        }
+
+        private void TryShoot()
+        {
+            Player t = Target;
+            if (!Alive(t)) return;
+            Vector3 origin = ArrowOrigin();
+            Vector3 aim = t.HeadPos + Vector3.down * 0.35f;
+            if (Physics.Linecast(origin, aim, Layers.Solid, QueryTriggerInteraction.Ignore))
+            {
+                _drawStart = Time.time - DrawTime + 0.3f;
+                return;
+            }
+            float flight = Vector3.Distance(origin, aim) / ArrowSpeed;
+            aim += _targetVel * (flight * 0.6f);
+            aim += Vector3.up * (0.5f * 5f * flight * flight);
+            Vector3 dir = (aim - origin).normalized;
+            const float spread = 1.6f;
+            Vector3 side = Vector3.Cross(Vector3.up, dir);
+            if (side.sqrMagnitude < 1e-6f) side = transform.right;
+            dir = Quaternion.AngleAxis(Random.Range(-spread, spread), Vector3.up) * Quaternion.AngleAxis(Random.Range(-spread, spread), side.normalized) * dir;
+            Arrows.Fire(origin, dir, ArrowSpeed, this);
+            _drawStart = Time.time + RecoverTime;
+            _releaseTime = Time.time;
+        }
+
+        protected override void OnStateChanged(int oldState, int newState)
+        {
+            _drawStart = newState == Shooting ? Time.time + 0.3f : float.MaxValue;
+            if (newState == Shooting) PlaySfx(Sounds.BowDraw, 0.8f);
+            if (newState == Roaming) StopRoam();
+        }
+
+        protected override void OnNoise(Vector3 pos, float radius, NoiseKind kind)
+        {
+            if (State == Roaming && SameStorey(pos)) StopRoam();
+        }
+
+        /// <summary>Fragile: any thrown thing kills it.</summary>
+        protected override void OnItemHit(Item it, Vector3 relVel, bool head) => Damage(MaxHealth * 10f, relVel.normalized);
+
+        protected override void OnHurt(Vector3 dir)
+        {
+            if (State == Roaming && Alive(P)) GoState(Approaching, P);
+        }
+
+        protected override void OnDeath()
+        {
+            _drawStart = float.MaxValue;
+            if (Voice != null)
+            {
+                Voice.Stop();
+                if (Sounds.YangVoices.Count > 0)
+                {
+                    Voice.pitch = 0.72f;
+                    Voice.PlayOneShot(Sounds.YangVoices[Random.Range(0, Sounds.YangVoices.Count)], 1f);
+                }
+            }
+            SetBowVisible(false);
+            Vector3 pos = (Bow != null ? Bow.position : Feet + Vector3.up) + Vector3.up * 0.2f;
+            Item bow = JeongHouse.Bow.Create(pos, 3);
+            Game.I.Level.Items.Add(bow);
+            Body.enabled = false;
+        }
+
+        private void VoiceTick()
+        {
+            if (Dead || Voice == null || Sounds.YangVoices.Count == 0) return;
+            if (Voice.isPlaying || Time.time < _nextVoiceAt) return;
+            var voices = Sounds.YangVoices;
+            int i = Random.Range(0, voices.Count);
+            if (voices.Count > 1 && i == _lastVoice) i = (i + 1 + Random.Range(0, voices.Count - 1)) % voices.Count;
+            _lastVoice = i;
+            AudioClip clip = voices[i];
+            Voice.loop = false;
+            Voice.clip = clip;
+            Voice.volume = 1f;
+            Voice.pitch = Stunned ? 0.85f : 1f;
+            Voice.Play();
+            _nextVoiceAt = Time.time + clip.length / Voice.pitch + 2f;
+        }
+    }
+}
