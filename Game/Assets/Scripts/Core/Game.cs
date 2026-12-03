@@ -69,6 +69,7 @@ namespace JeongHouse
             Ui = gameObject.AddComponent<Ui>();
             SpawnMonsters();
             SpawnRats();
+            LogState();
             ShowTitle();
         }
 
@@ -105,6 +106,17 @@ namespace JeongHouse
             foreach (Transform z in Level.RatZones)
                 for (int i = 0; i < 3; i++)
                     Rat.Spawn(z.position + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f)));
+        }
+
+        /// <summary>One line in the Console that tells whether the nav mesh and the monsters came up.</summary>
+        private void LogState()
+        {
+            NavMeshTriangulation tri = NavMesh.CalculateTriangulation();
+            var parts = new List<string>();
+            foreach (Monster m in _monsters)
+                if (m != null) parts.Add(m.Kind + (m.Agent != null && m.Agent.isOnNavMesh ? " ok" : " OFF-MESH"));
+            Debug.Log($"[Jeongmonster] level objects {Level.Root.childCount}, rooms {Level.Rooms.Count}, items {Level.Items.Count}, " +
+                      $"nav mesh {tri.indices.Length / 3} triangles, monsters: {string.Join(", ", parts)}");
         }
 
         public void SpawnBabyJeong(Vector3 pos, float yaw)

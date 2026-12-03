@@ -69,6 +69,20 @@ namespace JeongHouse
             Vector3 headRot = new Vector3(4f + Mathf.Sin(now * 0.9f) * 5f, Mathf.Sin(now * 0.55f) * 25f, 14f + Mathf.Sin(now * 0.7f) * 6f);
             if (now < _twitchUntil) headRot += _twitch;
 
+            if (s == Roaming || s == Fed || s == Investigating || s == Searching)
+            {
+                // never quite human, even when it is just walking around: hunched, arms hanging, head lolling
+                Add(_spine, 7f);
+                Add(_chest, 6f);
+                Set(_upArmL, sn * armAmp * 0.35f + 4f, 0f, -3f);
+                Set(_upArmR, -sn * armAmp * 0.35f + 4f, 0f, 3f);
+                Set(_loArmL, -8f);
+                Set(_loArmR, -8f);
+                headRot.z += 16f;
+                headRot.x += 6f;
+                Set(_jaw, 7f + Mathf.Sin(now * 1.7f) * 3f);
+            }
+
             Vector3? lookPos = null;
             if (s == Staring || s == Stalking || s == Rushing)
             {

@@ -38,7 +38,10 @@ namespace JeongHouse
             _itemHold = new GameObject("ItemHold").transform;
             _itemHold.SetParent(_handR != null ? _handR : ModelRoot, false);
             _itemHold.localPosition = new Vector3(-0.02f, -0.08f, 0.05f);
+            _snack = Props.GnawedBone(_itemHold);
         }
+
+        private Transform _snack;
 
         /// <summary>Puts an item in its stomach from the start (the padlock key).</summary>
         public void FeedAtStart(Item it)
@@ -304,6 +307,8 @@ namespace JeongHouse
         protected override void LateUpdate()
         {
             base.LateUpdate();
+            // gnawing a bone whenever its hands are free
+            if (_snack != null) _snack.gameObject.SetActive(!Dead && State != Eating && State != Charging);
             if (!Dead && ModelRoot != null)
             {
                 float target = FullScale * _sizeK;

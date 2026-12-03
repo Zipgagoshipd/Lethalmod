@@ -40,11 +40,14 @@ namespace JeongHouse
             NockedArrow = nocked.transform;
             BowVisuals.ApplyMaterials(bow);
             BowVisuals.ApplyMaterials(nocked);
+            FindBowParts();               // the bow follows the left hand only once its parts are known
+            if (_chest != null) Props.Quiver(_chest);
         }
 
         protected override void OnDayReset()
         {
             _drawStart = float.MaxValue;
+            if (!Dead) SetBowVisible(true);
             _lostSight = 0f;
         }
 
