@@ -11,7 +11,7 @@ namespace JeongHouse
     {
         private static Atmosphere _i;
         private Light _moon;
-        private float _moonBase = 0.06f, _nextBolt, _flash;
+        private float _moonBase = 0.22f, _nextBolt, _flash;
         private AudioSource _rain, _wind;
         private readonly List<ParticleSystem> _windowRain = new List<ParticleSystem>();
         private ParticleSystem _outsideRain;
@@ -26,16 +26,16 @@ namespace JeongHouse
         private void Build(Level level)
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.028f, 0.032f, 0.045f);
-            RenderSettings.ambientEquatorColor = new Color(0.02f, 0.019f, 0.02f);
-            RenderSettings.ambientGroundColor = new Color(0.012f, 0.011f, 0.011f);
+            RenderSettings.ambientSkyColor = new Color(0.075f, 0.085f, 0.11f);
+            RenderSettings.ambientEquatorColor = new Color(0.055f, 0.053f, 0.058f);
+            RenderSettings.ambientGroundColor = new Color(0.03f, 0.028f, 0.028f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.012f, 0.013f, 0.017f);
-            RenderSettings.fogDensity = 0.045f;
+            RenderSettings.fogColor = new Color(0.025f, 0.028f, 0.036f);
+            RenderSettings.fogDensity = 0.028f;
             RenderSettings.skybox = null;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.reflectionIntensity = 0.6f;
+            RenderSettings.reflectionIntensity = 0.8f;
 
             var moonGo = new GameObject("Moon");
             moonGo.transform.SetParent(transform, false);
@@ -71,7 +71,7 @@ namespace JeongHouse
             _wind = Sfx.Loop(gameObject, "wind_loop", 0.18f);
 
             // rain behind every window
-            foreach (Vector3 w in WindowSpots(level)) _windowRain.Add(MakeRain(w, new Vector3(3f, 0.1f, 3f), 260f, transform));
+            foreach (Vector3 w in WindowSpots(level)) _windowRain.Add(MakeRain(w, new Vector3(3.2f, 0.1f, 3.2f), 700f, transform));
             _outsideRain = MakeRain(Vector3.zero, new Vector3(30f, 0.1f, 30f), 4000f, transform);
             _outsideRain.gameObject.SetActive(false);
             _nextBolt = Time.time + Random.Range(8f, 20f);
@@ -87,12 +87,29 @@ namespace JeongHouse
                 {
                     Vector3 c = t.TransformPoint(bc.center);
                     Vector3 outward = c.x < 0.5f ? Vector3.left : c.x > 13.5f ? Vector3.right : c.z < 0.5f ? Vector3.back : Vector3.forward;
-                    yield return c + outward * 1.7f + Vector3.up * 2.5f;
+                    yield return c + outward * 1.9f + Vector3.up * 3.2f;
                 }
             }
         }
 
         private static Material _rainMat;
+        private static readonly Color RainColor = new Color(0.55f, 0.6f, 0.7f, 0.28f);
+
+        /// <summary>A soft vertical streak (bright core, faded ends) for the stretched rain particles.</summary>
+        private static Texture2D StreakTexture()
+        {
+            const int W = 8, H = 64;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "rain_streak" };
+            for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float u = (x + 0.5f) / W * 2f - 1f, v = (y + 0.5f) / H;
+                float a = Mathf.Clamp01(1f - u * u) * Mathf.Sin(v * Mathf.PI) * Mathf.Lerp(0.6f, 1f, v);
+                t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+            t.Apply();
+            return t;
+        }
 
         private static ParticleSystem MakeRain(Vector3 pos, Vector3 box, float rate, Transform parent)
         {
@@ -104,22 +121,20 @@ namespace JeongHouse
             var main = ps.main;
             main.duration = 1f;
             main.loop = true;
-            main.startLifetime = 0.9f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.6f);
             main.startSpeed = 0f;
-            main.startSize3D = true;
-            main.startSizeX = 0.012f;
-            main.startSizeY = 0.5f;
-            main.startSizeZ = 0.012f;
-            main.startColor = new Color(0.55f, 0.6f, 0.7f, 0.22f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.008f, 0.016f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.55f), new Color(1f, 1f, 1f, 1f));
             main.gravityModifier = 0f;
-            main.maxParticles = 6000;
+            main.maxParticles = 8000;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.prewarm = true;
             var vel = ps.velocityOverLifetime;
             vel.enabled = true;
             vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = new ParticleSystem.MinMaxCurve(-1.2f);
-            vel.y = new ParticleSystem.MinMaxCurve(-11f);
-            vel.z = new ParticleSystem.MinMaxCurve(0.4f);
+            vel.x = new ParticleSystem.MinMaxCurve(-1.6f, -1.0f);
+            vel.y = new ParticleSystem.MinMaxCurve(-13f, -11f);
+            vel.z = new ParticleSystem.MinMaxCurve(0.2f, 0.6f);
             var em = ps.emission;
             em.rateOverTime = rate;
             var sh = ps.shape;
@@ -127,14 +142,16 @@ namespace JeongHouse
             sh.scale = box;
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.renderMode = ParticleSystemRenderMode.Stretch;
-            r.velocityScale = 0.06f;
-            r.lengthScale = 2f;
+            r.velocityScale = 0.04f;
+            r.lengthScale = 1f;
+            r.cameraVelocityScale = 0f;
             if (_rainMat == null)
             {
-                Shader sh2 = Shader.Find("Legacy Shaders/Particles/Alpha Blended") ?? Shader.Find("Particles/Standard Unlit") ?? Shader.Find("Sprites/Default");
-                _rainMat = new Material(sh2);
-                _rainMat.SetColor("_TintColor", new Color(0.5f, 0.55f, 0.65f, 0.35f));
-                _rainMat.color = new Color(0.6f, 0.65f, 0.75f, 0.35f);
+                Shader shader = Shader.Find("JeongHouse/Particle");
+                if (shader == null) shader = Resources.Load<Shader>("Shaders/JHParticle");
+                _rainMat = new Material(shader) { name = "Rain" };
+                _rainMat.mainTexture = StreakTexture();
+                _rainMat.color = RainColor;
             }
             r.sharedMaterial = _rainMat;
             r.shadowCastingMode = ShadowCastingMode.Off;
@@ -174,7 +191,15 @@ namespace JeongHouse
                 StartCoroutine(Bolt());
             }
             _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 6f);
-            _moon.intensity = _moonBase + _flash * 1.6f;
+            _moon.intensity = _moonBase + _flash * 2.2f;
+            if (_rainMat != null)
+            {
+                Color c = RainColor;
+                c.a = Mathf.Clamp01(RainColor.a + _flash * 0.6f);
+                _rainMat.color = Color.Lerp(c, new Color(0.85f, 0.9f, 1f, c.a), _flash);
+            }
+            Material glass = Mats.Get("glass");
+            if (glass != null) glass.mainTextureOffset = new Vector2(0f, Time.time * 0.035f);
             if (_outsideRain.gameObject.activeSelf && Player.I != null)
             {
                 Vector3 p = Player.I.Cam.transform.position;

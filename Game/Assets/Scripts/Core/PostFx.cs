@@ -25,10 +25,10 @@ namespace JeongHouse
                 return;
             }
             Player p = Player.I;
-            float exposure = Mathf.Lerp(0.75f, 2.1f, Settings.Brightness);
+            float exposure = Mathf.Lerp(1.3f, 4.2f, Settings.Brightness);
             _mat.SetFloat("_Exposure", exposure);
-            _mat.SetFloat("_Grain", 0.085f);
-            _mat.SetFloat("_Vignette", 0.15f);
+            _mat.SetFloat("_Grain", 0.045f);
+            _mat.SetFloat("_Vignette", 0.1f);
             _mat.SetFloat("_Aberration", 0.0018f);
             _mat.SetFloat("_Pain", p != null ? p.Pain : 0f);
             _mat.SetFloat("_Hurt", p != null ? p.HurtFlash * 0.7f : 0f);

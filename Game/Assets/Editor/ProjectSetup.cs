@@ -29,7 +29,7 @@ namespace JeongHouse.EditorTools
             PlayerSettings.productName = "Jeongmonster";
             PlayerSettings.companyName = "Jeongmonster";
             AlwaysInclude("Standard");
-            AlwaysInclude("Legacy Shaders/Particles/Alpha Blended");
+            AlwaysInclude("JeongHouse/Particle");
             AlwaysInclude("Hidden/JeongHouse/Post");
             EnsureScene();
         }

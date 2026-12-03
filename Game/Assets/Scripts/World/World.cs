@@ -351,8 +351,8 @@ namespace JeongHouse
             l.type = LightType.Point;
             Vector3 c = Level.Vec(tg, "color", Vector3.one);
             l.color = new Color(c.x, c.y, c.z);
-            l.intensity = Level.F(tg, "intensity", 1f) * 1.35f;
-            l.range = Level.F(tg, "range", 5f);
+            l.intensity = Level.F(tg, "intensity", 1f) * 2.4f;
+            l.range = Level.F(tg, "range", 5f) * 1.8f;
             bool shadows = Level.F(tg, "shadows") > 0.5f;
             l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
             l.shadowStrength = 0.9f;

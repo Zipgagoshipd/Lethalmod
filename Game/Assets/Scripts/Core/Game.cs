@@ -155,9 +155,19 @@ namespace JeongHouse
         public void StartNewGame()
         {
             Day = 1;
-            ResetWorld(true);
             Ui.Mode = Ui.Screen.None;
+            Ui.FadeTo(1f, 1.0f);
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
             if (_flow != null) StopCoroutine(_flow);
+            _flow = StartCoroutine(NewGame());
+        }
+
+        private IEnumerator NewGame()
+        {
+            yield return new WaitForSeconds(1.1f);
+            Now = Phase.Intro;
+            ResetWorld(true);
             _flow = StartCoroutine(DayStart(true));
         }
 
@@ -189,45 +199,82 @@ namespace JeongHouse
             Player.ResetForDay();
             Player.State = Player.Mode.Cutscene;
             Player.CC.enabled = false;
+            Player.Flashlight.enabled = false;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
-            Transform spawn = Level.Spawns.TryGetValue("player", out Transform sp) ? sp : null;
-            Vector3 lie = spawn != null ? spawn.position : _standPoint + Vector3.up;
+            Ui.FadeTo(1f, 0.01f);
             Transform cam = Player.Cam.transform;
-            Vector3 tally = new Vector3(0.16f, lie.y + 0.5f, 8.85f);
-            Ui.FadeTo(0f, first ? 4f : 3f);
-            Sfx.Play2D(first ? "wake" : "gasp", first ? 0.6f : 0.9f);
-            float t = 0f, dur = 5.5f;
-            Vector3 sit = lie + new Vector3(0.25f, 0.45f, -0.6f);
-            while (t < dur)
+            Transform spawn = Level.Spawns.TryGetValue("player", out Transform sp) ? sp : null;
+            // eyes just above the pillow, head towards the headboard (+z)
+            Vector3 lieEye = spawn != null ? spawn.position + new Vector3(0f, 0.21f, 0.14f) : _standPoint + Vector3.up;
+            Quaternion lieRot = Quaternion.LookRotation(Vector3.up, Vector3.forward);
+            cam.SetPositionAndRotation(lieEye, lieRot);
+
+            // 1) "n일차"
+            Ui.ShowDay(Day);
+            Sfx.Play2D(first ? "wake" : "day", 0.8f);
+            yield return new WaitForSeconds(2.8f);
+            Ui.HideDay();
+            yield return new WaitForSeconds(0.7f);
+
+            // 2) the eyes open (a slow blink), still lying on the back
+            Sfx.Play2D("gasp", first ? 0.4f : 0.8f);
+            float t = 0f;
+            bool blinked = false, opened = false;
+            Ui.FadeTo(0.3f, 1.2f);
+            Quaternion roomGlance = Quaternion.LookRotation(new Vector3(0.45f, 1f, -0.35f).normalized, Vector3.forward);
+            while (t < 2.8f)
             {
                 t += Time.deltaTime;
-                float k = Mathf.Clamp01(t / dur);
-                Vector3 pos;
-                Quaternion rot;
-                if (k < 0.35f)
+                if (!blinked && t > 1.3f)
                 {
-                    float a = k / 0.35f;
-                    pos = lie + new Vector3(0f, 0.02f * Mathf.Sin(t * 1.3f), 0f);
-                    rot = Quaternion.LookRotation(Vector3.Lerp(Vector3.up + Vector3.back * 0.25f, Vector3.left + Vector3.up * 0.3f, Mathf.SmoothStep(0f, 1f, a)));
+                    blinked = true;
+                    Ui.FadeTo(0.9f, 0.12f);
                 }
-                else if (k < 0.7f)
+                if (!opened && t > 1.5f)
                 {
-                    float a = Mathf.SmoothStep(0f, 1f, (k - 0.35f) / 0.35f);
-                    pos = Vector3.Lerp(lie, sit, a);
-                    rot = Quaternion.LookRotation(tally - pos);
+                    opened = true;
+                    Ui.FadeTo(0f, 1.1f);
                 }
-                else
-                {
-                    float a = Mathf.SmoothStep(0f, 1f, (k - 0.7f) / 0.3f);
-                    pos = Vector3.Lerp(sit, _standPoint + Vector3.up * 1.62f, a);
-                    rot = Quaternion.Slerp(Quaternion.LookRotation(tally - sit), Quaternion.Euler(0f, _bedYaw, 0f), a);
-                }
-                cam.SetPositionAndRotation(pos, rot);
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 1.4f) / 1.4f));
+                Vector3 breathe = new Vector3(0f, Mathf.Sin(t * 1.6f) * 0.006f, 0f);
+                cam.SetPositionAndRotation(lieEye + breathe, Quaternion.Slerp(lieRot, roomGlance, k * 0.6f));
                 yield return null;
             }
+
+            // 3) sit up, looking towards the foot of the bed
+            Vector3 sitEye = lieEye + new Vector3(0.1f, 0.45f, -0.45f);
+            Quaternion sitRot = Quaternion.LookRotation(new Vector3(0.2f, -0.25f, -1f).normalized, Vector3.up);
+            Quaternion from = cam.rotation;
+            t = 0f;
+            while (t < 1.6f)
+            {
+                t += Time.deltaTime;
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 1.6f));
+                Vector3 arc = Vector3.Lerp(lieEye, sitEye, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.06f;
+                cam.SetPositionAndRotation(arc, Quaternion.Slerp(from, sitRot, k));
+                yield return null;
+            }
+            Sfx.Play2D("cloth_rustle", 0.5f);
+
+            // 4) swing the legs off the bed and stand up beside it
+            Vector3 standEye = _standPoint + Vector3.up * 1.62f;
+            Vector3 edge = new Vector3(standEye.x - 0.35f, sitEye.y - 0.1f, standEye.z + 0.1f);
+            Quaternion standRot = Quaternion.Euler(4f, _bedYaw, 0f);
+            from = cam.rotation;
+            t = 0f;
+            while (t < 1.5f)
+            {
+                t += Time.deltaTime;
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 1.5f));
+                Vector3 p = k < 0.5f ? Vector3.Lerp(sitEye, edge, k * 2f) : Vector3.Lerp(edge, standEye, (k - 0.5f) * 2f);
+                cam.SetPositionAndRotation(p, Quaternion.Slerp(from, standRot, k));
+                yield return null;
+            }
+            Sfx.Play("step_wood", _standPoint, 0.5f);
             Player.Teleport(_standPoint, _bedYaw);
             Player.ResetForDay();
+            Player.Flashlight.enabled = true;
             Player.State = Player.Mode.Normal;
             Now = Phase.Playing;
             yield return new WaitForSeconds(first ? 6f : 3f);
@@ -283,18 +330,12 @@ namespace JeongHouse
             Day++;
             if (Day > Days)
             {
-                Ui.ShowTally(Days, true);
                 Sfx.Play2D("final", 1f);
                 yield return new WaitForSeconds(7f);
                 Now = Phase.Over;
-                Ui.HideTally();
-                yield return new WaitForSeconds(1f);
                 UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
                 yield break;
             }
-            Ui.ShowTally(Day, false);
-            yield return new WaitForSeconds(4.2f);
-            Ui.HideTally();
             ResetWorld(false);
             _flow = StartCoroutine(DayStart(false));
         }
@@ -469,7 +510,7 @@ namespace JeongHouse
             }
             Player pl = Player;
             if (pl != null && pl.FlashlightOn && Vector3.Distance(pl.transform.position, p) < 2.5f) sum += 0.6f;
-            float v = Mathf.Clamp01(sum * 1.2f);
+            float v = Mathf.Clamp01(sum * 0.5f);
             _lightCache[key] = v;
             return v;
         }

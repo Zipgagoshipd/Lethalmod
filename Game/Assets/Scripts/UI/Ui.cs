@@ -18,12 +18,13 @@ namespace JeongHouse
 
         public Screen Mode = Screen.Title;
         private Screen _settingsReturn = Screen.Title;
-        private Texture2D _dot, _black, _tally, _line;
+        private Texture2D _dot, _black, _line;
+        private readonly Texture2D[] _days = new Texture2D[6];
         private Texture2D _title, _start, _settings, _quit, _resume, _toTitle, _back, _sens, _vol, _bright;
         private float _fadeFrom, _fadeTo, _fadeT, _fadeDur = 1f;
-        private int _tallyDays;
-        private bool _tallyCross, _tallyOn;
-        private float _tallyStart;
+        private int _day;
+        private bool _dayOn;
+        private float _dayStart, _dayEnd = -99f;
         private float _titleShown;
         private static readonly Color Ink = new Color(0.86f, 0.80f, 0.70f);
         private int _dragging = -1;
@@ -33,7 +34,7 @@ namespace JeongHouse
             _dot = Dot(32);
             _black = Solid(Color.black);
             _line = Solid(Color.white);
-            _tally = Res.Tex("Tex/decal_tally_a", false, true);
+            for (int d = 1; d <= 5; d++) _days[d] = Letter("day" + d);
             _title = Letter("title");
             _start = Letter("start");
             _settings = Letter("settings");
@@ -80,42 +81,32 @@ namespace JeongHouse
             _fadeDur = Mathf.Max(0.01f, seconds);
         }
 
-        public void ShowTally(int days, bool cross)
+        /// <summary>"n일차" on a black screen until HideDay.</summary>
+        public void ShowDay(int day)
         {
-            _tallyDays = days;
-            _tallyCross = cross;
-            _tallyOn = true;
-            _tallyStart = Time.unscaledTime;
+            _day = Mathf.Clamp(day, 1, 5);
+            _dayOn = true;
+            _dayStart = Time.unscaledTime;
+            _dayEnd = float.MaxValue;
         }
 
-        public void HideTally() => _tallyOn = false;
+        public void HideDay()
+        {
+            if (_dayOn) _dayEnd = Time.unscaledTime;
+        }
 
         private void Update()
         {
             _fadeT += Time.unscaledDeltaTime;
             PostFx.Fade = Mathf.Lerp(_fadeFrom, _fadeTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_fadeT / _fadeDur)));
-            if (_tallyOn)
-            {
-                // a scratch for every new mark as it appears
-                float t = Time.unscaledTime - _tallyStart;
-                int shown = Mathf.Min(_tallyDays, Mathf.FloorToInt((t - 0.6f) / 0.55f) + 1);
-                if (shown > _scratched && shown >= 1)
-                {
-                    _scratched = shown;
-                    if (shown == _tallyDays) Sfx.Ui("scratch", 0.9f);
-                }
-            }
-            else _scratched = 0;
+            if (_dayOn && Time.unscaledTime > _dayEnd + 0.7f) _dayOn = false;
         }
-
-        private int _scratched;
 
         private void OnGUI()
         {
             float W = UnityEngine.Screen.width, H = UnityEngine.Screen.height;
             float u = H / 1080f;
             GUI.depth = 0;
-            if (_tallyOn) DrawTally(W, H, u);
             switch (Mode)
             {
                 case Screen.Title:
@@ -141,6 +132,7 @@ namespace JeongHouse
                     DrawHud(W, H, u);
                     break;
             }
+            if (_dayOn) DrawDay(W, H, u);
         }
 
         private void DrawHud(float W, float H, float u)
@@ -252,28 +244,19 @@ namespace JeongHouse
             return false;
         }
 
-        private void DrawTally(float W, float H, float u)
+        private void DrawDay(float W, float H, float u)
         {
             GUI.color = Color.black;
             GUI.DrawTexture(new Rect(0, 0, W, H), _black);
-            if (_tally == null)
+            Texture2D tex = _days[_day];
+            if (tex != null)
             {
-                GUI.color = Color.white;
-                return;
-            }
-            float t = Time.unscaledTime - _tallyStart;
-            float cw = 120f * u, ch = 240f * u;
-            float total = cw * 4.2f;
-            float x0 = W / 2f - total / 2f, y0 = H / 2f - ch / 2f;
-            int shown = Mathf.Min(_tallyDays, Mathf.FloorToInt((t - 0.6f) / 0.55f) + 1);
-            for (int k = 0; k < shown; k++)
-            {
-                float a = Mathf.Clamp01((t - 0.6f - k * 0.55f) / 0.25f);
-                GUI.color = new Color(Ink.r, Ink.g, Ink.b, a * 0.9f);
-                var src = new Rect(k / 5f, 0f, 1f / 5f, 1f);
-                float x = k < 4 ? x0 + k * cw * 0.8f : x0;
-                float w = k < 4 ? cw : cw * 4.2f;
-                GUI.DrawTextureWithTexCoords(new Rect(x, y0, w, ch), _tally, src);
+                float now = Time.unscaledTime;
+                float a = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((now - _dayStart - 0.3f) / 0.9f));
+                a *= 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((now - _dayEnd) / 0.6f));
+                float tw = tex.width * 0.62f * u, th = tex.height * 0.62f * u;
+                GUI.color = new Color(Ink.r, Ink.g, Ink.b, a * (0.9f + 0.1f * Mathf.PerlinNoise(now * 2.5f, 3f)));
+                GUI.DrawTexture(new Rect(W / 2f - tw / 2f, H / 2f - th / 2f, tw, th), tex);
             }
             GUI.color = Color.white;
         }

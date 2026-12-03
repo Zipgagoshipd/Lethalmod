@@ -736,12 +736,30 @@ def decals(seed=231):
     write("decal_web", rgb((0.75, 0.75, 0.72), (S, S)), alpha=cw)
     material("decal_web", (1.0, 1.0), mode="fade", cull=False, smooth=0.0)
 
-    # dirty window glass: mostly transparent with smudges and drips
+    # window glass in the rain: smudges, beads of water and the trails they leave running down.
+    # tiles vertically, the game scrolls it so the water keeps running down the panes
+    r2 = rng(seed + 12)
     g = smoothstep(0.3, 1.0, norm01(spectral(S, S, 1.8, seed + 10, fmin=2)))
-    drips = smoothstep(1.6, 2.4, spectral(S, S, 1.0, seed + 11, fmin=10, ax=1.0, ay=20.0))
-    a = 0.18 + g * 0.35 + drips * 0.2
-    col = rgb((0.30, 0.32, 0.30), (S, S)) * (0.9 + 0.2 * g[..., None])
-    write("glass", col, None, smooth=np.full((S, S), 0.92, np.float32) - g * 0.4, alpha=np.clip(a, 0, 1))
+    big = np.zeros((S * 3, S), np.float32)
+    trail = np.zeros((S * 3, S), np.float32)
+    for k in range(170):
+        x = r2.uniform(0, S)
+        y = r2.uniform(S, 2 * S)
+        rad = r2.uniform(1.5, 5.5)
+        if r2.uniform() < 0.45:
+            L = r2.uniform(30, 160)
+            pts = [(x + np.sin(t * 0.08 + k) * 2.0, y - t) for t in np.arange(0, L, 4)]
+            cv2.polylines(trail, [np.array(pts, np.int32)], False, float(r2.uniform(0.4, 0.9)), max(1, int(rad * 0.5)), cv2.LINE_AA)
+        cv2.circle(big, (int(x), int(y)), int(rad), 1.0, -1, cv2.LINE_AA)
+    drops = big[S:2 * S] + big[:S] + big[2 * S:]
+    trails = trail[S:2 * S] + trail[:S] + trail[2 * S:]
+    drops = np.clip(drops, 0, 1)
+    trails = np.clip(cv2.GaussianBlur(trails, (0, 0), 0.8), 0, 1)
+    height = cv2.GaussianBlur(drops, (0, 0), 1.6) * 1.5 + trails * 0.3
+    a = 0.14 + g * 0.25 + trails * 0.22 + drops * 0.4
+    col = rgb((0.30, 0.33, 0.35), (S, S)) * (0.9 + 0.2 * g[..., None]) + drops[..., None] * 0.18
+    write("glass", col, height, 9.0, smooth=np.clip(np.full((S, S), 0.95, np.float32) - g * 0.35 + drops * 0.05, 0, 1),
+          alpha=np.clip(a, 0, 1))
     material("glass", (1.0, 1.0), mode="fade", cull=False)
 
 

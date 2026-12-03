@@ -573,6 +573,15 @@ def make_music():
     sc = bp(white(d, rng), 2500, 9000) * (0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 31 * t))) * np.sin(np.pi * t / d) ** 0.5
     save("scratch", sc, 0.6)
     save("ui_click", mix(wood_knock(rng, 0.25, 420, 0.03), lp(white(0.02, rng), 3000) * 0.2), 0.5)
+    # a new day: one deep, slightly out-of-tune bell toll from the hall clock
+    d = 6.0
+    t = t_(d)
+    bell = np.zeros(len(t))
+    for ratio, dec, amp in ((0.5, 3.2, 0.7), (1.0, 2.6, 1.0), (1.19, 2.0, 0.5), (1.5, 1.6, 0.4), (2.0, 1.2, 0.35), (2.74, 0.8, 0.25), (3.76, 0.5, 0.15)):
+        f = 196.0 * ratio * (1 + rng.uniform(-0.003, 0.003))
+        bell += amp * np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) * np.exp(-t / dec) * (1 + 0.15 * np.sin(2 * np.pi * 1.3 * t))
+    bell = mix(bell * np.clip(t / 0.004, 0, 1), thud(0.3, 60, rng, 400) * 0.3)
+    save("day", lp(bell, 5000), 0.7)
 
 
 GROUPS = {
