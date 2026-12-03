@@ -40,10 +40,18 @@ namespace JeongHouse
             }
             t = new Texture2D(2, 2, TextureFormat.RGBA32, true, linear) { name = Path.GetFileName(path) };
             t.LoadImage(b, false);
+            // phones: house textures at most 512, the monsters' faces and clothes 1024, lettering untouched
+            if (!path.StartsWith("UI/")) t = Platform.Shrink(t, linear, path.StartsWith("Models/") ? 1024 : Platform.MobileMaxTexture);
             t.wrapMode = clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.filterMode = FilterMode.Trilinear;
-            t.anisoLevel = 8;
-            t.Apply(true, !readable);
+            t.anisoLevel = Platform.Mobile ? 1 : 8;
+            if (Platform.CompressTextures && !linear && !readable && path.StartsWith("Tex/"))
+            {
+                t.Apply(true, false);
+                t.Compress(false);
+                t.Apply(false, true);
+            }
+            else t.Apply(true, !readable);
             _tex[key] = t;
             return t;
         }

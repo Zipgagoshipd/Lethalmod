@@ -55,9 +55,11 @@ namespace JeongHouse
             QualitySettings.shadowCascades = 2;
             QualitySettings.pixelLightCount = 8;
             QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+            Platform.Setup();   // phones: lower resolution and cheaper shadows (overrides the lines above)
             Settings.Load();
             Sounds.Load();
             gameObject.AddComponent<Music>();
+            if (Platform.Mobile) gameObject.AddComponent<TouchUi>();
             BowMeshes.Build();
             Noise.Clear();
             PostFx.Death = 0f;
@@ -538,7 +540,8 @@ namespace JeongHouse
         private void Update()
         {
             Arrows.Tick(Time.deltaTime);
-            if (Now == Phase.Playing && Input.GetKeyDown(KeyCode.Escape)) SetPaused(!Paused);
+            Controls.Poll();
+            if (Now == Phase.Playing && Controls.Pause) SetPaused(!Paused);
         }
 
         public void SetPaused(bool p)

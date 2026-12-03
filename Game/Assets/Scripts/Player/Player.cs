@@ -106,7 +106,7 @@ namespace JeongHouse
             p.Flashlight.range = 16f;
             p.Flashlight.intensity = 2.2f;
             p.Flashlight.color = new Color(1f, 0.93f, 0.8f);
-            p.Flashlight.shadows = LightShadows.Soft;
+            p.Flashlight.shadows = Platform.Mobile ? LightShadows.Hard : LightShadows.Soft;
             p.Flashlight.shadowStrength = 0.95f;
             p.Flashlight.shadowBias = 0.02f;
             p.Flashlight.cookie = FlashCookie();
@@ -181,6 +181,7 @@ namespace JeongHouse
             float dt = Time.deltaTime;
             UpdateAudio(dt);
             if (Game.Paused || State == Mode.Out) return;
+            Controls.Poll();
             switch (State)
             {
                 case Mode.Normal:
@@ -191,7 +192,7 @@ namespace JeongHouse
                     break;
                 case Mode.Hidden:
                     HiddenLook(dt);
-                    if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)) ExitHide();
+                    if (Controls.Leave) ExitHide();
                     Regenerate(dt);
                     break;
                 case Mode.Knocked:
@@ -201,7 +202,7 @@ namespace JeongHouse
                 case Mode.Hiding:
                     break;   // the motion plays by itself
             }
-            if (Input.GetKeyDown(KeyCode.F) && (State == Mode.Normal || State == Mode.Hidden)) ToggleFlashlight();
+            if (Controls.Flashlight && (State == Mode.Normal || State == Mode.Hidden)) ToggleFlashlight();
             Fear = Mathf.MoveTowards(Fear, 0f, dt * 0.5f);
         }
 
@@ -252,16 +253,15 @@ namespace JeongHouse
 
         private void Look(float dt)
         {
-            float s = 2.2f * Settings.Sensitivity;
-            _yaw += Input.GetAxisRaw("Mouse X") * s;
-            _pitch = Mathf.Clamp(_pitch - Input.GetAxisRaw("Mouse Y") * s, -85f, 85f);
+            _yaw += Controls.Look.x;
+            _pitch = Mathf.Clamp(_pitch - Controls.Look.y, -85f, 85f);
             transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
             Head.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
         }
 
         private void Move(float dt)
         {
-            bool wantCrouch = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.C);
+            bool wantCrouch = Controls.Crouch;
             if (!wantCrouch && Crouching && Physics.SphereCast(transform.position + Vector3.up * 0.6f, 0.25f, Vector3.up, out _, 1.0f, Layers.Solid,
                     QueryTriggerInteraction.Ignore))
                 wantCrouch = true;   // no room to stand up
@@ -272,11 +272,10 @@ namespace JeongHouse
             float eye = Crouching ? 0.88f : _eye;
             Head.localPosition = new Vector3(0f, Mathf.MoveTowards(Head.localPosition.y, eye, dt * 3.5f), 0f);
 
-            var input = new Vector3((Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0), 0f,
-                (Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0));
+            var input = new Vector3(Controls.Move.x, 0f, Controls.Move.y);
             if (input.sqrMagnitude > 1f) input.Normalize();
             bool exhausted = Time.time < _exhaustedUntil;
-            Running = Input.GetKey(KeyCode.LeftShift) && !Crouching && input.z > 0.1f && !exhausted && !Dizzy;
+            Running = Controls.Run && !Crouching && input.z > 0.1f && !exhausted && !Dizzy;
             float speed = Crouching ? 1.25f : Running ? 4.4f : 2.35f;
             if (Dizzy) speed *= Mathf.Lerp(1f, Game.DizzySlow, Dizziness);
             if (Pain > 0.6f) speed *= 0.85f;
@@ -391,7 +390,7 @@ namespace JeongHouse
                         }
                 }
             }
-            if (Input.GetKeyDown(KeyCode.E))
+            if (Controls.Interact)
             {
                 if (_focusItem != null) Take(_focusItem);
                 else _focus?.Interact(this);
@@ -400,13 +399,13 @@ namespace JeongHouse
             Bow bow = Held != null ? Held.GetComponent<Bow>() : null;
             if (bow != null)
             {
-                bow.Tick(Input.GetMouseButton(0), this);
+                bow.Tick(Controls.FireHeld, this);
             }
-            else if (Held != null && Input.GetMouseButtonDown(0) && _throwCooldown <= 0f)
+            else if (Held != null && Controls.FireDown && _throwCooldown <= 0f)
             {
                 Throw();
             }
-            if (Held != null && (Input.GetKeyDown(KeyCode.Q) || Input.GetMouseButtonDown(1)) && (bow == null || bow.Draw < 0.05f))
+            if (Held != null && Controls.Drop && (bow == null || bow.Draw < 0.05f))
                 PutDown();
         }
 
@@ -726,10 +725,9 @@ namespace JeongHouse
 
         private void HiddenLook(float dt)
         {
-            float s = 2.2f * Settings.Sensitivity;
             float lim = HiddenIn != null && HiddenIn.IsBed ? 55f : 40f;
-            _yaw = Mathf.Clamp(_yaw + Input.GetAxisRaw("Mouse X") * s, -lim, lim);
-            _pitch = Mathf.Clamp(_pitch - Input.GetAxisRaw("Mouse Y") * s, -20f, 25f);
+            _yaw = Mathf.Clamp(_yaw + Controls.Look.x, -lim, lim);
+            _pitch = Mathf.Clamp(_pitch - Controls.Look.y, -20f, 25f);
             Head.localRotation = Quaternion.Euler(_pitch, _yaw, 0f);
         }
 

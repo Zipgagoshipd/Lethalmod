@@ -44,7 +44,7 @@ namespace JeongHouse
             _moon.type = LightType.Directional;
             _moon.color = new Color(0.5f, 0.6f, 0.9f);
             _moon.intensity = _moonBase;
-            _moon.shadows = LightShadows.Soft;
+            _moon.shadows = Platform.Mobile ? LightShadows.Hard : LightShadows.Soft;
             _moon.shadowStrength = 1f;
             _moon.shadowBias = 0.05f;
 
@@ -57,7 +57,7 @@ namespace JeongHouse
             probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
             probe.size = new Vector3(16f, 10f, 12f);
             probe.boxProjection = false;
-            probe.resolution = 128;
+            probe.resolution = Platform.Mobile ? 64 : 128;
             probe.intensity = 0.7f;
             probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
             probe.backgroundColor = Color.black;

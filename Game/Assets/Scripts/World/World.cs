@@ -452,7 +452,7 @@ namespace JeongHouse
             l.color = new Color(c.x, c.y, c.z);
             l.intensity = Level.F(tg, "intensity", 1f) * 1.35f;
             l.range = Level.F(tg, "range", 5f);
-            bool shadows = Level.F(tg, "shadows") > 0.5f;
+            bool shadows = Level.F(tg, "shadows") > 0.5f && Platform.LampShadows;   // phones: no lamp shadows
             l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
             l.shadowStrength = 0.9f;
             l.shadowBias = 0.03f;
