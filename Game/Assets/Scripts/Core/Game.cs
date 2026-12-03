@@ -57,6 +57,7 @@ namespace JeongHouse
             QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
             Settings.Load();
             Sounds.Load();
+            gameObject.AddComponent<Music>();
             BowMeshes.Build();
             Noise.Clear();
             PostFx.Death = 0f;
@@ -143,6 +144,7 @@ namespace JeongHouse
             Cursor.visible = true;
             Ui.Mode = Ui.Screen.Title;
             Ui.FadeTo(0f, 2.5f);
+            Music.I.Play("title", 0.5f, 3f);
             // a silhouette at the top of the stairs
             if (_jeong != null) _jeong.ResetForDay(new Vector3(8.35f, 3.05f, 9.1f), 180f);
             if (_flow != null) StopCoroutine(_flow);
@@ -170,6 +172,7 @@ namespace JeongHouse
             Day = 1;
             Ui.Mode = Ui.Screen.None;
             Ui.FadeTo(1f, 1.0f);
+            Music.I.Stop(1.2f);
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             if (_flow != null) StopCoroutine(_flow);
@@ -210,6 +213,7 @@ namespace JeongHouse
             Now = Phase.Intro;
             MonstersActive = false;
             PostFx.Death = 0f;
+            Music.I.Stop(1f);
             Player.ResetForDay();
             Player.State = Player.Mode.Cutscene;
             Player.CC.enabled = false;
@@ -291,6 +295,7 @@ namespace JeongHouse
             Player.Flashlight.enabled = true;
             Player.State = Player.Mode.Normal;
             Now = Phase.Playing;
+            Music.I.Play("ambient", 0.2f, 8f);
             yield return new WaitForSeconds(first ? 6f : 3f);
             MonstersActive = Now == Phase.Playing;
         }
@@ -300,6 +305,7 @@ namespace JeongHouse
             if (Now != Phase.Playing) return;
             Now = Phase.Caught;
             Player.CancelHiding();
+            Music.I.Stop(0.6f);
             if (_flow != null) StopCoroutine(_flow);
             _flow = StartCoroutine(CaughtFlow(cause, by));
         }
@@ -364,6 +370,7 @@ namespace JeongHouse
             door.Locked = false;
             door.SetOpen(true, 0.6f, false);
             Sfx.Play2D("door_heavy", 1f);
+            Music.I.Play("title", 0.55f, 4f);   // the title piece again, on the way out
             Atmosphere.OpenOutside(true);
             Transform cam = Player.Cam.transform;
             Vector3 a = cam.position;

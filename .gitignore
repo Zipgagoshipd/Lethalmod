@@ -23,3 +23,6 @@ Blender/output/*.blend1
 
 # python cache
 __pycache__/
+
+# downloaded sound sources (GameTools/make_audio.py)
+GameTools/out/audio_src/

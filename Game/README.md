@@ -52,11 +52,13 @@
 
 ## 만든 방식
 
-- `GameTools/` 의 스크립트가 게임의 모든 재료를 만듭니다. 손으로 그린 텍스처나 외부 에셋은 없습니다.
+- `GameTools/` 의 스크립트가 게임의 재료를 만듭니다. 손으로 그린 텍스처는 없고, 소리와 음악만 외부의 실제 녹음을 씁니다.
   - `make_textures.py`: 벽지, 마루, 타일, 벽돌 등 텍스처 43종 (numpy 절차 생성, 이음새 없이 반복)
   - `build_house.py` (+ `house_lib.py`, `house_furniture.py`): Blender 에서 집 전체와 가구·문·자물쇠·숨는 곳·조명 위치를
     만들어 `Resources/Level/house.bytes` 로 내보냄. `--preview` 를 붙이면 방 미리보기 렌더
-  - `make_sounds.py`: 발소리, 문 삐걱임, 비, 천둥, 심장 소리 등 효과음 140여 개 합성
+  - `make_audio.py`: 효과음 130여 개와 음악 3곡. 전부 실제 녹음(CC0·퍼블릭 도메인)을 내려받아 자르고 볼륨을 맞춘 것으로,
+    출처는 `Game/CREDITS.md`. 타이틀과 탈출 장면은 사티 「짐노페디 1번」 피아노 연주, 집 안에서는 조용한 앰비언트,
+    괴물이 쫓아올 때는 긴장감 있는 곡이 깔립니다
   - `make_lettering.py`: 제목·메뉴 글자 (송명체 SIL OFL, `GameTools/fonts/OFL.txt`)를 낡은 인쇄처럼 찍은 이미지
   - `render_portraits.py` → `make_portraits.py`: 복도에 걸린 괴물 초상화
 - 괴물 모델·얼굴·목소리는 리썰 컴퍼니 모드와 같은 파일, 뼈 애니메이션 코드도 모드의 것을 그대로 옮겼습니다.

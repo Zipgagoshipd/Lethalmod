@@ -56,6 +56,9 @@ namespace JeongHouse
         private Quaternion _closed;
         private float _nextCheck;
         private AudioSource _src;
+        /// <summary>How far of Angle it may swing on the side it opens to now (a wall or furniture can stop it short).</summary>
+        private float _reach = 1f;
+        private static readonly Collider[] _hits = new Collider[16];
 
         protected virtual void Awake()
         {
@@ -80,13 +83,22 @@ namespace JeongHouse
                 Noise.Make(transform.position, 5f, NoiseKind.Door);
                 return;
             }
-            SetOpen(!IsOpen, 1.6f, true);
+            Vector3 look = p.Cam.transform.forward;
+            look.y = 0f;
+            SetOpen(!IsOpen, 1.6f, true, p.transform.position - look.normalized * 0.4f);
         }
 
-        public void SetOpen(bool open, float speed, bool byPlayer)
+        /// <summary>
+        /// Room doors swing either way: always away from whoever opens them (pushed open, never pulled into their face).
+        /// Wardrobe and cabinet doors and the front door only open the way they are hung.
+        /// </summary>
+        private bool PushOpens => !Small && Hide == null && !(this is FrontDoor);
+
+        public void SetOpen(bool open, float speed, bool byPlayer, Vector3? from = null)
         {
             if (Locked && open) return;
             if ((_target > 0.5f) == open) return;
+            if (open && from.HasValue && PushOpens && Open < 0.02f) SwingAwayFrom(from.Value);
             _target = open ? 1f : 0f;
             _speed = speed;
             string clip = Small ? (open ? "cabinet_open" : "cabinet_close") : (open ? "door_open" : "door_close");
@@ -130,8 +142,64 @@ namespace JeongHouse
         private void Apply()
         {
             float e = Open * Open * (3f - 2f * Open);
-            // the exporter keeps the house's handedness: opening towards local +Y (house) is a negative yaw here
-            transform.localRotation = _closed * Quaternion.Euler(0f, -Sign * Angle * e, 0f);
+            // the exporter keeps the house's handedness: opening towards local +Y (house) is a negative yaw here,
+            // which swings the leaf (local +X from the hinge) towards the closed door's local +Z
+            transform.localRotation = _closed * Quaternion.Euler(0f, -Sign * Angle * _reach * e, 0f);
+        }
+
+        private Quaternion ClosedWorld => (transform.parent != null ? transform.parent.rotation : Quaternion.identity) * _closed;
+
+        /// <summary>Picks the side away from <paramref name="who"/> and how far the leaf can swing that way.</summary>
+        private void SwingAwayFrom(Vector3 who)
+        {
+            Vector3 local = Quaternion.Inverse(ClosedWorld) * (who - transform.position);
+            Sign = local.z > 0f ? -1f : 1f;
+            _reach = FreeReach(Sign);
+        }
+
+        /// <summary>Sweeps the leaf through its swing and stops it short of the first wall or piece of furniture.</summary>
+        private float FreeReach(float sign)
+        {
+            if (!LeafBounds(out Bounds b)) return 1f;
+            Vector3 min = b.min, max = b.max;
+            // leave out the hinge edge, the floor and the top (they touch the frame) and test a thin slab
+            var lc = new Vector3((min.x + 0.12f + max.x - 0.03f) * 0.5f, (min.y + 0.15f + max.y - 0.1f) * 0.5f, b.center.z);
+            var half = new Vector3(Mathf.Max(0.05f, (max.x - 0.03f - min.x - 0.12f) * 0.5f), Mathf.Max(0.1f, (max.y - 0.1f - min.y - 0.15f) * 0.5f), 0.012f);
+            Quaternion closed = ClosedWorld;
+            Vector3 hinge = transform.position;
+            float free = 0f;
+            for (float a = 10f; a <= Angle + 0.01f; a += 5f)
+            {
+                Quaternion q = closed * Quaternion.Euler(0f, -sign * a, 0f);
+                int n = Physics.OverlapBoxNonAlloc(hinge + q * lc, half, _hits, q, Layers.Solid, QueryTriggerInteraction.Ignore);
+                bool hit = false;
+                for (int i = 0; i < n && !hit; i++)
+                    hit = _hits[i] != null && !_hits[i].transform.IsChildOf(transform);
+                if (hit) break;
+                free = a;
+            }
+            return Mathf.Clamp(free / Angle, 0.35f, 1f);
+        }
+
+        /// <summary>The leaf's box colliders in the door's own (closed) space.</summary>
+        private bool LeafBounds(out Bounds b)
+        {
+            b = default;
+            bool any = false;
+            foreach (BoxCollider bc in GetComponentsInChildren<BoxCollider>())
+            {
+                Transform t = bc.transform;
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = new Vector3((i & 1) == 0 ? -0.5f : 0.5f, (i & 2) == 0 ? -0.5f : 0.5f, (i & 4) == 0 ? -0.5f : 0.5f);
+                    Vector3 w = t.TransformPoint(bc.center + Vector3.Scale(c, bc.size));
+                    Vector3 l = Quaternion.Inverse(transform.rotation) * (w - transform.position);
+                    if (!any) b = new Bounds(l, Vector3.zero);
+                    else b.Encapsulate(l);
+                    any = true;
+                }
+            }
+            return any;
         }
 
         /// <summary>Monsters open doors in their way (fast, loud).</summary>
@@ -146,7 +214,7 @@ namespace JeongHouse
                 d.y = 0f;
                 if (d.sqrMagnitude < 1.5f * 1.5f && m.Moving && Vector3.Dot(m.Velocity.normalized, d.normalized) > 0.2f)
                 {
-                    SetOpen(true, 3.5f, false);
+                    SetOpen(true, 3.5f, false, m.transform.position - m.Velocity.normalized * 0.4f);
                     return;
                 }
             }
