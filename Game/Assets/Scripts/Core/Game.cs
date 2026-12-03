@@ -346,8 +346,8 @@ namespace JeongHouse
             Day++;
             if (Day > Days)
             {
-                Sfx.Play2D("final", 1f);
-                yield return new WaitForSeconds(7f);
+                // five days gone: all of them, at once
+                yield return StartCoroutine(EndingDevoured.Play(this, _monsters));
                 Now = Phase.Over;
                 UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
                 yield break;

@@ -43,6 +43,8 @@ namespace JeongHouse
         public readonly List<Transform> Points = new List<Transform>();
         public readonly List<Item> Items = new List<Item>();
         public readonly List<Door> Doors = new List<Door>();
+        /// <summary>The main stair and the cellar stair (their walk ramps mark nav areas, see NavBuilder).</summary>
+        public readonly List<Transform> Stairs = new List<Transform>();
         public readonly List<HideSpot> HideSpots = new List<HideSpot>();
         public readonly List<Bounds> Creaks = new List<Bounds>();
         public readonly List<GameObject> Tallies = new List<GameObject>();
@@ -343,6 +345,7 @@ namespace JeongHouse
                     break;
                 case "stairs":
                     go.AddComponent<SurfaceTag>().Surface = "wood";
+                    Stairs.Add(t);
                     break;
             }
         }

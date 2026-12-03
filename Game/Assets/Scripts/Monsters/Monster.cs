@@ -114,9 +114,31 @@ namespace JeongHouse
             Body.center = new Vector3(0f, 0.86f, 0f);
             FindRig();
             OnBuilt();
+            Agent.areaMask = AreaMask();
         }
 
         protected virtual void OnBuilt() { }
+
+        /// <summary>Moved by a cutscene (the ending): no thinking, it only walks where it is sent.</summary>
+        public bool Scripted;
+
+        public void WalkTo(Vector3 p, float speed) => MoveTo(p, speed);
+
+        /// <summary>Stops walking and lets the cutscene place it by hand.</summary>
+        public void StopScripted()
+        {
+            if (Agent != null && Agent.enabled) Agent.enabled = false;
+        }
+
+        /// <summary>The stairs it takes: only those between two floors it lives on.</summary>
+        protected virtual int AreaMask()
+        {
+            int mask = NavMesh.AllAreas & ~((1 << NavBuilder.MainStairs) | (1 << NavBuilder.CellarStairs));
+            bool b = Storeys.Contains("B"), g = Storeys.Contains("G"), u = Storeys.Contains("U");
+            if (g && u) mask |= 1 << NavBuilder.MainStairs;
+            if (g && b) mask |= 1 << NavBuilder.CellarStairs;
+            return mask;
+        }
 
         private void FindRig()
         {
@@ -181,12 +203,18 @@ namespace JeongHouse
             float dt = Time.deltaTime;
             if (Game.Paused || dt <= 0f) return;
             StateTime += dt;
+            if (Scripted)
+            {
+                Steer(dt);   // a cutscene moves it
+                return;
+            }
             if (!Dead && Game.I.MonstersActive)
             {
                 Ambient();
                 if (Extracting) ExtractTick();
                 else Think(dt);
                 Steer(dt);
+                Unstick(dt);
                 FearCheck();
             }
             else if (!Dead && Agent != null && Agent.enabled && Agent.isOnNavMesh) Agent.isStopped = true;
@@ -300,7 +328,39 @@ namespace JeongHouse
         protected bool SameStorey(Vector3 p) => Mathf.Abs(p.y - Pos.y) < 1.6f;
 
         /// <summary>A point on one of the storeys it lives on.</summary>
-        public bool CanWalk(Vector3 p) => Storeys.IndexOf(Game.I.Level.Storey(p + Vector3.up * 0.3f)[0]) >= 0;
+        public bool CanWalk(Vector3 p)
+        {
+            if (Storeys.IndexOf(Game.I.Level.Storey(p + Vector3.up * 0.3f)[0]) < 0) return false;
+            // and not on a staircase it does not take
+            return Agent == null || !NavMesh.SamplePosition(p, out NavMeshHit h, 0.4f, NavMesh.AllAreas) || (h.mask & Agent.areaMask) != 0;
+        }
+
+        private float _stuckFor, _slipUntil;
+
+        /// <summary>
+        /// Two monsters that meet in a narrow place (the stairs, a doorway) would push at each other for ever: after
+        /// a moment stuck nose to nose they stop avoiding each other and slip past.
+        /// </summary>
+        private void Unstick(float dt)
+        {
+            if (Agent == null || !Agent.enabled || !Agent.isOnNavMesh) return;
+            bool wants = !Agent.isStopped && Agent.hasPath && !Agent.pathPending && Agent.remainingDistance > Agent.stoppingDistance + 0.4f;
+            _stuckFor = wants && Agent.velocity.sqrMagnitude < 0.04f && OtherMonsterWithin(1.3f) ? _stuckFor + dt : 0f;
+            if (_stuckFor > 0.7f)
+            {
+                _slipUntil = Time.time + 2.5f;
+                _stuckFor = 0f;
+            }
+            ObstacleAvoidanceType want = Time.time < _slipUntil ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            if (Agent.obstacleAvoidanceType != want) Agent.obstacleAvoidanceType = want;
+        }
+
+        private bool OtherMonsterWithin(float r)
+        {
+            foreach (Monster m in All)
+                if (m != null && m != this && !m.Dead && m.isActiveAndEnabled && (m.Pos - Pos).sqrMagnitude < r * r) return true;
+            return false;
+        }
 
         private static NavMeshPath _path;
 

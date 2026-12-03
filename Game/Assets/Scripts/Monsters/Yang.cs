@@ -67,7 +67,7 @@ namespace JeongHouse
             }
             if (State == Roaming)
             {
-                if (Alive(p) && CanSee(p, SightRange, 0.1f))
+                if (Alive(p) && CanSee(p, SightRange, 0.1f) && CanWalk(p.transform.position))
                 {
                     GoState(Approaching, p);
                     return;

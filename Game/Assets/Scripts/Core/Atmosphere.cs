@@ -225,6 +225,12 @@ namespace JeongHouse
     {
         private static NavMeshDataInstance _instance;
 
+        /// <summary>
+        /// Nav areas of the two staircases. A monster only gets onto a staircase that joins two floors it lives on,
+        /// so the others never wander onto (and clog) the stairs to a floor they cannot use.
+        /// </summary>
+        public const int MainStairs = 3, CellarStairs = 4;
+
         public static void Bake(Level level)
         {
             if (_instance.valid) NavMesh.RemoveNavMeshData(_instance);
@@ -234,6 +240,26 @@ namespace JeongHouse
             if (level.FrontDoor != null) Level.SetLayer(level.FrontDoor.transform, Layers.Level);
             NavMeshBuilder.CollectSources(bounds, 1 << Layers.Level, NavMeshCollectGeometry.PhysicsColliders, 0, new List<NavMeshBuildMarkup>(), sources);
             if (level.FrontDoor != null) Level.SetLayer(level.FrontDoor.transform, Layers.Dynamic);
+            foreach (Transform st in level.Stairs)
+            {
+                // the first rotated collider of a staircase is its walk ramp: a thick box along it marks the area
+                BoxCollider ramp = null;
+                foreach (BoxCollider bc in st.GetComponentsInChildren<BoxCollider>())
+                    if (bc.transform != st)
+                    {
+                        ramp = bc;
+                        break;
+                    }
+                if (ramp == null) continue;
+                Transform rt = ramp.transform;
+                sources.Add(new NavMeshBuildSource
+                {
+                    shape = NavMeshBuildSourceShape.ModifierBox,
+                    transform = Matrix4x4.TRS(rt.TransformPoint(ramp.center), rt.rotation, Vector3.one),
+                    size = new Vector3(ramp.size.x + 0.1f, 0.9f, ramp.size.z + 0.1f),
+                    area = rt.position.y < -0.3f ? CellarStairs : MainStairs,
+                });
+            }
             NavMeshBuildSettings s = NavMesh.GetSettingsByID(0);
             s.agentRadius = 0.3f;
             s.agentHeight = 1.7f;

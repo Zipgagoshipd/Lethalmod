@@ -50,7 +50,8 @@ namespace JeongHouse
         private IInteractable _focus;
         private Item _focusItem;
         private AudioSource _breath, _heart;
-        private Vector3 _knockDir;
+        private Vector3 _knockDir, _knockVel, _safePos;
+        private bool _hasSafe;
 
         public bool CanAct => State == Mode.Normal && !Game.Paused;
         public Vector3 HeadPos => Head.position;
@@ -154,6 +155,8 @@ namespace JeongHouse
 
         public void ResetForDay()
         {
+            _knockVel = Vector3.zero;
+            _hasSafe = false;
             Health = 100f;
             StopHideRoutine();
             HiddenIn = null;
@@ -197,12 +200,18 @@ namespace JeongHouse
                     break;
                 case Mode.Knocked:
                     if (Time.time >= _knockUntil) State = Mode.Normal;
+                    if (CC.enabled && _knockVel.sqrMagnitude > 1e-4f)
+                    {
+                        CC.Move(_knockVel * dt);   // thrown back in small steps: a wall stops it
+                        _knockVel = Vector3.MoveTowards(_knockVel, Vector3.zero, KnockDecel * dt);
+                    }
                     Gravity(dt);
                     break;
                 case Mode.Hiding:
                     break;   // the motion plays by itself
             }
             if (Controls.Flashlight && (State == Mode.Normal || State == Mode.Hidden)) ToggleFlashlight();
+            KeepInside();
             Fear = Mathf.MoveTowards(Fear, 0f, dt * 0.5f);
         }
 
@@ -881,11 +890,41 @@ namespace JeongHouse
             State = Mode.Knocked;
             _knockUntil = Time.time + time;
             _knockDir = transform.InverseTransformDirection(push);
-            if (CC.enabled) CC.Move(push * 0.35f);
+            // as far as before (0.35 s worth of the push) but slid over a few frames instead of one jump
+            push.y = 0f;
+            float dist = push.magnitude * 0.35f;
+            _knockVel = dist > 1e-3f ? push.normalized * Mathf.Sqrt(2f * KnockDecel * dist) : Vector3.zero;
             Sfx.Play2D("body_fall", 0.9f);
         }
 
+        private const float KnockDecel = 14f;
+
         public void Root(float seconds) => _rootUntil = seconds <= 0f ? 0f : Time.time + seconds;
+
+        /// <summary>Inside the outer walls of the house (stairs and basement included).</summary>
+        public static bool InsideHouse(Vector3 p) => p.x > 0.16f && p.x < 13.84f && p.z > 0.16f && p.z < 9.84f && p.y > -3.2f && p.y < 6.2f;
+
+        /// <summary>
+        /// Whatever happens, the player never ends up outside the house: if a shove or a glitch puts them through a
+        /// wall they are back where they last stood inside.
+        /// </summary>
+        private void KeepInside()
+        {
+            if (State != Mode.Normal && State != Mode.Knocked) return;
+            Vector3 pos = transform.position;
+            if (InsideHouse(pos))
+            {
+                if (CC.isGrounded || !_hasSafe)
+                {
+                    _safePos = pos;
+                    _hasSafe = true;
+                }
+                return;
+            }
+            if (!_hasSafe) return;
+            _knockVel = Vector3.zero;
+            Teleport(_safePos, _yaw);
+        }
 
         public void MakeDizzy(float seconds)
         {

@@ -130,9 +130,11 @@ WALLS = [
     Wall("G", (0, 0), (0, 10), T_EXT, [Wn(1.2), Wn(8.6)], ext=True),
     Wall("G", (5, 0), (5, 10), T_INT, [A(3.0, 1.4), D(8.4, hinge=-1, swing=-1)]),
     Wall("G", (0, 6), (5, 6), T_INT, [D(1.6, hinge=1, swing=1)]),
-    Wall("G", (9, 0), (9, 10), T_INT, [D(1.6, hinge=1, swing=1), D(9.4, 0.84, 2.05, hinge=-1, swing=1)]),
+    # the cellar landing is a tiny vestibule (0.9 m) at the top of the cellar stair: its two doorways have no doors,
+    # a door swung into it would block the way down
+    Wall("G", (9, 0), (9, 10), T_INT, [D(1.6, hinge=1, swing=1), D(9.4, 0.84, 2.05, hinge=-1, swing=1, leaf=False)]),
     Wall("G", (9, 5), (14, 5), T_INT, [A(11.8 - 9, 1.3)]),
-    Wall("G", (9, 8.8), (14, 8.8), T_INT, [D(0.55, 0.8, 2.05, hinge=-1, swing=-1)]),
+    Wall("G", (9, 8.8), (14, 8.8), T_INT, [D(0.55, 0.8, 2.05, hinge=-1, swing=-1, leaf=False)]),
     # ---- upper floor
     Wall("U", (0, 0), (14, 0), T_EXT, [Wn(2.5), Wn(7.0), Wn(11.5)], ext=True),
     Wall("U", (14, 0), (14, 10), T_EXT, [Wn(2.0), Wn(7.0)], ext=True),
@@ -350,11 +352,11 @@ def opening_reveals(w):
         mat = "paint_white" if w.level != "B" else "plaster_basement"
         if w.axis == "x":
             y = w.coord
-            # jambs (normals point into the opening)
+            # jambs, head and sill: every face points into the opening (seen from the doorway, never see-through)
             part.quad((a, y - t / 2, z0), (a, y + t / 2, z0), (a, y + t / 2, z1), (a, y - t / 2, z1), mat,
-                      uvs=[(0, z0), (t, z0), (t, z1), (0, z1)], flip=True)
-            part.quad((b, y - t / 2, z0), (b, y + t / 2, z0), (b, y + t / 2, z1), (b, y - t / 2, z1), mat,
                       uvs=[(0, z0), (t, z0), (t, z1), (0, z1)])
+            part.quad((b, y - t / 2, z0), (b, y + t / 2, z0), (b, y + t / 2, z1), (b, y - t / 2, z1), mat,
+                      uvs=[(0, z0), (t, z0), (t, z1), (0, z1)], flip=True)
             part.quad((a, y - t / 2, z1), (b, y - t / 2, z1), (b, y + t / 2, z1), (a, y + t / 2, z1), mat,
                       uvs=[(a, 0), (b, 0), (b, t), (a, t)], flip=True)
             if o.b > 0.01:
@@ -363,14 +365,14 @@ def opening_reveals(w):
         else:
             x = w.coord
             part.quad((x - t / 2, a, z0), (x + t / 2, a, z0), (x + t / 2, a, z1), (x - t / 2, a, z1), mat,
-                      uvs=[(0, z0), (t, z0), (t, z1), (0, z1)])
-            part.quad((x - t / 2, b, z0), (x + t / 2, b, z0), (x + t / 2, b, z1), (x - t / 2, b, z1), mat,
                       uvs=[(0, z0), (t, z0), (t, z1), (0, z1)], flip=True)
+            part.quad((x - t / 2, b, z0), (x + t / 2, b, z0), (x + t / 2, b, z1), (x - t / 2, b, z1), mat,
+                      uvs=[(0, z0), (t, z0), (t, z1), (0, z1)])
             part.quad((x - t / 2, a, z1), (x + t / 2, a, z1), (x + t / 2, b, z1), (x - t / 2, b, z1), mat,
-                      uvs=[(a, 0), (a, t), (b, t), (b, 0)])
+                      uvs=[(a, 0), (a, t), (b, t), (b, 0)], flip=True)
             if o.b > 0.01:
                 part.quad((x - t / 2, a, z0), (x + t / 2, a, z0), (x + t / 2, b, z0), (x - t / 2, b, z0), mat,
-                          uvs=[(a, 0), (a, t), (b, t), (b, 0)], flip=True)
+                          uvs=[(a, 0), (a, t), (b, t), (b, 0)])
         # casings on both faces (not in the basement, not on the outside of exterior walls)
         if w.level == "B":
             continue
@@ -642,7 +644,7 @@ def build_doors():
     for w in WALLS:
         fz = LV[w.level][0]
         for o in w.openings:
-            if o.kind not in ("door", "front"):
+            if o.kind not in ("door", "front") or o.kw.get("leaf", True) is False:
                 continue
             c = w.start + o.pos
             hinge = o.kw.get("hinge", -1)

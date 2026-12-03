@@ -40,7 +40,7 @@ namespace JeongHouse
             switch (State)
             {
                 case Roaming:
-                    if (Alive(p) && CanSee(p, 15f, -0.3f))
+                    if (Alive(p) && CanSee(p, 15f, -0.3f) && CanWalk(p.transform.position))
                     {
                         _lostSight = 0f;
                         GoState(Chasing, p);

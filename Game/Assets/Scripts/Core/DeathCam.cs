@@ -50,6 +50,18 @@ namespace JeongHouse
             return best;
         }
 
+        /// <summary>Moves the feet along the floor, stopping short of walls and furniture (and inside the house).</summary>
+        private static Vector3 SlideFeet(Vector3 feet, Vector3 move)
+        {
+            float d = move.magnitude;
+            if (d < 1e-5f) return feet;
+            Vector3 from = feet + Vector3.up * 0.35f;
+            if (Physics.SphereCast(from, 0.22f, move / d, out RaycastHit h, d + 0.02f, Layers.Solid, QueryTriggerInteraction.Ignore))
+                d = Mathf.Max(0f, h.distance - 0.02f);
+            Vector3 next = feet + move.normalized * d;
+            return Player.InsideHouse(next) ? next : feet;
+        }
+
         public static IEnumerator Fall(Player p, string cause, Monster by, bool pulled)
         {
             Transform cam = p.Cam.transform;
@@ -170,7 +182,7 @@ namespace JeongHouse
                 }
 
                 // the feet: swept or sliding, friction stops them; the crawler then drags the body in jerks
-                feet += slideDir * (slide * dt);
+                feet = SlideFeet(feet, slideDir * (slide * dt));
                 slide = Mathf.Max(0f, slide - 7f * dt);
                 if (landed >= 0f && drag > 0f)
                 {
@@ -178,7 +190,7 @@ namespace JeongHouse
                     if (since > 0f && since < 0.8f)
                     {
                         float jerk = Mathf.Max(0f, Mathf.Sin(since * Mathf.PI * 3.75f));
-                        feet += toBy * (drag / 0.8f * 2f * jerk * dt);
+                        feet = SlideFeet(feet, toBy * (drag / 0.8f * 2f * jerk * dt));
                         shake = Mathf.Max(shake, 0.012f * jerk);
                     }
                 }

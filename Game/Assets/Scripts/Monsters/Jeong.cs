@@ -46,12 +46,16 @@ namespace JeongHouse
         {
             MaxHealth = Health = 160f;
             Storeys = "GU";
+            Agent.avoidancePriority = 30;   // the others make way for the owner
             Voice.loop = true;
             Voice.clip = Sounds.Scream;
             Voice.volume = 0.55f;
             Voice.maxDistance = 26f;
             _nextHunt = Time.time + Random.Range(60f, 120f);
         }
+
+        /// <summary>The owner takes every staircase: it hunts the rats in the basement and follows you down.</summary>
+        protected override int AreaMask() => UnityEngine.AI.NavMesh.AllAreas;
 
         protected override void OnDayReset()
         {
