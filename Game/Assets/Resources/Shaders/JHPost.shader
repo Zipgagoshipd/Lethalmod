@@ -75,20 +75,20 @@ Shader "Hidden/JeongHouse/Post"
                 col = ACES(col);
                 // grade: cool, slightly green shadows; warm highlights
                 float l = dot(col, float3(0.2126, 0.7152, 0.0722));
-                float3 shadows = float3(0.95, 1.0, 1.05);
-                float3 highs = float3(1.05, 1.0, 0.93);
-                col *= lerp(shadows, highs, smoothstep(0.02, 0.5, l));
+                float3 shadows = float3(0.92, 1.0, 1.06);
+                float3 highs = float3(1.06, 1.0, 0.9);
+                col *= lerp(shadows, highs, smoothstep(0.05, 0.6, l));
                 // pain drains colour
                 float desat = saturate(_Pain * 0.6 + _Fear * 0.1);
                 col = lerp(col, l.xxx, desat);
+                // vignette (tighter when afraid)
+                float vig = smoothstep(0.85, 0.15 - _Fear * 0.08, length(c * float2(1.0, 0.82)) * (1.0 + _Vignette));
+                col *= lerp(1.0, vig, 0.85);
 
                 // everything below works on what the eye sees (display gamma)
                 float3 d = LinearToGammaSpace(max(col, 0.0));
-                // keep the deepest shadows readable
-                d = d * 0.96 + 0.018;
-                // vignette (a little tighter when afraid)
-                float vig = smoothstep(1.1, 0.3 - _Fear * 0.1, length(c * float2(1.0, 0.82)) * (1.0 + _Vignette));
-                d *= lerp(1.0, vig, 0.55);
+                // a hair of lift so the blacks are not completely crushed
+                d = d * 0.985 + 0.012;
                 // pain: dark red at the edges, pulsing with the heartbeat
                 float edge = smoothstep(0.3, 0.8, length(c));
                 float pulse = 0.65 + 0.35 * sin(_T * (6.0 + _Fear * 4.0));

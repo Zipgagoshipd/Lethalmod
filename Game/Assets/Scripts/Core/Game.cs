@@ -522,7 +522,7 @@ namespace JeongHouse
             }
             Player pl = Player;
             if (pl != null && pl.FlashlightOn && Vector3.Distance(pl.transform.position, p) < 2.5f) sum += 0.6f;
-            float v = Mathf.Clamp01(sum * 0.5f);
+            float v = Mathf.Clamp01(sum * 1.2f);
             _lightCache[key] = v;
             return v;
         }

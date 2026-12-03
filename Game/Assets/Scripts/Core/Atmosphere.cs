@@ -11,7 +11,7 @@ namespace JeongHouse
     {
         private static Atmosphere _i;
         private Light _moon;
-        private float _moonBase = 0.22f, _nextBolt, _flash;
+        private float _moonBase = 0.06f, _nextBolt, _flash;
         private AudioSource _rain, _wind;
         private readonly List<ParticleSystem> _windowRain = new List<ParticleSystem>();
         private ParticleSystem _outsideRain;
@@ -26,16 +26,16 @@ namespace JeongHouse
         private void Build(Level level)
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.075f, 0.085f, 0.11f);
-            RenderSettings.ambientEquatorColor = new Color(0.055f, 0.053f, 0.058f);
-            RenderSettings.ambientGroundColor = new Color(0.03f, 0.028f, 0.028f);
+            RenderSettings.ambientSkyColor = new Color(0.028f, 0.032f, 0.045f);
+            RenderSettings.ambientEquatorColor = new Color(0.02f, 0.019f, 0.02f);
+            RenderSettings.ambientGroundColor = new Color(0.012f, 0.011f, 0.011f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.025f, 0.028f, 0.036f);
-            RenderSettings.fogDensity = 0.028f;
+            RenderSettings.fogColor = new Color(0.012f, 0.013f, 0.017f);
+            RenderSettings.fogDensity = 0.045f;
             RenderSettings.skybox = null;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.reflectionIntensity = 0.8f;
+            RenderSettings.reflectionIntensity = 0.6f;
 
             var moonGo = new GameObject("Moon");
             moonGo.transform.SetParent(transform, false);
@@ -191,7 +191,7 @@ namespace JeongHouse
                 StartCoroutine(Bolt());
             }
             _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 6f);
-            _moon.intensity = _moonBase + _flash * 2.2f;
+            _moon.intensity = _moonBase + _flash * 1.6f;
             if (_rainMat != null)
             {
                 Color c = RainColor;

@@ -93,10 +93,10 @@ namespace JeongHouse
             fl.transform.localPosition = new Vector3(0.18f, -0.12f, 0.1f);
             p.Flashlight = fl.AddComponent<Light>();
             p.Flashlight.type = LightType.Spot;
-            p.Flashlight.spotAngle = 62f;
-            p.Flashlight.innerSpotAngle = 26f;
-            p.Flashlight.range = 22f;
-            p.Flashlight.intensity = 3.4f;
+            p.Flashlight.spotAngle = 58f;
+            p.Flashlight.innerSpotAngle = 22f;
+            p.Flashlight.range = 16f;
+            p.Flashlight.intensity = 2.2f;
             p.Flashlight.color = new Color(1f, 0.93f, 0.8f);
             p.Flashlight.shadows = LightShadows.Soft;
             p.Flashlight.shadowStrength = 0.95f;
