@@ -243,8 +243,7 @@ namespace JeongHouse
             // switch walk <-> run when the player picks something up or puts it down
             Chase(t);
             MoveTo(_trackPos, State == Rushing ? 5.6f : 2.05f, State == Rushing ? 22f : 10f);
-            float reach = FlatDist(Pos, t.transform.position);
-            bool close = reach < 1.05f && Mathf.Abs(t.transform.position.y - Pos.y) < 1.2f;
+            bool close = CanReach(t, 1.05f);
             if (close && (t.State == Player.Mode.Normal || t.State == Player.Mode.Knocked && t.Held == null))
             {
                 if (t.Held != null) StealFrom(t);

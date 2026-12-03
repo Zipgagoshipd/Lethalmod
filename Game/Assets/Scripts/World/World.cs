@@ -54,7 +54,6 @@ namespace JeongHouse
         public HideSpot Hide;
         protected float _target, _speed = 1.6f;
         private Quaternion _closed;
-        private float _nextCheck;
         private AudioSource _src;
         /// <summary>How far of Angle it may swing on the side it opens to now (a wall or furniture can stop it short).</summary>
         private float _reach = 1f;
@@ -132,11 +131,32 @@ namespace JeongHouse
                 Open = Mathf.MoveTowards(Open, _target, Time.deltaTime * _speed);
                 Apply();
             }
-            if (!Small && Time.time >= _nextCheck)
+            if (_forcedAt > 0f)
             {
-                _nextCheck = Time.time + 0.2f;
-                MonsterCheck();
+                // a monster on the other side is working the handle: the door jolts in its frame
+                float k = Time.time - _forcedAt;
+                if (k > ForceTime + 0.3f || Open > 0.05f) _forcedAt = 0f;
+                else if (Open < 0.01f) transform.localRotation = _closed * Quaternion.Euler(0f, Mathf.Sin(k * 38f) * 1.2f * Mathf.Clamp01(k * 4f), 0f);
             }
+        }
+
+        /// <summary>How long a monster has to work a shut door before it gives.</summary>
+        public const float ForceTime = 1.5f;
+        private float _forcedAt, _nextRattle;
+
+        /// <summary>A monster pulls at the handle (call every frame while it waits). True once the door gives.</summary>
+        public bool Force(Monster m, float workedFor)
+        {
+            if (_forcedAt <= 0f) _forcedAt = Time.time;
+            if (Time.time >= _nextRattle)
+            {
+                _nextRattle = Time.time + Random.Range(0.35f, 0.5f);
+                Sfx.PlayOn(_src, "door_locked", 0.9f, Random.Range(0.9f, 1.05f));
+            }
+            if (workedFor < ForceTime) return false;
+            _forcedAt = 0f;
+            SetOpen(true, 3.5f, false, m.transform.position);
+            return true;
         }
 
         private void Apply()
@@ -200,24 +220,6 @@ namespace JeongHouse
                 }
             }
             return any;
-        }
-
-        /// <summary>Monsters open doors in their way (fast, loud).</summary>
-        private void MonsterCheck()
-        {
-            if (Locked || IsOpen) return;
-            Vector3 c = transform.TransformPoint(new Vector3(0.45f, 1f, 0f));
-            foreach (Monster m in Monster.All)
-            {
-                if (m == null || !m.isActiveAndEnabled || m.Dead || !m.OpensDoors) continue;
-                Vector3 d = c - m.transform.position;
-                d.y = 0f;
-                if (d.sqrMagnitude < 1.5f * 1.5f && m.Moving && Vector3.Dot(m.Velocity.normalized, d.normalized) > 0.2f)
-                {
-                    SetOpen(true, 3.5f, false, m.transform.position - m.Velocity.normalized * 0.4f);
-                    return;
-                }
-            }
         }
     }
 

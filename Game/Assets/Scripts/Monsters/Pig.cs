@@ -260,7 +260,7 @@ namespace JeongHouse
                 if (UnityEngine.AI.NavMesh.Raycast(Pos, _chargeEnd, out UnityEngine.AI.NavMeshHit hit, UnityEngine.AI.NavMesh.AllAreas)) _chargeEnd = hit.position;
             }
             MoveTo(_chargeEnd, ChargeSpeed, 90f);
-            if (!_slammed && Alive(t) && FlatDist(Pos, t.transform.position) < 1.25f && Mathf.Abs(t.transform.position.y - Pos.y) < 1.2f && !t.Hidden)
+            if (!_slammed && Alive(t) && CanReach(t, 1.25f) && !t.Hidden)
             {
                 _slammed = true;
                 Vector3 push = t.transform.position - Pos;
@@ -282,7 +282,7 @@ namespace JeongHouse
         private void Bump(Player p, float now)
         {
             if (!Alive(p) || p.State != Player.Mode.Normal || now < _nextBump || State == Charging) return;
-            if (FlatDist(Pos, p.transform.position) < 0.85f && Mathf.Abs(p.transform.position.y - Pos.y) < 1f)
+            if (CanReach(p, 0.85f))
             {
                 _nextBump = now + 1.5f;
                 Vector3 push = p.transform.position - Pos;

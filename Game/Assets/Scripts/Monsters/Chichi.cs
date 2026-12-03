@@ -87,8 +87,7 @@ namespace JeongHouse
             Vector3 d = tp - me;
             d.y = 0f;
             float dist = d.magnitude;
-            if (FlatDist(me, Target.transform.position) < 0.85f && Mathf.Abs(Target.transform.position.y - me.y) < 1.2f &&
-                Time.time >= _nextCatch && Target.State == Player.Mode.Normal)
+            if (CanReach(Target, 0.85f) && Time.time >= _nextCatch && Target.State == Player.Mode.Normal)
             {
                 Catch(Target);
                 return;

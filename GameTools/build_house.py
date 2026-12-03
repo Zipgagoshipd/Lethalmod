@@ -597,15 +597,19 @@ def stairs():
     for y in (cy0 + 0.03, cy1 - 0.03):
         cs.box_rot(tuple(Vector((mid.x, y, mid.z)) - nrm * 0.1), (L + 0.2, 0.05, 0.3), "wood_raw", (0, slope, 0))
     cs.collider(tuple(mid - nrm * 0.06), (L + 0.1, cy1 - cy0, 0.12), euler=(0, slope, 0))
-    # railing on the open (south) side, down in the boiler room
+    # railing on the open (south) side, down in the boiler room. It stops short of the foot of the stair, so the
+    # way off the bottom step into the boiler room stays wide open (it used to leave only 0.43 m: nobody got through)
     yr = cy0 - 0.02
-    cs.cyl_dir((cx0 + 0.3, yr, -0.27 + 0.9 - 0.25), (cx1, yr, LV["B"][0] + 0.9), 0.025, 0.025, "iron", segs=8)
+    xa, xb = cx0 + 0.3, cx1 - 0.45
+    za, zb = -(xa - cx0) / (cx1 - cx0) * drop, -(xb - cx0) / (cx1 - cx0) * drop
+    cs.cyl_dir((xa, yr, za + 0.9), (xb, yr, zb + 0.9), 0.025, 0.025, "iron", segs=8)
     for i in range(6):
-        t = (i + 0.5) / 6
-        x = cx0 + 0.3 + t * (cx1 - cx0 - 0.3)
+        t = i / 5
+        x = xa + t * (xb - xa)
         zs = -(x - cx0) / (cx1 - cx0) * drop
         cs.cyl((x, yr, zs + 0.45), 0.012, 0.9, "iron", segs=6)
-    cs.collider((mid.x, yr, mid.z + 0.5), (L, 0.06, 1.0), euler=(0, slope, 0))
+    lr = math.hypot(xb - xa, zb - za)
+    cs.collider(((xa + xb) / 2, yr, (za + zb) / 2 + 0.45), (lr, 0.06, 0.9), euler=(0, slope, 0))
 
 
 # ====================================================================== doors & windows

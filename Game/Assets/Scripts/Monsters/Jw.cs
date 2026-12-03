@@ -134,7 +134,7 @@ namespace JeongHouse
                 return;
             }
             Vector3 tp = _trackPos;
-            if (FlatDist(Pos, Target.transform.position) < GrabRange + 0.3f && now >= _nextGrab && Target.State == Player.Mode.Normal)
+            if (CanReach(Target, GrabRange + 0.3f, 0.35f, 0.25f) && now >= _nextGrab && Target.State == Player.Mode.Normal)
             {
                 Grab(Target);
                 return;

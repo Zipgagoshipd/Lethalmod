@@ -213,6 +213,7 @@ namespace JeongHouse
                 Ambient();
                 if (Extracting) ExtractTick();
                 else Think(dt);
+                WorkDoors(dt);
                 Steer(dt);
                 Unstick(dt);
                 FearCheck();
@@ -300,10 +301,13 @@ namespace JeongHouse
                     Halt();
                     return;
                 }
-                if (Game.I.RandomPoint(Storeys, out Vector3 p))
+                for (int k = 0; k < 6; k++)
                 {
+                    if (!Game.I.RandomPoint(Storeys, out Vector3 p, Agent != null ? Agent.areaMask : NavMesh.AllAreas)) continue;
+                    bool near = Time.time < _avoidUntil && (p - _avoidPos).sqrMagnitude < 8f * 8f;
                     _roamDest = p;
                     _hasRoamDest = true;
+                    if (!near) break;   // somewhere else than where it just searched, if it can
                 }
             }
             if (_hasRoamDest)
@@ -319,6 +323,9 @@ namespace JeongHouse
 
         protected void StopRoam() => _hasRoamDest = false;
 
+        private Vector3 _avoidPos;
+        private float _avoidUntil;
+
         protected static float FlatDist(Vector3 a, Vector3 b)
         {
             a.y = b.y = 0f;
@@ -333,6 +340,81 @@ namespace JeongHouse
             if (Storeys.IndexOf(Game.I.Level.Storey(p + Vector3.up * 0.3f)[0]) < 0) return false;
             // and not on a staircase it does not take
             return Agent == null || !NavMesh.SamplePosition(p, out NavMeshHit h, 0.4f, NavMesh.AllAreas) || (h.mask & Agent.areaMask) != 0;
+        }
+
+        // ================================================================ shut doors
+        // Doors are not part of the nav mesh, so nothing stops a monster walking into a shut one: it stops in front
+        // of it instead and works the handle for Door.ForceTime seconds before the door gives (time to get away).
+
+        private Door _workingDoor;
+        private float _workedFor;
+        private static readonly RaycastHit[] _doorHits = new RaycastHit[6];
+
+        /// <summary>Waiting at a shut door (nothing else should move it).</summary>
+        public bool AtDoor => _workingDoor != null;
+
+        private void WorkDoors(float dt)
+        {
+            if (Agent == null || !Agent.enabled || !Agent.isOnNavMesh)
+            {
+                _workingDoor = null;
+                return;
+            }
+            if (_workingDoor != null)
+            {
+                if (_workingDoor.IsOpen || !OpensDoors || Agent.isStopped && !_heldAtDoor)
+                {
+                    _workingDoor = null;
+                    return;
+                }
+                _heldAtDoor = true;
+                Agent.isStopped = true;
+                Agent.velocity = Vector3.zero;
+                FaceTowards(_workingDoor.transform.TransformPoint(new Vector3(0.45f, 0f, 0f)), 360f);
+                _workedFor += dt;
+                if (_workingDoor.Force(this, _workedFor))
+                {
+                    _workingDoor = null;
+                    _heldAtDoor = false;
+                    Agent.isStopped = false;
+                }
+                return;
+            }
+            _heldAtDoor = false;
+            if (!OpensDoors || Agent.isStopped) return;
+            Vector3 v = Agent.desiredVelocity;
+            v.y = 0f;
+            if (v.sqrMagnitude < 0.05f) return;
+            Vector3 dir = v.normalized;
+            float reach = Agent.radius + 0.45f + v.magnitude * dt;
+            int n = Physics.RaycastNonAlloc(Pos + Vector3.up * 0.6f, dir, _doorHits, reach, 1 << Layers.Dynamic, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                Door d = _doorHits[i].collider.GetComponentInParent<Door>();
+                if (d == null || d.Small || d.IsOpen || d is FrontDoor || d.Locked) continue;
+                _workingDoor = d;
+                _workedFor = 0f;
+                _heldAtDoor = true;
+                Agent.isStopped = true;
+                Agent.velocity = Vector3.zero;
+                return;
+            }
+        }
+
+        private bool _heldAtDoor;
+
+        /// <summary>
+        /// Close enough to grab and nothing solid in between: no wall, no shut door, no furniture. (Without this a
+        /// monster could catch you through a wall or a closed door.)
+        /// </summary>
+        protected bool CanReach(Player p, float range, float fromHeight = 1.1f, float toHeight = -1f)
+        {
+            if (p == null) return false;
+            Vector3 pp = p.transform.position;
+            if (FlatDist(Pos, pp) >= range || Mathf.Abs(pp.y - Pos.y) >= 1.2f) return false;
+            Vector3 from = Pos + Vector3.up * fromHeight;
+            Vector3 to = toHeight >= 0f ? pp + Vector3.up * toHeight : p.ChestPos;
+            return !Physics.Linecast(from, to, Layers.Solid, QueryTriggerInteraction.Ignore);
         }
 
         private float _stuckFor, _slipUntil;
@@ -450,13 +532,21 @@ namespace JeongHouse
                 {
                     _searchIdx++;
                     _searchSince = Time.time;
+                    if (_searchIdx >= _searchPts.Count && _searchPts.Count > 0)
+                    {
+                        // nothing there: it moves on, well away, and leaves that corner alone for a while
+                        _avoidPos = _searchPts[0];
+                        _avoidUntil = Time.time + 60f;
+                        _hasRoamDest = false;
+                        _roamWait = 0f;
+                    }
                 }
                 return true;
             }
             MoveTo(_searchPts[_searchIdx], speed);
-            if (Arrived(0.6f) && Time.time - _searchSince > 0.3f || Time.time - _searchSince > 10f)
+            if (Arrived(0.6f) && Time.time - _searchSince > 0.3f || Time.time - _searchSince > 6f)
             {
-                _searchLook = Random.Range(1.3f, 2.6f);
+                _searchLook = Random.Range(1.0f, 2.0f);
                 _searchTurn = Random.value < 0.5f ? -1f : 1f;
             }
             return true;

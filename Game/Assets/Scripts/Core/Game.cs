@@ -474,7 +474,7 @@ namespace JeongHouse
 
         // ================================================================ queries
 
-        public bool RandomPoint(string storeys, out Vector3 p)
+        public bool RandomPoint(string storeys, out Vector3 p, int areaMask = NavMesh.AllAreas)
         {
             for (int tries = 0; tries < 12; tries++)
             {
@@ -482,7 +482,7 @@ namespace JeongHouse
                 if (storeys.IndexOf(r.Level[0]) < 0) continue;
                 Bounds b = r.Bounds;
                 Vector3 q = new Vector3(Random.Range(b.min.x + 0.5f, b.max.x - 0.5f), b.min.y + 0.1f, Random.Range(b.min.z + 0.5f, b.max.z - 0.5f));
-                if (NavMesh.SamplePosition(q, out NavMeshHit hit, 1.5f, NavMesh.AllAreas) && Mathf.Abs(hit.position.y - b.min.y) < 0.6f)
+                if (NavMesh.SamplePosition(q, out NavMeshHit hit, 1.5f, areaMask) && Mathf.Abs(hit.position.y - b.min.y) < 0.6f)
                 {
                     p = hit.position;
                     return true;
