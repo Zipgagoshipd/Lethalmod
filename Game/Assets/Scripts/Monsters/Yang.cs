@@ -121,8 +121,11 @@ namespace JeongHouse
             Player t = Target;
             if (!Alive(t)) return;
             Vector3 origin = ArrowOrigin();
+            // the bow can reach into a wall or a door it stands against: then the arrow leaves from its body
+            Vector3 body = new Vector3(Pos.x, origin.y, Pos.z);
+            if (!ClearLine(body, origin)) origin = body;
             Vector3 aim = t.HeadPos + Vector3.down * 0.35f;
-            if (Physics.Linecast(origin, aim, Layers.Solid, QueryTriggerInteraction.Ignore))
+            if (!ClearLine(origin, aim) || ShutDoorBetween(Pos, t.transform.position))
             {
                 _drawStart = Time.time - DrawTime + 0.3f;
                 return;

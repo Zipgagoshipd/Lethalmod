@@ -187,6 +187,9 @@ namespace JeongHouse
             _lastSeenTime = -99f;
             _trackPos = pos;
             _extractSpot = null;
+            _workingDoor = null;
+            _heldAtDoor = false;
+            _hasPrevPos = false;
             ClearSearch();
             if (ModelRoot != null)
             {
@@ -224,6 +227,7 @@ namespace JeongHouse
         protected virtual void LateUpdate()
         {
             if (Game.Paused || ModelRoot == null) return;
+            KeepOutOfShutDoors();   // after this frame's move, before it is drawn
             Animate(Time.deltaTime);
         }
 
@@ -268,6 +272,8 @@ namespace JeongHouse
             Agent.speed = speed;
             if (accel > 0f) Agent.acceleration = accel;
             if ((Agent.destination - dest).sqrMagnitude > 0.04f) return Agent.SetDestination(dest);
+            // the same goal but the way to it was lost (a warp, a reset): ask again
+            if (!Agent.hasPath && !Agent.pathPending && FlatDist(Pos, dest) > Agent.stoppingDistance + 0.3f) return Agent.SetDestination(dest);
             return true;
         }
 
@@ -343,28 +349,57 @@ namespace JeongHouse
         }
 
         // ================================================================ shut doors
-        // Doors are not part of the nav mesh, so nothing stops a monster walking into a shut one: it stops in front
-        // of it instead and works the handle for Door.ForceTime seconds before the door gives (time to get away).
+        // Doors are not part of the nav mesh (so the monsters can path through doorways), which means nothing in the
+        // navigation itself stops a monster walking into a shut one. Three things do:
+        //  - it looks ahead along its path and stops short of any shut door it is about to go through, then works
+        //    the handle for Door.ForceTime seconds before the door gives (time to get away);
+        //  - after every move, whatever moved it (a charge, a lunge, another monster shoving), it may not stand in
+        //    the doorway of a shut door or get past one: it is put back on its own side, clear of the leaf;
+        //  - a door cannot be shut onto a monster that is already in the doorway: it bounces back open (Door).
 
         private Door _workingDoor;
-        private float _workedFor;
-        private static readonly RaycastHit[] _doorHits = new RaycastHit[6];
+        private float _workedFor, _nextDoorRecheck;
+        private bool _heldAtDoor;
+        private Vector3 _prevPos;
+        private bool _hasPrevPos;
+        private static NavMeshPath _aheadPath;
+        private static readonly Vector3[] _corners = new Vector3[48];
 
         /// <summary>Waiting at a shut door (nothing else should move it).</summary>
         public bool AtDoor => _workingDoor != null;
+
+        /// <summary>How wide it is, for doors and doorways.</summary>
+        public float BodyRadius => Mathf.Max(Agent != null ? Agent.radius : 0.3f, Body != null ? Body.radius : 0.3f);
+
+        /// <summary>How close its middle may come to a shut leaf (its body, plus a little for a head leaning forward).</summary>
+        private float DoorKeep => BodyRadius + 0.08f;
+
+        /// <summary>How far before a shut door (along its path) it stops to work the handle.</summary>
+        private float DoorStop => DoorKeep + 0.35f;
+
+        private static List<Door> Doors => Game.I != null && Game.I.Level != null ? Game.I.Level.Doors : null;
 
         private void WorkDoors(float dt)
         {
             if (Agent == null || !Agent.enabled || !Agent.isOnNavMesh)
             {
                 _workingDoor = null;
+                _heldAtDoor = false;
                 return;
             }
             if (_workingDoor != null)
             {
-                if (_workingDoor.IsOpen || !OpensDoors || Agent.isStopped && !_heldAtDoor)
+                bool stillInTheWay = true;
+                if (Time.time >= _nextDoorRecheck)
+                {
+                    // it may have changed its mind (another way, another goal): then it leaves the door alone
+                    _nextDoorRecheck = Time.time + 0.3f;
+                    stillInTheWay = ShutDoorAhead(DoorStop + 1.2f) == _workingDoor;
+                }
+                if (!_workingDoor.Blocks || !OpensDoors || !stillInTheWay)
                 {
                     _workingDoor = null;
+                    _heldAtDoor = false;
                     return;
                 }
                 _heldAtDoor = true;
@@ -381,31 +416,126 @@ namespace JeongHouse
                 return;
             }
             _heldAtDoor = false;
-            if (!OpensDoors || Agent.isStopped) return;
-            Vector3 v = Agent.desiredVelocity;
-            v.y = 0f;
-            if (v.sqrMagnitude < 0.05f) return;
-            Vector3 dir = v.normalized;
-            float reach = Agent.radius + 0.45f + v.magnitude * dt;
-            int n = Physics.RaycastNonAlloc(Pos + Vector3.up * 0.6f, dir, _doorHits, reach, 1 << Layers.Dynamic, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
+            if (Agent.isStopped) return;
+            float speed = Mathf.Max(Agent.velocity.magnitude, Agent.desiredVelocity.magnitude);
+            Door d = ShutDoorAhead(DoorStop + speed * dt * 2f + 0.05f);
+            if (d == null) return;
+            if (!OpensDoors || d.Locked)
             {
-                Door d = _doorHits[i].collider.GetComponentInParent<Door>();
-                if (d == null || d.Small || d.IsOpen || d is FrontDoor || d.Locked) continue;
-                _workingDoor = d;
-                _workedFor = 0f;
-                _heldAtDoor = true;
-                Agent.isStopped = true;
-                Agent.velocity = Vector3.zero;
+                Halt();   // a wall, for it
                 return;
             }
+            StartWorking(d);
         }
 
-        private bool _heldAtDoor;
+        private void StartWorking(Door d)
+        {
+            _workingDoor = d;
+            _workedFor = 0f;
+            _heldAtDoor = true;
+            _nextDoorRecheck = Time.time + 0.3f;
+            Agent.isStopped = true;
+            Agent.velocity = Vector3.zero;
+        }
+
+        /// <summary>The first shut door that its way to where it is going passes through, within <paramref name="within"/> metres.</summary>
+        private Door ShutDoorAhead(float within)
+        {
+            List<Door> doors = Doors;
+            if (doors == null || !Agent.hasPath && !Agent.pathPending) return null;
+            Vector3 pos = Pos;
+            bool any = false;
+            foreach (Door d in doors)
+                if (d != null && d.Blocks && d.DistanceTo(pos) < within + 0.6f)
+                {
+                    any = true;
+                    break;
+                }
+            if (!any) return null;
+            if (_aheadPath == null) _aheadPath = new NavMeshPath();
+            if (!NavMesh.CalculatePath(pos, Agent.destination, Agent.areaMask, _aheadPath) || _aheadPath.status == NavMeshPathStatus.PathInvalid) return null;
+            int n = _aheadPath.GetCornersNonAlloc(_corners);
+            float run = 0f;
+            for (int i = 1; i < n && run < within; i++)
+            {
+                Vector3 a = _corners[i - 1], b = _corners[i];
+                float len = FlatDist(a, b);
+                Door hit = null;
+                float best = float.MaxValue;
+                foreach (Door d in doors)
+                {
+                    if (d == null || !d.Blocks || !d.Crossing(a, b, out float t)) continue;
+                    float at = run + t * len;
+                    if (at < within && at < best)
+                    {
+                        best = at;
+                        hit = d;
+                    }
+                }
+                if (hit != null) return hit;
+                run += len;
+            }
+            return null;
+        }
 
         /// <summary>
-        /// Close enough to grab and nothing solid in between: no wall, no shut door, no furniture. (Without this a
-        /// monster could catch you through a wall or a closed door.)
+        /// After every move: never in the doorway of a shut door, never past one. Put back on the side it was on,
+        /// clear of the leaf (and if it was trying to go through, it stops there and works the handle).
+        /// </summary>
+        private void KeepOutOfShutDoors()
+        {
+            if (Agent == null || !Agent.enabled || !Agent.isOnNavMesh || Dead || Scripted)
+            {
+                _hasPrevPos = false;
+                return;
+            }
+            List<Door> doors = Doors;
+            Vector3 pos = Pos;
+            // a jump (a reset, a warp) is no step through a door
+            if (!_hasPrevPos || (pos - _prevPos).sqrMagnitude > 2.5f * 2.5f) _prevPos = pos;
+            if (doors != null)
+            {
+                float keep = DoorKeep;
+                foreach (Door d in doors)
+                {
+                    if (d == null || !d.Sealed) continue;
+                    if (!d.InDoorway(pos, keep, out float v)) continue;
+                    d.Frame(_prevPos, out _, out float pv);
+                    float side = Mathf.Abs(pv) > 0.02f ? Mathf.Sign(pv) : Mathf.Abs(v) > 0.001f ? Mathf.Sign(v) : 1f;
+                    Vector3 n = d.Normal;
+                    Agent.Move(n * (side * keep - v));   // along the nav mesh, keeps its path
+                    // nothing more of its speed towards the door
+                    Vector3 vel = Agent.velocity;
+                    float into = -side * Vector3.Dot(vel, n);
+                    if (into > 0f) Agent.velocity = vel + n * (side * into);
+                    pos = Agent.nextPosition;
+                    // it was on its way through: it stops here and works the handle
+                    if (_workingDoor == null && OpensDoors && !d.Locked)
+                    {
+                        Vector3 want = Agent.desiredVelocity;
+                        want.y = 0f;
+                        if (want.sqrMagnitude > 0.01f && -side * Vector3.Dot(want.normalized, n) > 0.3f) StartWorking(d);
+                    }
+                }
+            }
+            _prevPos = pos;
+            _hasPrevPos = true;
+        }
+
+        /// <summary>A shut door stands between the two points.</summary>
+        protected static bool ShutDoorBetween(Vector3 a, Vector3 b)
+        {
+            List<Door> doors = Doors;
+            if (doors == null) return false;
+            foreach (Door d in doors)
+                if (d != null && d.Separates(a, b)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Close enough to grab and nothing solid in between: no wall, no shut door, no furniture. Checked both ways
+        /// (a line starting inside a wall or a door does not see that wall), plus the doorways themselves, so a
+        /// monster can never catch you through a wall or a closed door.
         /// </summary>
         protected bool CanReach(Player p, float range, float fromHeight = 1.1f, float toHeight = -1f)
         {
@@ -414,8 +544,27 @@ namespace JeongHouse
             if (FlatDist(Pos, pp) >= range || Mathf.Abs(pp.y - Pos.y) >= 1.2f) return false;
             Vector3 from = Pos + Vector3.up * fromHeight;
             Vector3 to = toHeight >= 0f ? pp + Vector3.up * toHeight : p.ChestPos;
-            return !Physics.Linecast(from, to, Layers.Solid, QueryTriggerInteraction.Ignore);
+            if (Physics.Linecast(from, to, Layers.Solid, QueryTriggerInteraction.Ignore)) return false;
+            if (Physics.Linecast(to, from, Layers.Solid, QueryTriggerInteraction.Ignore)) return false;
+            return !ShutDoorBetween(Pos, pp);
         }
+
+        /// <summary>
+        /// Where it looks from: its eye height, but on its body's middle line (the head bone leans and can poke into a
+        /// wall or a door; the body never does). So it never sees, or shoots, through a wall.
+        /// </summary>
+        protected Vector3 SightEye
+        {
+            get
+            {
+                Vector3 p = Pos;
+                return new Vector3(p.x, Mathf.Max(EyePos.y, p.y + 0.3f), p.z);
+            }
+        }
+
+        /// <summary>Clear line of sight between two points (walls, doors, furniture), checked both ways.</summary>
+        protected static bool ClearLine(Vector3 a, Vector3 b) =>
+            !Physics.Linecast(a, b, Layers.Solid, QueryTriggerInteraction.Ignore) && !Physics.Linecast(b, a, Layers.Solid, QueryTriggerInteraction.Ignore);
 
         private float _stuckFor, _slipUntil;
 
@@ -562,7 +711,7 @@ namespace JeongHouse
         protected bool CanSee(Player p, float range, float fovDot = 0f, bool locked = false)
         {
             if (!Alive(p) || p.Hidden || p.State == Player.Mode.Carried) return false;
-            Vector3 eye = EyePos;
+            Vector3 eye = SightEye;
             Vector3 target = p.ChestPos;
             Vector3 d = target - eye;
             float dist = d.magnitude;
@@ -573,10 +722,8 @@ namespace JeongHouse
             if (p.Crouching) eff *= 0.75f;
             if (dist > eff) return false;
             if (dist > 1.5f && Vector3.Dot(Forward, d / dist) < fovDot) return false;
-            if (Physics.Linecast(eye, target, Layers.Solid, QueryTriggerInteraction.Ignore))
-            {
-                if (Physics.Linecast(eye, p.HeadPos, Layers.Solid, QueryTriggerInteraction.Ignore)) return false;
-            }
+            if (!ClearLine(eye, target) && !ClearLine(eye, p.HeadPos)) return false;
+            if (ShutDoorBetween(Pos, p.transform.position)) return false;
             _lastSeenTime = Time.time;
             _lastSeenPos = p.transform.position;
             ClearSearch();
@@ -632,10 +779,12 @@ namespace JeongHouse
         {
             if (Dead || !isActiveAndEnabled || !Game.I.MonstersActive || Stunned || Busy || Extracting) return false;
             if (!Alive(p) || spot == null || !CanWalk(spot.Exit)) return false;
-            Vector3 eye = EyePos, head = p.HeadPos;
+            Vector3 eye = SightEye, head = p.HeadPos;
             Vector3 d = head - eye;
             float dist = d.magnitude;
             bool onIt = IsHunting && Target == p;
+            // a shut door between you: it neither saw nor heard which hiding place you took
+            if (ShutDoorBetween(Pos, p.transform.position)) return false;
             // it was right behind you a moment ago: it heard you get in
             if (onIt && SinceSeen < 1.2f && dist < 9f) return true;
             float range = onIt ? 22f : 15f;
@@ -646,8 +795,7 @@ namespace JeongHouse
                 float eff = p.FlashlightOn ? range : range * Mathf.Lerp(0.4f, 1f, Game.I.LightAt(head));
                 if (dist > eff) return false;
             }
-            if (!Physics.Linecast(eye, head, Layers.Solid, QueryTriggerInteraction.Ignore)) return true;
-            return !Physics.Linecast(eye, p.ChestPos, Layers.Solid, QueryTriggerInteraction.Ignore);
+            return ClearLine(eye, head) || ClearLine(eye, p.ChestPos);
         }
 
         /// <summary>It watched the player get into a hiding place: it goes straight there and drags them out.</summary>
@@ -687,7 +835,9 @@ namespace JeongHouse
             }
             Vector3 at = s.Exit;
             float d = FlatDist(Pos, at);
-            bool there = (d < 0.65f || d < 1.3f && Arrived(0.4f)) && Mathf.Abs(at.y - Pos.y) < 1.2f;
+            // really in front of it: close, and no wall or shut door between it and the spot
+            bool there = (d < 0.65f || d < 1.3f && Arrived(0.4f)) && Mathf.Abs(at.y - Pos.y) < 1.2f &&
+                         ClearLine(Pos + Vector3.up * 1.0f, at + Vector3.up * 1.0f) && !ShutDoorBetween(Pos, at);
             if (!there && _reachAt < 0f)
             {
                 MoveTo(at, ExtractSpeed);
@@ -712,10 +862,10 @@ namespace JeongHouse
         private void OnNoiseHeard(Vector3 pos, float radius, NoiseKind kind, bool byMonster)
         {
             if (Dead || !isActiveAndEnabled || byMonster) return;
-            float d = Vector3.Distance(pos, EyePos);
+            float d = Vector3.Distance(pos, SightEye);
             if (d > radius) return;
-            // walls and floors muffle sound
-            if (Physics.Linecast(EyePos, pos + Vector3.up * 0.3f, Layers.Solid, QueryTriggerInteraction.Ignore))
+            // walls, shut doors and floors muffle sound
+            if (!ClearLine(SightEye, pos + Vector3.up * 0.3f))
             {
                 float floors = Mathf.Abs(pos.y - Pos.y) > 2f ? 0.45f : 0.65f;
                 if (d > radius * floors) return;

@@ -327,10 +327,30 @@ namespace JeongHouse
                 p.CarriedBy = null;
                 p.ResetForDay();
                 p.Health = Mathf.Min(p.Health, 60f);
-                p.Teleport(Pos + Forward * 0.9f, transform.eulerAngles.y + 180f);
+                Vector3 spot = DropSpot(out Vector3 dir);
+                p.Teleport(spot, Quaternion.LookRotation(-dir).eulerAngles.y);
                 p.State = Player.Mode.Normal;
-                p.Knock(Forward * 2f);
+                p.Knock(dir * 2f);
             }
+        }
+
+        /// <summary>Where it drops you: in front of it if there is room, else beside or behind it - never into a wall or through a door.</summary>
+        private Vector3 DropSpot(out Vector3 dir)
+        {
+            Vector3 chest = Pos + Vector3.up * 0.9f;
+            foreach (float a in new[] { 0f, 55f, -55f, 110f, -110f, 180f })
+            {
+                dir = Quaternion.Euler(0f, a, 0f) * Forward;
+                dir.y = 0f;
+                dir.Normalize();
+                if (Physics.SphereCast(chest, 0.28f, dir, out _, 1.0f, Layers.Solid, QueryTriggerInteraction.Ignore)) continue;
+                Vector3 spot = Pos + dir * 0.9f;
+                if (ShutDoorBetween(Pos, spot)) continue;
+                if (UnityEngine.AI.NavMesh.SamplePosition(spot, out UnityEngine.AI.NavMeshHit h, 0.5f, UnityEngine.AI.NavMesh.AllAreas)) spot = h.position;
+                return spot;
+            }
+            dir = Forward;
+            return Pos;   // no room anywhere: at its feet
         }
 
         /// <summary>Where the carried player's eyes are: in its arms, in front of its chest.</summary>

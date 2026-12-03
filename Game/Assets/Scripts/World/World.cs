@@ -63,9 +63,151 @@ namespace JeongHouse
         {
             _closed = transform.localRotation;
             _src = Sfx.Attach(gameObject, Small ? 8f : 14f);
+            // the leaf as it hangs shut, in the door's own space (it only ever turns about the hinge)
+            if (LeafBounds(out Bounds b))
+            {
+                _u0 = b.min.x;
+                _u1 = b.max.x;
+                _v0 = b.center.z;
+                _halfT = b.extents.z;
+                _hasLeaf = true;
+            }
         }
 
         public bool IsOpen => _target > 0.5f;
+
+        // ---------------------------------------------------------------- the doorway, for the monsters
+        // Doors are not in the nav mesh, so the monsters use this to treat a shut door as the wall it is.
+
+        private float _u0, _u1, _v0, _halfT;
+        private bool _hasLeaf;
+
+        /// <summary>A room door a monster has to deal with (not a cupboard, not the front door, which the nav mesh treats as wall).</summary>
+        public bool RoomDoor => _hasLeaf && !Small && Hide == null && !(this is FrontDoor);
+
+        /// <summary>Shut, or being shut: a monster must not go through, it has to stop and work it.</summary>
+        public bool Blocks => RoomDoor && _target < 0.5f;
+
+        /// <summary>Physically shut: the leaf is (nearly) in its frame.</summary>
+        public bool Sealed => Blocks && Open < 0.12f;
+
+        private Vector3 Along
+        {
+            get
+            {
+                Vector3 a = ClosedWorld * Vector3.right;
+                a.y = 0f;
+                return a.normalized;
+            }
+        }
+
+        private Vector3 Across
+        {
+            get
+            {
+                Vector3 n = ClosedWorld * Vector3.forward;
+                n.y = 0f;
+                return n.normalized;
+            }
+        }
+
+        /// <summary>The shut leaf's horizontal direction across its middle plane (its normal).</summary>
+        public Vector3 Normal => Across;
+
+        /// <summary>Where p is against the shut leaf: u along it from the hinge, v off its middle plane.</summary>
+        public void Frame(Vector3 p, out float u, out float v)
+        {
+            Vector3 d = p - transform.position;
+            u = Vector3.Dot(d, Along);
+            v = Vector3.Dot(d, Across) - _v0;
+        }
+
+        private bool SameStorey(Vector3 p) => p.y > transform.position.y - 1.2f && p.y < transform.position.y + 1.6f;
+
+        /// <summary>Is p in the doorway (within <paramref name="reach"/> of the shut leaf, between the jambs)?</summary>
+        public bool InDoorway(Vector3 p, float reach, out float v)
+        {
+            Frame(p, out float u, out v);
+            return SameStorey(p) && u > _u0 - 0.15f && u < _u1 + 0.15f && Mathf.Abs(v) < reach;
+        }
+
+        /// <summary>
+        /// Does the straight line a → b go through the doorway (cross the shut leaf's plane between the jambs)?
+        /// t = how far along a → b it crosses (0..1).
+        /// </summary>
+        public bool Crossing(Vector3 a, Vector3 b, out float t)
+        {
+            t = 0f;
+            if (!_hasLeaf || !SameStorey(a) && !SameStorey(b)) return false;
+            Frame(a, out float ua, out float va);
+            Frame(b, out float ub, out float vb);
+            if (va > 0f == vb > 0f && va != 0f && vb != 0f) return false;   // both on one side
+            float dv = va - vb;
+            t = Mathf.Abs(dv) < 1e-5f ? 0f : Mathf.Clamp01(va / dv);
+            float u = ua + (ub - ua) * t;
+            return u > _u0 - 0.12f && u < _u1 + 0.12f;
+        }
+
+        /// <summary>The shut leaf stands between a and b.</summary>
+        public bool Separates(Vector3 a, Vector3 b) => Blocks && Crossing(a, b, out _);
+
+        /// <summary>Flat distance from p to the shut leaf (far away for another storey).</summary>
+        public float DistanceTo(Vector3 p)
+        {
+            if (!_hasLeaf || !SameStorey(p)) return float.MaxValue;
+            Vector3 hinge = transform.position, a = Along, n = Across;
+            return DistXZ(p, hinge + a * _u0 + n * _v0, hinge + a * _u1 + n * _v0);
+        }
+
+        /// <summary>Would the leaf, swinging on from <paramref name="from"/> to <paramref name="to"/>, run into a monster in its way?</summary>
+        private bool MonsterInSwing(float from, float to)
+        {
+            LeafLine(from, out Vector3 a0, out Vector3 a1);
+            LeafLine(to, out Vector3 b0, out Vector3 b1);
+            foreach (Monster m in Monster.All)
+            {
+                if (m == null || m.Dead || !m.isActiveAndEnabled) continue;
+                Vector3 c = m.transform.position;
+                if (!SameStorey(c)) continue;
+                float now = DistXZ(c, a0, a1), next = DistXZ(c, b0, b1);
+                // it hits what it is moving into, not something it is moving away from
+                if (next < m.BodyRadius + _halfT + 0.02f && next <= now + 1e-4f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The leaf's middle line (hinge end, far end) at an opening.</summary>
+        private void LeafLine(float open, out Vector3 p0, out Vector3 p1)
+        {
+            float e = open * open * (3f - 2f * open);
+            Quaternion q = ClosedWorld * Quaternion.Euler(0f, -Sign * Angle * _reach * e, 0f);
+            Vector3 a = q * Vector3.right;
+            a.y = 0f;
+            a.Normalize();
+            Vector3 n = q * Vector3.forward;
+            n.y = 0f;
+            n.Normalize();
+            Vector3 hinge = transform.position;
+            p0 = hinge + a * _u0 + n * _v0;
+            p1 = hinge + a * _u1 + n * _v0;
+        }
+
+        private static float DistXZ(Vector3 c, Vector3 a, Vector3 b)
+        {
+            var p = new Vector2(c.x, c.z);
+            var s = new Vector2(a.x, a.z);
+            Vector2 d = new Vector2(b.x, b.z) - s;
+            float k = d.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(p - s, d) / d.sqrMagnitude) : 0f;
+            return Vector2.Distance(p, s + d * k);
+        }
+
+        /// <summary>Shut onto a monster in the doorway: it slams into it and bounces back open.</summary>
+        private void Bounce()
+        {
+            _target = 1f;
+            _speed = 2.6f;
+            Sfx.PlayOn(_src, "pig_slam", 0.7f, Random.Range(1.1f, 1.25f));
+        }
 
         public virtual bool CanInteract(Player p) => Hide == null || Hide.CanInteract(p);
 
@@ -128,14 +270,24 @@ namespace JeongHouse
         {
             if (!Mathf.Approximately(Open, _target))
             {
-                Open = Mathf.MoveTowards(Open, _target, Time.deltaTime * _speed);
-                Apply();
+                float next = Mathf.MoveTowards(Open, _target, Time.deltaTime * _speed);
+                // a door cannot be shut through a monster that is already in the doorway
+                if (next < Open && RoomDoor && MonsterInSwing(Open, next)) Bounce();
+                else
+                {
+                    Open = next;
+                    Apply();
+                }
             }
             if (_forcedAt > 0f)
             {
                 // a monster on the other side is working the handle: the door jolts in its frame
                 float k = Time.time - _forcedAt;
-                if (k > ForceTime + 0.3f || Open > 0.05f) _forcedAt = 0f;
+                if (k > ForceTime + 0.3f || Open > 0.05f)
+                {
+                    _forcedAt = 0f;
+                    Apply();   // settles back into its frame
+                }
                 else if (Open < 0.01f) transform.localRotation = _closed * Quaternion.Euler(0f, Mathf.Sin(k * 38f) * 1.2f * Mathf.Clamp01(k * 4f), 0f);
             }
         }

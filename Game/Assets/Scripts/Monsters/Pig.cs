@@ -153,7 +153,7 @@ namespace JeongHouse
                 // only things lying on the floor (or the meat on the table)
                 float above = ip.y - Pos.y;
                 if (above > 0.5f && !(it.Food && above < 1f)) continue;
-                if (Physics.Linecast(EyePos, ip + Vector3.up * 0.05f, Layers.Solid, QueryTriggerInteraction.Ignore)) continue;
+                if (!ClearLine(SightEye, ip + Vector3.up * 0.05f)) continue;
                 float d = Vector3.Distance(ip, Pos) * (it.Food ? 0.5f : 1f);
                 if (d < bd)
                 {
@@ -218,7 +218,8 @@ namespace JeongHouse
             MoveTo(_trackPos, 1.9f);
             float dist = FlatDist(Pos, tp);
             if (sees && Time.time >= _nextCharge && dist >= 2.2f && dist <= ChargeRange && Mathf.Abs(tp.y - Pos.y) < 1.2f &&
-                !Physics.SphereCast(EyePos, 0.35f, (tp - Pos).normalized, out _, dist - 0.6f, Layers.Solid, QueryTriggerInteraction.Ignore))
+                !ShutDoorBetween(Pos, tp) &&
+                !Physics.SphereCast(SightEye, 0.3f, (tp - Pos).normalized, out _, dist - 0.6f, Layers.Solid, QueryTriggerInteraction.Ignore))
             {
                 Halt();
                 GoState(Charging, Target);
@@ -258,6 +259,13 @@ namespace JeongHouse
                 float len = ChargeSpeed * ChargeTime + 1f;
                 _chargeEnd = Pos + dir * len;
                 if (UnityEngine.AI.NavMesh.Raycast(Pos, _chargeEnd, out UnityEngine.AI.NavMeshHit hit, UnityEngine.AI.NavMesh.AllAreas)) _chargeEnd = hit.position;
+                // a shut door on the way ends the charge in front of it (doors are not in the nav mesh)
+                foreach (Door d in Game.I.Level.Doors)
+                    if (d != null && d.Blocks && d.Crossing(Pos, _chargeEnd, out float tc))
+                    {
+                        float stop = Mathf.Max(0f, tc * Vector3.Distance(Pos, _chargeEnd) - (BodyRadius + 0.3f));
+                        _chargeEnd = Pos + (_chargeEnd - Pos).normalized * stop;
+                    }
             }
             MoveTo(_chargeEnd, ChargeSpeed, 90f);
             if (!_slammed && Alive(t) && CanReach(t, 1.25f) && !t.Hidden)
