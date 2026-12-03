@@ -28,6 +28,8 @@ Shader "Hidden/JeongHouse/Post"
             float _Dizzy;
             float _Fear;
             float _Fade;
+            float _Death;
+            float _Pulse;
             float _T;
 
             float3 ACES(float3 x)
@@ -78,11 +80,12 @@ Shader "Hidden/JeongHouse/Post"
                 float3 shadows = float3(0.92, 1.0, 1.06);
                 float3 highs = float3(1.06, 1.0, 0.9);
                 col *= lerp(shadows, highs, smoothstep(0.05, 0.6, l));
-                // pain drains colour
-                float desat = saturate(_Pain * 0.6 + _Fear * 0.1);
+                // pain drains colour; dying drains it all and the light with it
+                float desat = saturate(_Pain * 0.6 + _Fear * 0.1 + _Death * 0.85);
                 col = lerp(col, l.xxx, desat);
-                // vignette (tighter when afraid)
-                float vig = smoothstep(0.85, 0.15 - _Fear * 0.08, length(c * float2(1.0, 0.82)) * (1.0 + _Vignette));
+                col *= 1.0 - _Death * 0.3;
+                // vignette (tighter when afraid, closing in when dying)
+                float vig = smoothstep(0.85 - _Death * 0.3, 0.15 - _Fear * 0.08 - _Death * 0.12, length(c * float2(1.0, 0.82)) * (1.0 + _Vignette + _Death * 0.5));
                 col *= lerp(1.0, vig, 0.85);
 
                 // everything below works on what the eye sees (display gamma)
@@ -91,7 +94,7 @@ Shader "Hidden/JeongHouse/Post"
                 d = d * 0.985 + 0.012;
                 // pain: dark red at the edges, pulsing with the heartbeat
                 float edge = smoothstep(0.3, 0.8, length(c));
-                float pulse = 0.65 + 0.35 * sin(_T * (6.0 + _Fear * 4.0));
+                float pulse = 0.65 + 0.35 * sin(_Pulse);
                 float red = saturate(_Pain * 0.8 * pulse + _Hurt) * edge;
                 d = lerp(d, float3(0.35, 0.02, 0.02) * (0.4 + dot(d, float3(0.3, 0.6, 0.1))), red * 0.8);
                 // fine film grain, strongest in the mid tones

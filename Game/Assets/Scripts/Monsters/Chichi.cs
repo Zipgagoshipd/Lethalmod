@@ -17,6 +17,8 @@ namespace JeongHouse
         private int _zigSide = 1;
 
         public override bool IsHunting => State == Chasing;
+        protected override float SearchSpeed => 2.0f;
+        protected override float ExtractSpeed => 3.1f;
 
         protected override void OnBuilt()
         {
@@ -25,10 +27,11 @@ namespace JeongHouse
             _beat0 = Random.Range(0f, 10f);
         }
 
+        protected override void Ambient() => Shuffle();
+
         protected override void Think(float dt)
         {
             Player p = P;
-            Shuffle();
             if (Stunned)
             {
                 Halt();
@@ -43,8 +46,7 @@ namespace JeongHouse
                         GoState(Chasing, p);
                         break;
                     }
-                    if (HeardRecently(0.2f) && _noiseLoud > 6f) MoveTo(_noisePos, 1.9f);
-                    else Roam(1.6f);
+                    Roam(1.6f);
                     break;
                 case Chasing:
                     Chase(dt);
@@ -55,11 +57,7 @@ namespace JeongHouse
                     if (StateTime >= 1.8f)
                     {
                         if (Alive(Target) && CanSee(Target, 20f, -1f)) GoState(Chasing, Target);
-                        else
-                        {
-                            StopRoam();
-                            GoState(Roaming);
-                        }
+                        else LoseTrail();
                     }
                     break;
             }
@@ -67,21 +65,25 @@ namespace JeongHouse
 
         private void Chase(float dt)
         {
-            if (!Alive(Target) || Target.Hidden)
+            if (!Alive(Target))
             {
                 StopRoam();
                 GoState(Roaming);
                 return;
             }
-            bool sees = CanSee(Target, 22f, -1f);
+            if (Target.Hidden)
+            {
+                LoseTrail();
+                return;
+            }
+            bool sees = Track(Target, 22f);
             _lostSight = sees ? 0f : _lostSight + dt;
-            if (_lostSight > 8f)
+            if (_lostSight > 12f || !sees && SinceSeen > TrackMemory && FlatDist(Pos, _trackPos) < 1.2f || !CanWalk(_trackPos))
             {
-                StopRoam();
-                GoState(Roaming);
+                LoseTrail();
                 return;
             }
-            Vector3 me = Pos, tp = sees ? Target.transform.position : _lastSeenPos;
+            Vector3 me = Pos, tp = _trackPos;
             Vector3 d = tp - me;
             d.y = 0f;
             float dist = d.magnitude;
@@ -115,7 +117,7 @@ namespace JeongHouse
             Vector3 push = p.transform.position - Feet;
             push.y = 0f;
             push = push.sqrMagnitude > 0.001f ? push.normalized : Forward;
-            p.Hurt(12f, Pos, "chichi");
+            p.Hurt(12f, Pos, "chichi", this);
             if (p.State == Player.Mode.Out) return;
             Item dropped = p.ForceDrop(push * 2f + Vector3.up);
             if (dropped != null) Noise.Make(p.transform.position, 9f, NoiseKind.Drop);
@@ -133,9 +135,36 @@ namespace JeongHouse
             PlaySfx("shuffle", State == Chasing ? 0.7f : 0.45f, Random.Range(0.95f, 1.05f));
         }
 
+        /// <summary>Lost you: it dances about where it last knew you were, then goes back to its rounds.</summary>
+        private void LoseTrail()
+        {
+            _lostSight = 0f;
+            StopRoam();
+            BeginSearch(CanWalk(_trackPos) ? _trackPos : _lastSeenPos, 2, 5f, true);
+            GoState(Roaming);
+        }
+
+        protected override void OnNoise(Vector3 pos, float radius, NoiseKind kind)
+        {
+            if (State == Roaming && radius > 5f && CanWalk(pos)) Investigate(pos);
+            else if (State == Chasing && SinceSeen > TrackMemory && CanWalk(pos)) _trackPos = pos;
+        }
+
+        protected override void OnDiscover(HideSpot spot) => GoState(Chasing, P);
+
+        protected override void OnExtract(Player p, HideSpot spot)
+        {
+            JeongHouse.Sfx.Play("dizzy", p.transform.position, 1f);
+            Game.I.Caught("found", this);
+        }
+
         protected override void OnHurt(Vector3 dir)
         {
-            if (State != Dancing && Alive(P)) GoState(Chasing, P);
+            if (State != Dancing && Alive(P) && !Extracting)
+            {
+                Alert(P);
+                GoState(Chasing, P);
+            }
         }
 
         protected override void OnDeath() => Body.enabled = false;

@@ -163,6 +163,9 @@ namespace JeongHouse
             _stunUntil = 0f;
             _noiseAt = -99f;
             _lastSeenTime = -99f;
+            _trackPos = pos;
+            _extractSpot = null;
+            ClearSearch();
             if (ModelRoot != null)
             {
                 ModelRoot.localRotation = Quaternion.identity;
@@ -180,7 +183,9 @@ namespace JeongHouse
             StateTime += dt;
             if (!Dead && Game.I.MonstersActive)
             {
-                Think(dt);
+                Ambient();
+                if (Extracting) ExtractTick();
+                else Think(dt);
                 Steer(dt);
                 FearCheck();
             }
@@ -195,6 +200,9 @@ namespace JeongHouse
 
         protected abstract void Think(float dt);
         protected abstract void Animate(float dt);
+
+        /// <summary>Its own sounds (voice, shuffling feet ...), every frame whatever it is doing.</summary>
+        protected virtual void Ambient() { }
 
         protected void GoState(int s, Player target = null)
         {
@@ -252,9 +260,10 @@ namespace JeongHouse
         protected bool Arrived(float within = 0.5f) =>
             Agent != null && Agent.enabled && Agent.isOnNavMesh && !Agent.pathPending && Agent.remainingDistance <= within;
 
-        /// <summary>Wander from room to room on the allowed storeys.</summary>
+        /// <summary>Wander from room to room on the allowed storeys (after searching wherever it was told to look).</summary>
         protected void Roam(float speed, float waitMin = 0.8f, float waitMax = 3.5f)
         {
+            if (SearchStep(Mathf.Max(speed, SearchSpeed))) return;
             if (!_hasRoamDest)
             {
                 if (_roamWait > 0f)
@@ -290,6 +299,109 @@ namespace JeongHouse
 
         protected bool SameStorey(Vector3 p) => Mathf.Abs(p.y - Pos.y) < 1.6f;
 
+        /// <summary>A point on one of the storeys it lives on.</summary>
+        public bool CanWalk(Vector3 p) => Storeys.IndexOf(Game.I.Level.Storey(p + Vector3.up * 0.3f)[0]) >= 0;
+
+        private static NavMeshPath _path;
+
+        /// <summary>Walkable from a to b in at most maxLen metres (no long detour through other rooms).</summary>
+        protected static bool Reachable(Vector3 a, Vector3 b, float maxLen)
+        {
+            if (_path == null) _path = new NavMeshPath();
+            if (!NavMesh.CalculatePath(a, b, NavMesh.AllAreas, _path) || _path.status != NavMeshPathStatus.PathComplete) return false;
+            Vector3[] c = _path.corners;
+            float len = 0f;
+            for (int i = 1; i < c.Length; i++) len += Vector3.Distance(c[i - 1], c[i]);
+            return len <= maxLen;
+        }
+
+        // ================================================================ searching
+        // Lost the player: it goes to where it last knew they were, looks around, then checks a few spots nearby on the
+        // same floor (often walking right up to the hiding place they are in, standing there, and walking on) before
+        // it goes back to its rounds. A noise sends it to look the same way.
+
+        private readonly List<Vector3> _searchPts = new List<Vector3>();
+        private int _searchIdx;
+        private float _searchLook, _searchSince, _searchTurn;
+
+        protected bool IsSearching => _searchIdx < _searchPts.Count;
+        protected virtual float SearchSpeed => 1.9f;
+
+        protected void ClearSearch()
+        {
+            _searchPts.Clear();
+            _searchIdx = 0;
+            _searchLook = 0f;
+        }
+
+        protected void BeginSearch(Vector3 around, int extra, float radius, bool passHidingPlaces)
+        {
+            ClearSearch();
+            if (!NavMesh.SamplePosition(around, out NavMeshHit h0, 1.5f, NavMesh.AllAreas) || !CanWalk(h0.position)) return;
+            Vector3 c = h0.position;
+            _searchPts.Add(c);
+            int want = extra + 1;
+            if (passHidingPlaces)
+            {
+                want++;
+                HideSpot near = null;
+                float nd = radius + 1.5f;
+                foreach (HideSpot s in Game.I.Level.HideSpots)
+                {
+                    if (s == null) continue;
+                    float d = Vector3.Distance(s.Exit, c);
+                    if (d < nd && Mathf.Abs(s.Exit.y - c.y) < 1f)
+                    {
+                        nd = d;
+                        near = s;
+                    }
+                }
+                if (near != null && Random.value < 0.8f &&
+                    NavMesh.SamplePosition(near.Exit + near.Front * 0.5f, out NavMeshHit hn, 1f, NavMesh.AllAreas) && Reachable(c, hn.position, radius * 2.5f))
+                    _searchPts.Add(hn.position);
+            }
+            for (int i = 0; i < 14 && _searchPts.Count < want; i++)
+            {
+                Vector2 r = Random.insideUnitCircle.normalized * Random.Range(radius * 0.4f, radius);
+                if (!NavMesh.SamplePosition(c + new Vector3(r.x, 0f, r.y), out NavMeshHit h, 1.2f, NavMesh.AllAreas)) continue;
+                if (Mathf.Abs(h.position.y - c.y) > 0.7f || !CanWalk(h.position)) continue;
+                if (!Reachable(c, h.position, radius * 2.2f)) continue;
+                _searchPts.Add(h.position);
+            }
+            _searchSince = Time.time;
+        }
+
+        /// <summary>Goes to look where a sound came from.</summary>
+        protected void Investigate(Vector3 pos)
+        {
+            if (CanWalk(pos)) BeginSearch(pos, 1, 3f, false);
+        }
+
+        /// <summary>Walks the search points, stopping at each to look around. False once there is nothing left to search.</summary>
+        protected bool SearchStep(float speed)
+        {
+            if (_searchIdx >= _searchPts.Count) return false;
+            if (_searchLook > 0f)
+            {
+                _searchLook -= Time.deltaTime;
+                Halt();
+                transform.Rotate(0f, _searchTurn * Mathf.Sin(_searchLook * 2.2f) * 85f * Time.deltaTime, 0f);
+                if (_searchLook <= 0f)
+                {
+                    _searchIdx++;
+                    _searchSince = Time.time;
+                }
+                return true;
+            }
+            MoveTo(_searchPts[_searchIdx], speed);
+            if (Arrived(0.6f) && Time.time - _searchSince > 0.3f || Time.time - _searchSince > 10f)
+            {
+                _searchLook = Random.Range(1.3f, 2.6f);
+                _searchTurn = Random.value < 0.5f ? -1f : 1f;
+            }
+            return true;
+        }
+
         // ================================================================ senses
 
         protected static bool Alive(Player p) => p != null && p.State != Player.Mode.Out && !Game.I.Ending;
@@ -297,7 +409,7 @@ namespace JeongHouse
         /// <summary>
         /// Line-of-sight check. Dark rooms shorten sight a lot; a lit flashlight gives the player away from far.
         /// </summary>
-        protected bool CanSee(Player p, float range, float fovDot = 0f)
+        protected bool CanSee(Player p, float range, float fovDot = 0f, bool locked = false)
         {
             if (!Alive(p) || p.Hidden || p.State == Player.Mode.Carried) return false;
             Vector3 eye = EyePos;
@@ -305,7 +417,8 @@ namespace JeongHouse
             Vector3 d = target - eye;
             float dist = d.magnitude;
             float light = Game.I.LightAt(p.transform.position + Vector3.up);
-            float eff = range * Mathf.Lerp(0.35f, 1f, light);
+            // once it is after you, the dark no longer hides you much
+            float eff = range * Mathf.Lerp(locked ? 0.8f : 0.35f, 1f, light);
             if (p.FlashlightOn && Vector3.Dot(p.Cam.transform.forward, -d.normalized) > 0.2f) eff = Mathf.Max(eff, range * 1.2f);
             if (p.Crouching) eff *= 0.75f;
             if (dist > eff) return false;
@@ -316,14 +429,139 @@ namespace JeongHouse
             }
             _lastSeenTime = Time.time;
             _lastSeenPos = p.transform.position;
+            ClearSearch();
             return true;
         }
 
         protected float SinceSeen => Time.time - _lastSeenTime;
 
-        private void OnNoiseHeard(Vector3 pos, float radius, NoiseKind kind)
+        // ================================================================ pursuit
+
+        /// <summary>How long it keeps following where the player really is after losing sight (it hears them going).</summary>
+        protected virtual float TrackMemory => 3.5f;
+        /// <summary>Where it is heading in a chase: the player while it sees or hears them, then the last place it knew.</summary>
+        protected Vector3 _trackPos;
+
+        /// <summary>
+        /// Chase sight: looks all round, and the dark hides you much less. For a moment after losing sight it still
+        /// follows where you really go (round the corner, up the stairs). Returns whether it actually sees you.
+        /// </summary>
+        protected bool Track(Player t, float range)
         {
-            if (Dead || !isActiveAndEnabled) return;
+            bool sees = CanSee(t, range, -1f, true);
+            if (sees || SinceSeen < TrackMemory && (t.State == Player.Mode.Normal || t.State == Player.Mode.Knocked))
+                _trackPos = OnFloor(t.transform.position);
+            return sees;
+        }
+
+        /// <summary>The walkable floor right under a point (so a chase never aims at another storey's floor).</summary>
+        private static Vector3 OnFloor(Vector3 p)
+        {
+            return NavMesh.SamplePosition(p, out NavMeshHit h, 1f, NavMesh.AllAreas) && Mathf.Abs(h.position.y - p.y) < 0.7f ? h.position : p;
+        }
+
+        /// <summary>It knows where the player is right now (hit by something they threw, they climbed out ...).</summary>
+        protected void Alert(Player p)
+        {
+            if (p == null) return;
+            _trackPos = _lastSeenPos = OnFloor(p.transform.position);
+            _lastSeenTime = Mathf.Max(_lastSeenTime, Time.time - TrackMemory * 0.5f);
+        }
+
+        // ================================================================ hiding places
+
+        private HideSpot _extractSpot;
+        private float _extractAt, _reachAt;
+        public bool Extracting => _extractSpot != null;
+        protected virtual float ExtractSpeed => 3f;
+        /// <summary>Not to be interrupted right now (eating, carrying, giving birth ...).</summary>
+        protected virtual bool Busy => false;
+
+        /// <summary>Does it see the player getting into a hiding place right now?</summary>
+        public bool Witnesses(Player p, HideSpot spot)
+        {
+            if (Dead || !isActiveAndEnabled || !Game.I.MonstersActive || Stunned || Busy || Extracting) return false;
+            if (!Alive(p) || spot == null || !CanWalk(spot.Exit)) return false;
+            Vector3 eye = EyePos, head = p.HeadPos;
+            Vector3 d = head - eye;
+            float dist = d.magnitude;
+            bool onIt = IsHunting && Target == p;
+            // it was right behind you a moment ago: it heard you get in
+            if (onIt && SinceSeen < 1.2f && dist < 9f) return true;
+            float range = onIt ? 22f : 15f;
+            if (dist > range) return false;
+            if (!onIt)
+            {
+                if (dist > 1.5f && Vector3.Dot(Forward, d / Mathf.Max(0.01f, dist)) < -0.1f) return false;
+                float eff = p.FlashlightOn ? range : range * Mathf.Lerp(0.4f, 1f, Game.I.LightAt(head));
+                if (dist > eff) return false;
+            }
+            if (!Physics.Linecast(eye, head, Layers.Solid, QueryTriggerInteraction.Ignore)) return true;
+            return !Physics.Linecast(eye, p.ChestPos, Layers.Solid, QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>It watched the player get into a hiding place: it goes straight there and drags them out.</summary>
+        public void Discover(HideSpot spot)
+        {
+            if (Dead || spot == null || Extracting) return;
+            _extractSpot = spot;
+            _extractAt = Time.time;
+            _reachAt = -1f;
+            Target = P;
+            ClearSearch();
+            StopRoam();
+            OnDiscover(spot);
+        }
+
+        protected virtual void OnDiscover(HideSpot spot) { }
+
+        /// <summary>The player has just been dragged out in front of it. By default it kills them there.</summary>
+        protected virtual void OnExtract(Player p, HideSpot spot) => Game.I.Caught("found", this);
+
+        private void ExtractTick()
+        {
+            Player p = P;
+            HideSpot s = _extractSpot;
+            bool inThere = Alive(p) && (p.HiddenIn == s || p.HidingInto == s);
+            if (!inThere || Time.time - _extractAt > 25f)
+            {
+                // they got out in time (or it cannot get there): back to its own business, knowing where they are
+                _extractSpot = null;
+                if (Alive(p) && !p.Hidden) Alert(p);
+                return;
+            }
+            if (Stunned)
+            {
+                Halt();
+                return;
+            }
+            Vector3 at = s.Exit;
+            float d = FlatDist(Pos, at);
+            bool there = (d < 0.65f || d < 1.3f && Arrived(0.4f)) && Mathf.Abs(at.y - Pos.y) < 1.2f;
+            if (!there && _reachAt < 0f)
+            {
+                MoveTo(at, ExtractSpeed);
+                return;
+            }
+            Halt();
+            FaceTowards(s.transform.position, 600f);
+            if (p.HiddenIn != s) return;           // still climbing in: it waits right there
+            if (_reachAt < 0f)
+            {
+                // the doors fly open: it is right there
+                _reachAt = Time.time;
+                foreach (Door door in s.Doors) door.SetOpen(true, 6f, false);
+                return;
+            }
+            if (Time.time - _reachAt < 0.45f) return;
+            _extractSpot = null;
+            p.PulledOut(this);
+            OnExtract(p, s);
+        }
+
+        private void OnNoiseHeard(Vector3 pos, float radius, NoiseKind kind, bool byMonster)
+        {
+            if (Dead || !isActiveAndEnabled || byMonster) return;
             float d = Vector3.Distance(pos, EyePos);
             if (d > radius) return;
             // walls and floors muffle sound

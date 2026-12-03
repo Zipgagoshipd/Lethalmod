@@ -8,6 +8,9 @@ namespace JeongHouse
     {
         private Material _mat;
         public static float Fade;
+        /// <summary>0 .. 1 while the player dies: the colour drains, the view closes in, the light goes.</summary>
+        public static float Death;
+        private float _pulse;
 
         private void Start()
         {
@@ -36,6 +39,11 @@ namespace JeongHouse
             _mat.SetFloat("_Dizzy", p != null ? p.Dizziness : 0f);
             _mat.SetFloat("_Fear", p != null ? p.Fear : 0f);
             _mat.SetFloat("_Fade", Fade);
+            _mat.SetFloat("_Death", Death);
+            // the red edge pulses with the heart: the phase is integrated here so a changing rate never jumps
+            float rate = (6f + (p != null ? p.Fear : 0f) * 4f) * (1f - Death * 0.7f);
+            _pulse = (_pulse + Time.unscaledDeltaTime * rate) % (Mathf.PI * 2f);
+            _mat.SetFloat("_Pulse", _pulse);
             _mat.SetFloat("_T", Time.unscaledTime % 1000f);
             Graphics.Blit(src, dst, _mat);
         }

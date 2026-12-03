@@ -85,8 +85,8 @@ namespace JeongHouse
                 if (p.Hidden) return false;
                 bool head = h.point.y > p.transform.position.y + p.CC.height - 0.32f;
                 Sfx.Play("arrow_flesh", h.point, 1f);
-                if (head) p.Hurt(999f, f.Pos, "arrow");
-                else p.Hurt(50f, f.Pos, "arrow");
+                // "from" a little way back along the flight, so the hit pushes the right way
+                p.Hurt(head ? 999f : 50f, f.Pos - dir * 2f, "arrow", f.Shooter as Monster);
                 Object.Destroy(f.T.gameObject);
                 return true;
             }
@@ -115,7 +115,7 @@ namespace JeongHouse
                 return true;
             }
             Sfx.Play("arrow_hit", h.point, 1f, Random.Range(0.9f, 1.1f));
-            Noise.Make(h.point, 7f, NoiseKind.Drop);
+            Noise.Make(h.point, 7f, NoiseKind.Drop, f.Shooter is Monster);
             Stick(f, h, h.collider.transform, true);
             return true;
         }

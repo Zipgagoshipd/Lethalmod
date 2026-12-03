@@ -91,9 +91,9 @@ def sofa(name, loc, rot=0, w=2.0, d=0.9, fabric="velvet", arms=True):
     return p
 
 
-def bed(name, loc, rot=0, w=1.0, l=2.05, sheet="sheet", frame="wood_dark", posts=True, torn=False):
-    """Bed with ~0.33 m of free space underneath (hide spot)."""
-    p = Part(name, "furniture", loc=loc, rot=rot)
+def bed(name, loc, rot=0, w=1.0, l=2.05, sheet="sheet", frame="wood_dark", posts=True, torn=False, hide_side=1):
+    """Bed with ~0.33 m of free space underneath. The player can slide under it from the hide_side (+1 = local +X)."""
+    p = Part(name, "furniture;bed", loc=loc, rot=rot)
     under = 0.33
     p.box((0, 0, under + 0.06), (w, l, 0.12), frame, bevel=0.01)
     p.box((0, 0, under + 0.2), (w - 0.06, l - 0.1, 0.18), "mattress", bevel=0.05, segments=2)
@@ -117,6 +117,10 @@ def bed(name, loc, rot=0, w=1.0, l=2.05, sheet="sheet", frame="wood_dark", posts
     p.collider((0, 0, under + 0.25 + 0.1), (w + 0.1, l + 0.1, 0.5))
     p.collider((0, l / 2 + 0.03, hb / 2), (w + 0.1, 0.08, hb))
     p.collider((0, -l / 2 - 0.03, 0.35), (w + 0.1, 0.08, 0.7))
+    # hiding place: eyes under the bed looking out of the open side; the way out is beside the bed on that side
+    ex = hide_side * (w / 2 + 0.5)
+    Part(name + "_hide", f"hide;type=bed;exitlocal={ex:.3f},-0.15", parent=p, loc=(hide_side * w * 0.12, -0.15, 0.16),
+         rot=90 * hide_side, static=False)
     return p
 
 

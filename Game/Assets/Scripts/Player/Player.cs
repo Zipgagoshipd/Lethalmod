@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace JeongHouse
@@ -15,6 +17,7 @@ namespace JeongHouse
         {
             Normal,
             Hidden,
+            Hiding,      // climbing in or out of a hiding place
             Knocked,
             Carried,
             Cutscene,
@@ -32,6 +35,11 @@ namespace JeongHouse
         public bool Crouching, Running;
         public float Fear;                 // 0..1, set by the monsters each frame
         public Monster CarriedBy;
+        /// <summary>The last hit: where it came from, which way it pushed, who did it (the death camera uses them).</summary>
+        public Vector3 LastHitFrom, LastHitDir = Vector3.forward;
+        public Monster LastHitBy;
+        /// <summary>0 alive .. 1 gone: the heart slows and stops, the breath gives out (set by the death sequence).</summary>
+        public float Dying;
 
         private float _yaw, _pitch, _vy, _stepDist, _bob, _lastHurt = -99f, _knockUntil, _rootUntil, _dizzyUntil, _dizzyLen;
         private float _shakeAmp, _shakeUntil, _stamina = 1f, _exhaustedUntil, _nextBreath, _throwCooldown, _flashT;
@@ -46,7 +54,7 @@ namespace JeongHouse
 
         public bool CanAct => State == Mode.Normal && !Game.Paused;
         public Vector3 HeadPos => Head.position;
-        public Vector3 ChestPos => transform.position + Vector3.up * (Crouching ? 0.6f : 1.2f);
+        public Vector3 ChestPos => Vector3.Lerp(transform.position, Head.position, 0.72f);
         public bool Hidden => State == Mode.Hidden;
         public bool FlashlightOn => Flashlight != null && Flashlight.enabled;
         public bool HasFocus => _focus != null || _focusItem != null;
@@ -147,7 +155,12 @@ namespace JeongHouse
         public void ResetForDay()
         {
             Health = 100f;
+            StopHideRoutine();
             HiddenIn = null;
+            _hidingInto = null;
+            HideWitnesses.Clear();
+            Dying = 0f;
+            LastHitBy = null;
             CarriedBy = null;
             Crouching = false;
             _rootUntil = _dizzyUntil = _knockUntil = 0f;
@@ -185,6 +198,8 @@ namespace JeongHouse
                     if (Time.time >= _knockUntil) State = Mode.Normal;
                     Gravity(dt);
                     break;
+                case Mode.Hiding:
+                    break;   // the motion plays by itself
             }
             if (Input.GetKeyDown(KeyCode.F) && (State == Mode.Normal || State == Mode.Hidden)) ToggleFlashlight();
             Fear = Mathf.MoveTowards(Fear, 0f, dt * 0.5f);
@@ -192,7 +207,7 @@ namespace JeongHouse
 
         private void LateUpdate()
         {
-            if (State == Mode.Carried || State == Mode.Cutscene || State == Mode.Out) return;
+            if (State == Mode.Carried || State == Mode.Cutscene || State == Mode.Out || State == Mode.Hiding) return;
             float dt = Time.deltaTime;
             Transform cam = Cam.transform;
             Vector3 shake = Vector3.zero;
@@ -487,31 +502,232 @@ namespace JeongHouse
         }
 
         // ================================================================ hiding
+        // One press of E in front of a wardrobe, a locker or a bed and the whole motion plays: the doors swing open,
+        // you step in, turn round and pull them to (a crack stays open to peek through); or you kneel by the bed,
+        // lie down and slide in underneath. Any monster that watches you do it knows where you are.
+
+        private Coroutine _hideRoutine;
+        private HideSpot _hidingInto;
+        /// <summary>Monsters that saw the player getting into the hiding place.</summary>
+        public readonly List<Monster> HideWitnesses = new List<Monster>();
+        public HideSpot HidingInto => _hidingInto;
+
+        private static float Smooth(float k)
+        {
+            k = Mathf.Clamp01(k);
+            return k * k * (3f - 2f * k);
+        }
+
+        private static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward;
+        }
+
+        private static float YawOf(Vector3 dir) => Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+
+        private static float FlatDist(Vector3 a, Vector3 b)
+        {
+            a.y = b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
+        /// <summary>Yaw and pitch of what the camera looks at now.</summary>
+        private void ViewAngles(out float yaw, out float pitch)
+        {
+            Vector3 f = Cam.transform.forward;
+            yaw = YawOf(f);
+            pitch = -Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;
+        }
 
         public void EnterHide(HideSpot spot)
         {
-            if (State != Mode.Normal) return;
+            if (spot == null || State != Mode.Normal || Game.I.Now != Game.Phase.Playing) return;
+            StopHideRoutine();
+            _hideRoutine = StartCoroutine(spot.IsBed ? GetUnderBed(spot) : GetIntoWardrobe(spot));
+        }
+
+        private void StopHideRoutine()
+        {
+            if (_hideRoutine != null) StopCoroutine(_hideRoutine);
+            _hideRoutine = null;
+        }
+
+        /// <summary>Stops a hiding motion half way (caught, a new day).</summary>
+        public void CancelHiding()
+        {
+            StopHideRoutine();
+            _hidingInto = null;
+        }
+
+        private void BeginHideMotion(HideSpot spot)
+        {
+            State = Mode.Hiding;
+            _hidingInto = spot;
+            HiddenIn = null;
+            CC.enabled = false;
+            Crouching = Running = false;
+            _vy = 0f;
+            _focus = null;
+            _focusItem = null;
+            HideWitnesses.Clear();
+            NoteWitnesses(spot);
+        }
+
+        /// <summary>Every monster that can see the player while they get in remembers where they went.</summary>
+        private void NoteWitnesses(HideSpot spot)
+        {
+            foreach (Monster m in Monster.All)
+                if (m != null && !HideWitnesses.Contains(m) && m.Witnesses(this, spot)) HideWitnesses.Add(m);
+        }
+
+        /// <summary>Body and camera during a motion: the eyes at eye looking along rot, the feet on the floor at floorY.</summary>
+        private void PoseBody(Vector3 eye, Quaternion rot, float floorY)
+        {
+            float h = Mathf.Max(0.1f, eye.y - floorY);
+            float yaw = YawOf(Flat(rot * Vector3.forward));
+            transform.SetPositionAndRotation(eye - Vector3.up * h, Quaternion.Euler(0f, yaw, 0f));
+            Head.localPosition = new Vector3(0f, h, 0f);
+            Head.rotation = rot;
+            Cam.transform.localPosition = Vector3.zero;
+            Cam.transform.localRotation = Quaternion.identity;
+        }
+
+        private IEnumerator GetIntoWardrobe(HideSpot spot)
+        {
+            BeginHideMotion(spot);
+            Vector3 outDir = Flat(spot.Front);
+            float yawOut = YawOf(outDir);
+            float floorY = spot.Exit.y;
+            Vector3 inside = spot.transform.position;
+            Vector3 front = spot.Exit + Vector3.up * _eye;
+            Vector3 eye0 = Cam.transform.position;
+            ViewAngles(out float yaw0, out float pitch0);
+            float toIn = Mathf.DeltaAngle(yaw0, yawOut + 180f);
+            float yawIn = yaw0 + toIn;
+            float turnSign = toIn >= 0f ? 1f : -1f;   // keep turning the way you were turning
+            foreach (Door d in spot.Doors) d.SetOpen(true, 5.5f, false);
+
+            // 1) up to it while the doors swing open
+            float t1 = Mathf.Clamp(FlatDist(eye0, front) / 3.2f, 0.22f, 0.5f);
+            for (float t = 0f; t < t1; t += Time.deltaTime)
+            {
+                if (State != Mode.Hiding) yield break;
+                float k = Smooth(t / t1);
+                PoseBody(Vector3.Lerp(eye0, front, k), Quaternion.Euler(Mathf.Lerp(pitch0, 10f, k), Mathf.Lerp(yaw0, yawIn, k), 0f), floorY);
+                NoteWitnesses(spot);
+                yield return null;
+            }
+
+            // 2) in, ducking under the top, turning round to face the doors
+            Sfx.Play("cloth_rustle", inside, 0.55f);
+            const float t2 = 0.55f;
+            for (float t = 0f; t < t2; t += Time.deltaTime)
+            {
+                if (State != Mode.Hiding) yield break;
+                float k = Smooth(t / t2);
+                float turn = Smooth((t / t2 - 0.2f) / 0.8f);
+                Vector3 eye = Vector3.Lerp(front, inside, k) + Vector3.down * (Mathf.Sin(k * Mathf.PI) * 0.08f);
+                PoseBody(eye, Quaternion.Euler(Mathf.Lerp(10f, 2f, k), yawIn + turnSign * 180f * turn, Mathf.Sin(turn * Mathf.PI) * 4f * turnSign), floorY);
+                NoteWitnesses(spot);
+                yield return null;
+            }
+
+            // 3) pull the doors to; they stay a crack open to peek through
+            foreach (Door d in spot.Doors) d.SetTarget(0.1f, 3.4f);
+            float yawEnd = yawIn + turnSign * 180f;
+            const float t3 = 0.42f;
+            for (float t = 0f; t < t3; t += Time.deltaTime)
+            {
+                if (State != Mode.Hiding) yield break;
+                float k = t / t3;
+                float reach = Mathf.Sin(Smooth(k) * Mathf.PI);
+                PoseBody(inside + outDir * (reach * 0.1f), Quaternion.Euler(2f * (1f - k) + reach * 7f, yawEnd, 0f), floorY);
+                if (k < 0.5f) NoteWitnesses(spot);
+                yield return null;
+            }
+            FinishHide(spot, inside, yawOut, 0f);
+        }
+
+        private IEnumerator GetUnderBed(HideSpot spot)
+        {
+            BeginHideMotion(spot);
+            Vector3 outDir = Flat(spot.Front);
+            float yawOut = YawOf(outDir);
+            float floorY = spot.Exit.y;
+            Vector3 under = spot.transform.position;
+            Vector3 kneel = spot.Exit + Vector3.up * 0.95f;
+            Vector3 prone = spot.Exit - outDir * 0.1f;
+            prone.y = floorY + 0.24f;
+            Vector3 eye0 = Cam.transform.position;
+            ViewAngles(out float yaw0, out float pitch0);
+            float toIn = Mathf.DeltaAngle(yaw0, yawOut + 180f);
+            float yawIn = yaw0 + toIn;
+            float turnSign = toIn >= 0f ? 1f : -1f;
+
+            // 1) beside the bed, down on one knee, looking at the gap underneath
+            float t1 = Mathf.Clamp(FlatDist(eye0, kneel) / 3f, 0.3f, 0.55f);
+            for (float t = 0f; t < t1; t += Time.deltaTime)
+            {
+                if (State != Mode.Hiding) yield break;
+                float k = Smooth(t / t1);
+                PoseBody(Vector3.Lerp(eye0, kneel, k), Quaternion.Euler(Mathf.Lerp(pitch0, 32f, k), Mathf.Lerp(yaw0, yawIn, k), 0f), floorY);
+                NoteWitnesses(spot);
+                yield return null;
+            }
+
+            // 2) down onto the floor, rolling round to face out
+            Sfx.Play("cloth_rustle", kneel, 0.6f);
+            const float t2 = 0.5f;
+            for (float t = 0f; t < t2; t += Time.deltaTime)
+            {
+                if (State != Mode.Hiding) yield break;
+                float k = Smooth(t / t2);
+                float turn = Smooth((t / t2 - 0.1f) / 0.9f);
+                PoseBody(Vector3.Lerp(kneel, prone, k),
+                    Quaternion.Euler(Mathf.Lerp(32f, -2f, turn), yawIn + turnSign * 180f * turn, Mathf.Sin(turn * Mathf.PI) * 24f * turnSign), floorY);
+                NoteWitnesses(spot);
+                yield return null;
+            }
+
+            // 3) slide in backwards under the frame, two shoves
+            Sfx.Play("slide_under", under, 0.7f);
+            float yawEnd = yawIn + turnSign * 180f;
+            const float t3 = 0.55f;
+            for (float t = 0f; t < t3; t += Time.deltaTime)
+            {
+                if (State != Mode.Hiding) yield break;
+                float k = t / t3;
+                float pull = Smooth(k) + Mathf.Sin(k * Mathf.PI * 4f) * 0.04f * (1f - k);
+                PoseBody(Vector3.LerpUnclamped(prone, under, pull), Quaternion.Euler(Mathf.Lerp(-2f, -4f, k) + Mathf.Sin(k * Mathf.PI * 2f) * 1.5f, yawEnd, 0f), floorY);
+                if (k < 0.4f) NoteWitnesses(spot);
+                yield return null;
+            }
+            FinishHide(spot, under, yawOut, -4f);
+        }
+
+        private void FinishHide(HideSpot spot, Vector3 eye, float yaw, float pitch)
+        {
+            _hideRoutine = null;
+            _hidingInto = null;
             HiddenIn = spot;
             State = Mode.Hidden;
-            CC.enabled = false;
-            _hidePos = spot.transform.position;
-            _hideRot = Quaternion.LookRotation(spot.Front, Vector3.up);
-            _hideT = 0f;
-            transform.position = new Vector3(_hidePos.x, _hidePos.y - (spot.Type == "bed" ? 0.15f : _eye), _hidePos.z);
-            transform.rotation = Quaternion.Euler(0f, _hideRot.eulerAngles.y, 0f);
-            Head.localPosition = new Vector3(0f, spot.Type == "bed" ? 0.15f : _eye, 0f);
+            float h = spot.IsBed ? 0.15f : _eye;
+            transform.SetPositionAndRotation(eye - Vector3.up * h, Quaternion.Euler(0f, yaw, 0f));
+            Head.localPosition = new Vector3(0f, h, 0f);
             _yaw = 0f;
-            _pitch = spot.Type == "bed" ? -4f : 0f;
-            foreach (Door d in spot.Doors) d.SetOpen(false, 2.2f, false);
-            Sfx.Play2D(spot.Type == "bed" ? "slide_under" : "cloth_rustle", 0.6f);
+            _pitch = pitch;
+            Head.localRotation = Quaternion.Euler(_pitch, _yaw, 0f);
+            Cam.transform.localPosition = Vector3.zero;
+            Cam.transform.localRotation = Quaternion.identity;
             Noise.Make(spot.transform.position, 2f, NoiseKind.Step);
-            Game.I.OnHide(spot);
+            Game.I.OnHide(spot, HideWitnesses);
         }
 
         private void HiddenLook(float dt)
         {
             float s = 2.2f * Settings.Sensitivity;
-            float lim = HiddenIn != null && HiddenIn.Type == "bed" ? 55f : 40f;
+            float lim = HiddenIn != null && HiddenIn.IsBed ? 55f : 40f;
             _yaw = Mathf.Clamp(_yaw + Input.GetAxisRaw("Mouse X") * s, -lim, lim);
             _pitch = Mathf.Clamp(_pitch - Input.GetAxisRaw("Mouse Y") * s, -20f, 25f);
             Head.localRotation = Quaternion.Euler(_pitch, _yaw, 0f);
@@ -520,47 +736,149 @@ namespace JeongHouse
         public void ExitHide()
         {
             HideSpot spot = HiddenIn;
-            if (spot == null) return;
-            foreach (Door d in spot.Doors) d.SetOpen(true, 2.2f, false);
-            HiddenIn = null;
-            Vector3 exit = spot.Exit;
-            float yaw = Quaternion.LookRotation(spot.Front, Vector3.up).eulerAngles.y;
-            Head.localPosition = new Vector3(0f, _eye, 0f);
-            Teleport(exit, yaw);
-            State = Mode.Normal;
-            Sfx.Play2D("cloth_rustle", 0.5f);
-            Noise.Make(exit, 2.5f, NoiseKind.Step);
+            if (spot == null || State != Mode.Hidden) return;
+            StopHideRoutine();
+            _hideRoutine = StartCoroutine(spot.IsBed ? OutFromUnderBed(spot) : OutOfWardrobe(spot));
         }
 
-        /// <summary>A monster drags the player out of a hiding place.</summary>
-        public void PulledOut()
+        private IEnumerator OutOfWardrobe(HideSpot spot)
         {
-            HideSpot spot = HiddenIn;
             HiddenIn = null;
-            if (spot != null)
+            State = Mode.Hiding;
+            Vector3 outDir = Flat(spot.Front);
+            float yawOut = YawOf(outDir);
+            float floorY = spot.Exit.y;
+            Vector3 eye0 = Cam.transform.position;
+            ViewAngles(out float yaw0, out float pitch0);
+            float yawA = yaw0 + Mathf.DeltaAngle(yaw0, yawOut);
+            Vector3 front = spot.Exit + Vector3.up * _eye;
+            foreach (Door d in spot.Doors) d.SetOpen(true, 4.5f, false);
+            Sfx.Play("cloth_rustle", eye0, 0.5f);
+            const float t0 = 0.12f;   // a push on the doors first
+            for (float t = 0f; t < t0; t += Time.deltaTime)
             {
-                foreach (Door d in spot.Doors) d.SetOpen(true, 5f, false);
-                Head.localPosition = new Vector3(0f, _eye, 0f);
-                Teleport(spot.Exit, Quaternion.LookRotation(-spot.Front, Vector3.up).eulerAngles.y);
+                if (State != Mode.Hiding) yield break;
+                PoseBody(eye0 + outDir * (Mathf.Sin(t / t0 * Mathf.PI * 0.5f) * 0.05f), Quaternion.Euler(pitch0, yaw0, 0f), floorY);
+                yield return null;
             }
+            eye0 += outDir * 0.05f;
+            const float t1 = 0.6f;
+            for (float t = 0f; t < t1; t += Time.deltaTime)
+            {
+                if (State != Mode.Hiding) yield break;
+                float k = Smooth(t / t1);
+                Vector3 eye = Vector3.Lerp(eye0, front, k) + Vector3.down * (Mathf.Sin(k * Mathf.PI) * 0.07f);
+                PoseBody(eye, Quaternion.Euler(Mathf.Lerp(pitch0, 0f, k) + Mathf.Sin(k * Mathf.PI) * 6f, Mathf.Lerp(yaw0, yawA, k), 0f), floorY);
+                yield return null;
+            }
+            EndExit(spot.Exit, yawOut);
+        }
+
+        private IEnumerator OutFromUnderBed(HideSpot spot)
+        {
+            HiddenIn = null;
+            State = Mode.Hiding;
+            Vector3 outDir = Flat(spot.Front);
+            float yawOut = YawOf(outDir);
+            float floorY = spot.Exit.y;
+            Vector3 eye0 = Cam.transform.position;
+            ViewAngles(out float yaw0, out float pitch0);
+            float yawA = yaw0 + Mathf.DeltaAngle(yaw0, yawOut);
+            Vector3 edge = spot.Exit - outDir * 0.15f;
+            edge.y = floorY + 0.22f;
+            Vector3 stand = spot.Exit + Vector3.up * _eye;
+            Sfx.Play("slide_under", eye0, 0.6f);
+
+            // 1) pull yourself out, two heaves
+            const float t1 = 0.55f;
+            for (float t = 0f; t < t1; t += Time.deltaTime)
+            {
+                if (State != Mode.Hiding) yield break;
+                float k = t / t1;
+                float pull = Smooth(k) + Mathf.Sin(k * Mathf.PI * 4f) * 0.035f * (1f - k);
+                PoseBody(Vector3.LerpUnclamped(eye0, edge, pull), Quaternion.Euler(Mathf.Lerp(pitch0, -8f, Smooth(k)), Mathf.Lerp(yaw0, yawA, Smooth(k)), 0f), floorY);
+                yield return null;
+            }
+
+            // 2) up onto your feet
+            Sfx.Play("cloth_rustle", edge, 0.5f);
+            const float t2 = 0.6f;
+            for (float t = 0f; t < t2; t += Time.deltaTime)
+            {
+                if (State != Mode.Hiding) yield break;
+                float k = Smooth(t / t2);
+                float rise = Smooth((t / t2 - 0.15f) / 0.85f);
+                Vector3 eye = Vector3.Lerp(edge, stand, rise) + outDir * (Mathf.Sin(k * Mathf.PI) * 0.1f);
+                PoseBody(eye, Quaternion.Euler(Mathf.Lerp(-8f, 0f, k) + Mathf.Sin(k * Mathf.PI) * 24f, yawA, 0f), floorY);
+                yield return null;
+            }
+            EndExit(spot.Exit, yawOut);
+        }
+
+        private void EndExit(Vector3 at, float yaw)
+        {
+            _hideRoutine = null;
+            Head.localPosition = new Vector3(0f, _eye, 0f);
+            Teleport(at, yaw);
+            Cam.transform.localPosition = Vector3.zero;
+            Cam.transform.localRotation = Quaternion.identity;
             State = Mode.Normal;
+            Noise.Make(at, 2.5f, NoiseKind.Step);
+        }
+
+        /// <summary>A monster that saw the player get in yanks them out (what happens next is up to it).</summary>
+        public void PulledOut(Monster by)
+        {
+            HideSpot spot = HiddenIn != null ? HiddenIn : _hidingInto;
+            StopHideRoutine();
+            HiddenIn = null;
+            _hidingInto = null;
+            CC.enabled = false;
+            State = Mode.Cutscene;
+            Sfx.Play2D("pulled_out", 1f);
+            Shake(0.4f, 0.16f);
+            _lastHurt = Time.time;
+            if (by != null)
+            {
+                LastHitBy = by;
+                LastHitFrom = by.transform.position;
+            }
+            if (spot == null) return;
+            foreach (Door d in spot.Doors) d.SetOpen(true, 7f, false);
+            Vector3 outDir = Flat(spot.Front);
+            float floorY = spot.Exit.y;
+            Vector3 eye = spot.IsBed ? spot.Exit - outDir * 0.3f : spot.transform.position + outDir * 0.3f;
+            if (spot.IsBed) eye.y = floorY + 0.3f;
+            Vector3 look = (by != null ? by.HeadPos : eye + outDir) - eye;
+            PoseBody(eye, Quaternion.LookRotation(look.sqrMagnitude > 1e-4f ? look : outDir), floorY);
+            // flung out and down beside it
+            Vector3 sideways = Vector3.Cross(Vector3.up, outDir) * (Random.value < 0.5f ? -1f : 1f);
+            LastHitDir = (outDir * 0.6f + sideways).normalized;
         }
 
         // ================================================================ harm
 
-        public void Hurt(float amount, Vector3 from, string cause)
+        public void Hurt(float amount, Vector3 from, string cause, Monster by = null)
         {
             if (State == Mode.Out || State == Mode.Cutscene || Game.I.Ending) return;
             Health -= amount;
             _lastHurt = Time.time;
+            LastHitFrom = from;
+            LastHitBy = by;
+            Vector3 push = transform.position - from;
+            push.y = 0f;
+            LastHitDir = push.sqrMagnitude > 1e-4f ? push.normalized : -transform.forward;
             Shake(0.35f, 0.12f + amount * 0.004f);
             Sfx.Play2D("hurt", 0.8f, Random.Range(0.92f, 1.06f));
-            if (Health <= 0f) Game.I.Caught(cause);
+            if (Health <= 0f) Game.I.Caught(cause, by);
         }
+
+        /// <summary>A red flash at the edges of the view (a bite).</summary>
+        public void FlashHurt() => _lastHurt = Time.time;
 
         public void Knock(Vector3 push, float time = 1.6f)
         {
-            if (State == Mode.Hidden || State == Mode.Out || State == Mode.Cutscene || State == Mode.Carried) return;
+            if (State == Mode.Hidden || State == Mode.Hiding || State == Mode.Out || State == Mode.Cutscene || State == Mode.Carried) return;
             if (Game.I.Now != Game.Phase.Playing) return;
             State = Mode.Knocked;
             _knockUntil = Time.time + time;
@@ -596,14 +914,22 @@ namespace JeongHouse
             if (_heart != null)
             {
                 float target = State == Mode.Out ? 0f : Mathf.Clamp01(Fear * 0.9f + Pain * 0.3f);
-                _heart.volume = Mathf.MoveTowards(_heart.volume, target, dt * 0.8f);
-                _heart.pitch = 0.9f + Fear * 0.45f;
+                float pitch = 0.9f + Fear * 0.45f;
+                if (Dying > 0f)
+                {
+                    // pounding, then slower and slower until it stops
+                    target = Mathf.Lerp(0.95f, 0f, Mathf.SmoothStep(0.55f, 1f, Dying));
+                    pitch = Mathf.Lerp(1.2f, 0.42f, Dying);
+                }
+                _heart.volume = Mathf.MoveTowards(_heart.volume, target, dt * (Dying > 0f ? 2f : 0.8f));
+                _heart.pitch = pitch;
             }
             if (_breath != null)
             {
                 bool tired = Time.time < _exhaustedUntil || _stamina < 0.35f;
                 float target = State == Mode.Out ? 0f : Mathf.Clamp01((tired ? 0.55f : 0f) + Pain * 0.35f + (Hidden ? Fear * 0.3f : 0f));
-                _breath.volume = Mathf.MoveTowards(_breath.volume, target, dt * 0.6f);
+                if (Dying > 0f) target = Mathf.Lerp(0.6f, 0f, Mathf.Clamp01(Dying * 1.6f));
+                _breath.volume = Mathf.MoveTowards(_breath.volume, target, dt * (Dying > 0f ? 1.5f : 0.6f));
             }
         }
     }

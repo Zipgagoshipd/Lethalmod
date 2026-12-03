@@ -270,6 +270,14 @@ namespace JeongHouse
                         h.Exit = new Vector3(x, t.position.y - 0.17f, z);
                         h.HasExit = true;
                     }
+                    if (tg.TryGetValue("exitlocal", out string el))
+                    {
+                        // in the furniture's own space (house x, y): the floor next to it
+                        string[] p = el.Split(',');
+                        float x = float.Parse(p[0], CultureInfo.InvariantCulture), z = float.Parse(p[1], CultureInfo.InvariantCulture);
+                        h.ExitLocal = new Vector3(x, 0f, z);
+                        h.HasExitLocal = true;
+                    }
                     HideSpots.Add(h);
                     break;
                 }

@@ -59,6 +59,7 @@ namespace JeongHouse
             Sounds.Load();
             BowMeshes.Build();
             Noise.Clear();
+            PostFx.Death = 0f;
             Level = Level.Load();
             Atmosphere.Setup(Level);
             NavBuilder.Bake(Level);
@@ -208,6 +209,7 @@ namespace JeongHouse
         {
             Now = Phase.Intro;
             MonstersActive = false;
+            PostFx.Death = 0f;
             Player.ResetForDay();
             Player.State = Player.Mode.Cutscene;
             Player.CC.enabled = false;
@@ -293,46 +295,40 @@ namespace JeongHouse
             MonstersActive = Now == Phase.Playing;
         }
 
-        public void Caught(string cause)
+        public void Caught(string cause, Monster by = null)
         {
             if (Now != Phase.Playing) return;
             Now = Phase.Caught;
+            Player.CancelHiding();
             if (_flow != null) StopCoroutine(_flow);
-            _flow = StartCoroutine(CaughtFlow(cause));
+            _flow = StartCoroutine(CaughtFlow(cause, by));
         }
 
-        private IEnumerator CaughtFlow(string cause)
+        private IEnumerator CaughtFlow(string cause, Monster by)
         {
             MonstersActive = false;
             Item held = Player.Held;
             Vector3 where = Player.transform.position;
-            if (cause != "eaten")
-            {
-                Player.State = Player.Mode.Cutscene;
-                Sfx.Play2D("body_fall", 1f);
-                // fall to the floor
-                Transform cam = Player.Cam.transform;
-                Vector3 from = cam.position;
-                Quaternion r0 = cam.rotation;
-                float t = 0f;
-                while (t < 1.2f)
-                {
-                    t += Time.deltaTime;
-                    float k = Mathf.SmoothStep(0f, 1f, t / 1.2f);
-                    cam.SetPositionAndRotation(Vector3.Lerp(from, new Vector3(from.x, where.y + 0.25f, from.z), k), r0 * Quaternion.Euler(-20f * k, 0f, 75f * k));
-                    yield return null;
-                }
-            }
-            Ui.FadeTo(1f, cause == "eaten" ? 0.15f : 1.2f);
+            if (by == null) by = Player.LastHitBy;
+            // dragged out of a hiding place: it finishes you its own way
+            bool pulled = cause == "found";
+            if (pulled)
+                cause = by == null ? "jeong" :
+                    by.Kind == MonsterKind.Pig ? "pig" : by.Kind == MonsterKind.Chichi ? "chichi" : by.Kind == MonsterKind.Jw ? "jw" :
+                    by.Kind == MonsterKind.Yang ? "arrow" : "jeong";
             if (cause == "eaten")
             {
-                for (int i = 0; i < 4; i++)
-                {
-                    Sfx.Play2D("crunch", 1f, Random.Range(0.85f, 1.1f));
-                    yield return new WaitForSeconds(0.32f);
-                }
+                yield return StartCoroutine(DeathCam.Eaten(Player));
             }
-            yield return new WaitForSeconds(1.5f);
+            else
+            {
+                Player.State = Player.Mode.Cutscene;
+                Player.CC.enabled = false;
+                // whatever was in your hands flies off
+                if (Player.Held != null) Player.ForceDrop(Player.LastHitDir * 1.6f + Vector3.up * 1.2f);
+                yield return StartCoroutine(DeathCam.Fall(Player, cause, by, pulled));
+            }
+            yield return new WaitForSeconds(0.8f);
             if (held != null && Player.Held == held)
             {
                 Player.Held = null;
@@ -433,12 +429,17 @@ namespace JeongHouse
 
         public void OnPickedUp(Item it) { }
 
-        public void OnHide(HideSpot spot)
+        /// <summary>The player is in. Any monster that watched them get in comes to drag them out.</summary>
+        public void OnHide(HideSpot spot, List<Monster> witnesses)
         {
-            // monsters that are looking right now notice where you went
-            foreach (Monster m in _monsters)
-                if (m != null && !m.Dead && m.IsHunting && Vector3.Distance(m.transform.position, spot.transform.position) < 14f)
-                    spot.SeenEnterAt = Time.time;
+            bool seen = false;
+            foreach (Monster m in witnesses)
+            {
+                if (m == null || m.Dead || !m.isActiveAndEnabled) continue;
+                m.Discover(spot);
+                seen = true;
+            }
+            if (seen) Sfx.Play2D("stinger", 0.85f);
         }
 
         public void OnCarryStarted(Monster m)

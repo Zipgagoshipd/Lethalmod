@@ -1089,8 +1089,7 @@ def furnish():
     light("L_uphall_front", (6.6, 0.6, U + 2.2), (0.55, 0.62, 0.9), 0.25, 4.0, False, 0.0)
 
     # ---------------- bedroom (start)
-    F.bed("bedroom_bed", (1.35, 10 - yi - 1.05, U), 0, w=1.0, l=2.05)
-    marker("bedroom_bed_hide", "hide;type=bed;exit=1.35,7.45", (1.35, 8.9, U + 0.17), 0)
+    F.bed("bedroom_bed", (1.35, 10 - yi - 1.05, U), 0, w=1.0, l=2.05, hide_side=1)
     F.nightstand("bedroom_nightstand", (0.42, 10 - yi - 0.25, U), 0)
     F.table_lamp(Part("bedroom_lamp", "furniture", loc=(0.42, 10 - yi - 0.25, U + 0.6)), (0, 0, 0))
     F.wardrobe("bedroom_wardrobe", (3.5, 6 + ii + 0.31, U), 180)
@@ -1121,7 +1120,7 @@ def furnish():
     F.archery_target("yang_target", (yi + 0.3, 1.2, U), 90)
     item("arrow", (0.93, 1.12, U + 0.98), -86, extra=";stuck=1")
     item("arrow", (0.93, 1.32, U + 0.88), -95, extra=";stuck=1")
-    F.bed("yang_bed", (3.75, 3.5 - ii - 1.05, U), 0, w=0.95, l=2.0, sheet="sheet")
+    F.bed("yang_bed", (3.75, 3.5 - ii - 1.05, U), 0, w=0.95, l=2.0, sheet="sheet", hide_side=-1)
     F.desk("yang_desk", (4.0, yi + 0.33, U), 180, w=1.0)
     F.candle(Part("yang_candle", "furniture", loc=(4.2, yi + 0.33, U + 0.76)), (0, 0, 0))
     rack = Part("yang_bowrack", "furniture", loc=(yi + 0.02, 2.4, U + 1.4))
@@ -1133,7 +1132,7 @@ def furnish():
     marker("spawn_yang", "spawn;who=yang", (2.5, 1.9, U), 0)
 
     # ---------------- master bedroom (Jeongmonster's nest)
-    F.bed("master_bed", (14 - yi - 1.08, 7.4, U), -90, w=1.6, l=2.1, sheet="cloth_dark", torn=True)
+    F.bed("master_bed", (14 - yi - 1.08, 7.4, U), -90, w=1.6, l=2.1, sheet="cloth_dark", torn=True, hide_side=1)
     F.crib("master_crib", (10.0, 5.0, U), 90)
     F.wardrobe("master_wardrobe", (13.2, 10 - yi - 0.31, U), 0)
     F.dresser("master_dresser", (10.4, 4 + ii + 0.26, U), 180)

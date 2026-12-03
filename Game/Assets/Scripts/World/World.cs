@@ -24,15 +24,19 @@ namespace JeongHouse
         Food,
     }
 
-    /// <summary>Sounds the monsters can hear. Radius = how far it carries through open air.</summary>
+    /// <summary>
+    /// Sounds the monsters can hear. Radius = how far it carries through open air.
+    /// byMonster: made by a monster (a snort, its arrows hitting a wall) - the others ignore it, so they only ever
+    /// come after what the player does.
+    /// </summary>
     internal static class Noise
     {
-        public static event Action<Vector3, float, NoiseKind> Heard;
+        public static event Action<Vector3, float, NoiseKind, bool> Heard;
 
-        public static void Make(Vector3 pos, float radius, NoiseKind kind)
+        public static void Make(Vector3 pos, float radius, NoiseKind kind, bool byMonster = false)
         {
             if (radius <= 0f) return;
-            Heard?.Invoke(pos, radius, kind);
+            Heard?.Invoke(pos, radius, kind, byMonster);
         }
 
         public static void Clear() => Heard = null;
@@ -46,6 +50,8 @@ namespace JeongHouse
         public bool Small, StartRoomDoor;
         public bool Locked;
         public float Open;            // 0 closed .. 1 open
+        /// <summary>A wardrobe or locker door: using it means getting in.</summary>
+        public HideSpot Hide;
         protected float _target, _speed = 1.6f;
         private Quaternion _closed;
         private float _nextCheck;
@@ -59,10 +65,15 @@ namespace JeongHouse
 
         public bool IsOpen => _target > 0.5f;
 
-        public virtual bool CanInteract(Player p) => true;
+        public virtual bool CanInteract(Player p) => Hide == null || Hide.CanInteract(p);
 
         public virtual void Interact(Player p)
         {
+            if (Hide != null)
+            {
+                Hide.Interact(p);
+                return;
+            }
             if (Locked)
             {
                 Sfx.PlayOn(_src, "door_locked", 0.8f);
@@ -81,6 +92,19 @@ namespace JeongHouse
             string clip = Small ? (open ? "cabinet_open" : "cabinet_close") : (open ? "door_open" : "door_close");
             Sfx.PlayOn(_src, clip, speed > 2.5f ? 1f : 0.75f, Random.Range(0.92f, 1.06f));
             if (byPlayer) Noise.Make(transform.position, Small ? 3f : (open ? 6f : 7f), NoiseKind.Door);
+        }
+
+        /// <summary>Moves to any opening (0..1), e.g. pulled shut but left a crack open to look through.</summary>
+        public void SetTarget(float target, float speed)
+        {
+            if (Locked && target > 0.01f) return;
+            target = Mathf.Clamp01(target);
+            if (Mathf.Abs(target - _target) < 0.01f) return;
+            bool closing = target < _target;
+            _target = target;
+            _speed = speed;
+            string clip = Small ? (closing ? "cabinet_close" : "cabinet_open") : (closing ? "door_close" : "door_open");
+            Sfx.PlayOn(_src, clip, closing ? 0.6f : 0.75f, Random.Range(0.92f, 1.06f));
         }
 
         public void Snap(bool open)
@@ -287,51 +311,58 @@ namespace JeongHouse
     internal class HideSpot : MonoBehaviour, IInteractable
     {
         public string Type = "wardrobe";
+        /// <summary>Where you stand when you get out (and where a monster stands to drag you out). On the floor.</summary>
         public Vector3 Exit;
         public bool HasExit;
+        /// <summary>The exit in the furniture's own space (beds: beside the open side).</summary>
+        public Vector3 ExitLocal;
+        public bool HasExitLocal;
         public readonly List<Door> Doors = new List<Door>();
-        /// <summary>A monster saw the player get in.</summary>
-        public float SeenEnterAt = -99f;
+        public Transform Furniture;
+
+        public bool IsBed => Type == "bed";
 
         private void Start()
         {
-            if (Type != "bed" && transform.parent != null && transform.parent != Game.I.Level.Root)
-                foreach (Door d in transform.parent.GetComponentsInChildren<Door>(true))
-                    Doors.Add(d);
+            Transform parent = transform.parent;
+            if (parent != null && parent != Game.I.Level.Root && parent.name != "Static") Furniture = parent;
+            if (Furniture != null)
+            {
+                if (!IsBed)
+                    foreach (Door d in Furniture.GetComponentsInChildren<Door>(true))
+                    {
+                        Doors.Add(d);
+                        d.Hide = this;
+                    }
+                // using the furniture itself (the bed, the wardrobe's sides) works too
+                if (Furniture.GetComponent<HideProxy>() == null) Furniture.gameObject.AddComponent<HideProxy>().Spot = this;
+            }
+            if (HasExitLocal && Furniture != null)
+            {
+                Exit = Furniture.TransformPoint(ExitLocal);
+                HasExit = true;
+            }
             if (!HasExit)
             {
-                Exit = transform.position + Front * 0.85f;
-                Exit.y = transform.position.y - 1.55f;
+                Exit = transform.position + Front * (IsBed ? 0.9f : 0.85f);
+                Exit.y = transform.position.y - (IsBed ? 0.16f : 1.55f);
             }
-            if (Type == "bed")
-            {
-                // the trigger the player looks at: the bed itself
-                Transform bed = FindBed();
-                if (bed != null) bed.gameObject.AddComponent<HideProxy>().Spot = this;
-            }
-        }
-
-        private Transform FindBed()
-        {
-            Collider[] hits = Physics.OverlapSphere(transform.position + Vector3.up * 0.3f, 0.6f, 1 << Layers.Level);
-            foreach (Collider c in hits)
-                if (c.transform.name.Contains("bed")) return c.transform;
-            return null;
+            if (UnityEngine.AI.NavMesh.SamplePosition(Exit, out UnityEngine.AI.NavMeshHit hit, 0.8f, UnityEngine.AI.NavMesh.AllAreas)) Exit = hit.position;
         }
 
         /// <summary>The way the hidden player looks out (the house's "front" axis).</summary>
         public Vector3 Front => -transform.forward;
 
-        public bool CanInteract(Player p) => p.HiddenIn == null;
+        public bool CanInteract(Player p) => p.State == Player.Mode.Normal && p.HiddenIn == null;
 
         public void Interact(Player p) => p.EnterHide(this);
     }
 
-    /// <summary>Lets the player get under a bed by using the bed itself.</summary>
+    /// <summary>Lets the player get in by using the furniture itself (the bed, the wardrobe's body).</summary>
     internal class HideProxy : MonoBehaviour, IInteractable
     {
         public HideSpot Spot;
-        public bool CanInteract(Player p) => Spot != null && p.HiddenIn == null;
+        public bool CanInteract(Player p) => Spot != null && Spot.CanInteract(p);
         public void Interact(Player p) => p.EnterHide(Spot);
     }
 

@@ -28,6 +28,9 @@ namespace JeongHouse
 
         public override bool IsHunting => State == Chasing || State == Charging;
         protected override float TurnRate => State == Charging ? 120f : 200f;
+        protected override bool Busy => State == Eating;
+        protected override float SearchSpeed => 1.7f;
+        protected override float ExtractSpeed => 2.8f;
 
         protected override void OnBuilt()
         {
@@ -56,9 +59,10 @@ namespace JeongHouse
             _eatItem = null;
         }
 
+        protected override void Ambient() => VoiceTick();
+
         protected override void Think(float dt)
         {
-            VoiceTick();
             Player p = P;
             if (Stunned)
             {
@@ -84,8 +88,7 @@ namespace JeongHouse
                             break;
                         }
                     }
-                    if (HeardRecently(0.2f) && SameStorey(_noisePos)) MoveTo(_noisePos, 1.8f);
-                    else Roam(1.4f);
+                    Roam(1.4f);
                     break;
                 case GoingToFood:
                     if (_food == null || !_food.Loose)
@@ -167,7 +170,10 @@ namespace JeongHouse
             {
                 _nextFoodScan = 0f;
                 StopRoam();
+                if (State == Roaming) Investigate(pos);
             }
+            else if (State == Roaming && CanWalk(pos)) Investigate(pos);
+            else if (State == Chasing && SinceSeen > TrackMemory && CanWalk(pos)) _trackPos = pos;
         }
 
         private void FinishMeal()
@@ -191,20 +197,25 @@ namespace JeongHouse
 
         private void ChaseTick(Player p, float dt)
         {
-            if (!Alive(Target) || Target.Hidden)
+            if (!Alive(Target))
             {
                 GoState(Roaming);
+                return;
+            }
+            if (Target.Hidden)
+            {
+                LoseTrail();
                 return;
             }
             Vector3 tp = Target.transform.position;
-            bool sees = CanSee(Target, 18f, -0.3f);
+            bool sees = Track(Target, 18f);
             _lostSight = sees ? 0f : _lostSight + dt;
-            if (_lostSight > 8f || !SameStorey(tp) && _lostSight > 2f)
+            if (_lostSight > 12f || !sees && SinceSeen > TrackMemory && FlatDist(Pos, _trackPos) < 1.2f || !CanWalk(_trackPos))
             {
-                GoState(Roaming);
+                LoseTrail();
                 return;
             }
-            MoveTo(sees ? tp : _lastSeenPos, 1.9f);
+            MoveTo(_trackPos, 1.9f);
             float dist = FlatDist(Pos, tp);
             if (sees && Time.time >= _nextCharge && dist >= 2.2f && dist <= ChargeRange && Mathf.Abs(tp.y - Pos.y) < 1.2f &&
                 !Physics.SphereCast(EyePos, 0.35f, (tp - Pos).normalized, out _, dist - 0.6f, Layers.Solid, QueryTriggerInteraction.Ignore))
@@ -212,8 +223,23 @@ namespace JeongHouse
                 Halt();
                 GoState(Charging, Target);
                 PlaySfx(Sounds.PigSnort, 1f);
-                Noise.Make(Pos, 10f, NoiseKind.Voice);
             }
+        }
+
+        /// <summary>Lost you: it snuffles around where it last knew you were, then goes back to its rounds.</summary>
+        private void LoseTrail()
+        {
+            _lostSight = 0f;
+            BeginSearch(CanWalk(_trackPos) ? _trackPos : _lastSeenPos, 2, 4.5f, true);
+            GoState(Roaming);
+        }
+
+        protected override void OnDiscover(HideSpot spot) => GoState(Chasing, P);
+
+        protected override void OnExtract(Player p, HideSpot spot)
+        {
+            PlaySfx(Sounds.PigSlam, 1f);
+            Game.I.Caught("found", this);
         }
 
         private void ChargeTick(float now)
@@ -241,7 +267,7 @@ namespace JeongHouse
                 push.y = 0f;
                 push = push.normalized;
                 PlaySfx(Sounds.PigSlam, 1f);
-                t.Hurt(40f, Pos, "pig");
+                t.Hurt(40f, Pos, "pig", this);
                 if (t.State != Player.Mode.Out) t.Knock(push * 6f, 1.8f);
             }
             float rushT = StateTime - Windup;
@@ -261,7 +287,7 @@ namespace JeongHouse
                 _nextBump = now + 1.5f;
                 Vector3 push = p.transform.position - Pos;
                 push.y = 0f;
-                p.Hurt(10f, Pos, "pig");
+                p.Hurt(10f, Pos, "pig", this);
                 if (p.State != Player.Mode.Out) p.Knock(push.normalized * 2.5f, 0.9f);
                 PlaySfx(Sounds.PigSlam, 0.6f, 1.2f);
             }
@@ -269,7 +295,11 @@ namespace JeongHouse
 
         protected override void OnHurt(Vector3 dir)
         {
-            if ((State == Roaming || State == GoingToFood) && Alive(P)) GoState(Chasing, P);
+            if ((State == Roaming || State == GoingToFood) && Alive(P) && !Extracting)
+            {
+                Alert(P);
+                GoState(Chasing, P);
+            }
         }
 
         protected override void OnDeath()

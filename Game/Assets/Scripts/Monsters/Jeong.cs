@@ -30,12 +30,17 @@ namespace JeongHouse
         private Vector3 _eatPreyScale = Vector3.one;
         private Rat _prey;
         private Item _stolen;
-        private HideSpot _searchSpot;
-        private float _lostSight, _fedUntil, _nextHunt, _nextVoice, _lookAround, _bornScaleFrom = 0.3f;
+        private float _lostSight, _fedUntil, _nextHunt, _bornScaleFrom = 0.3f;
         private bool _carryKilled, _voiceLoop;
+        private Vector3 _carryFrom;
         private float GrowK => State == Newborn ? Mathf.Clamp01(StateTime / GrowTime) : 1f;
 
-        public override bool IsHunting => State == Staring || State == Stalking || State == Rushing || State == Carrying || State == Searching;
+        public override bool IsHunting => State == Staring || State == Stalking || State == Rushing || State == Carrying;
+        protected override bool Busy => State == EatingValuable || State == Carrying || State == EatingMonster || State == GivingBirth || State == Newborn;
+        /// <summary>It hears everything: it keeps after you a good while round corners.</summary>
+        protected override float TrackMemory => 5f;
+        protected override float SearchSpeed => 2.1f;
+        protected override float ExtractSpeed => 4.6f;
 
         protected override void OnBuilt()
         {
@@ -51,8 +56,8 @@ namespace JeongHouse
         protected override void OnDayReset()
         {
             _stolen = null;
-            _searchSpot = null;
             _prey = null;
+            _lostSight = 0f;
             _carryKilled = false;
             StartVoiceLoop();
         }
@@ -72,6 +77,7 @@ namespace JeongHouse
             {
                 case Roaming:
                 case Investigating:
+                case Searching:
                     Patrol(p, dt);
                     break;
                 case Fed:
@@ -88,9 +94,6 @@ namespace JeongHouse
                 case Rushing:
                     ChaseTick(p, dt);
                     break;
-                case Searching:
-                    SearchTick(p);
-                    break;
                 case EatingValuable:
                     Halt();
                     if (Alive(Target)) FaceTowards(Target.transform.position, 120f);
@@ -98,6 +101,12 @@ namespace JeongHouse
                     break;
                 case Carrying:
                     Halt();
+                    if (P == null || P.CarriedBy != this)
+                    {
+                        // you got away (it was hit): it comes straight back for you
+                        Alert(P);
+                        GoState(Alive(P) ? Staring : Roaming, P);
+                    }
                     break;
                 case Hunting:
                     HuntTick(dt);
@@ -130,8 +139,9 @@ namespace JeongHouse
                     if (StateTime >= GrowTime) GoState(Roaming);
                     break;
             }
-            VoiceTick();
         }
+
+        protected override void Ambient() => VoiceTick();
 
         private bool _born;
 
@@ -152,7 +162,6 @@ namespace JeongHouse
         private void BackToRoaming(bool fed = false)
         {
             StopRoam();
-            _searchSpot = null;
             if (fed)
             {
                 _fedUntil = Time.time + 15f;
@@ -169,29 +178,8 @@ namespace JeongHouse
                 GoState(Staring, p);
                 return;
             }
-            if (Alive(p) && p.Hidden && p.HiddenIn != null && Time.time - p.HiddenIn.SeenEnterAt < 4f &&
-                Vector3.Distance(p.HiddenIn.transform.position, Pos) < 12f)
-            {
-                _searchSpot = p.HiddenIn;
-                GoState(Searching, p);
-                return;
-            }
-            if (State == Investigating)
-            {
-                if (_lookAround > 0f)
-                {
-                    _lookAround -= dt;
-                    Halt();
-                    transform.Rotate(0f, Mathf.Sin(Time.time * 1.3f) * 70f * dt, 0f);
-                    if (_lookAround <= 0f) GoState(Roaming);
-                    return;
-                }
-                MoveTo(_noisePos, _noiseLoud > 10f ? 3.2f : 2.2f);
-                if (Arrived(0.9f) || StateTime > 20f) _lookAround = Random.Range(2.5f, 4.5f);
-                return;
-            }
             // idle: go and hunt rats now and then (only once the days pass)
-            if (Game.I.Day >= 2 && Time.time >= _nextHunt && Count < MaxJeongs)
+            if (State == Roaming && !IsSearching && Game.I.Day >= 2 && Time.time >= _nextHunt && Count < MaxJeongs)
             {
                 _nextHunt = Time.time + Random.Range(70f, 140f);
                 _prey = Rat.Nearest(Pos, 60f);
@@ -201,19 +189,22 @@ namespace JeongHouse
                     return;
                 }
             }
+            // Investigating = it lost you or heard something: it walks the search, then goes back to its rounds
             Roam(1.7f);
+            if (State != Roaming && !IsSearching) GoState(Roaming);
         }
 
         protected override void OnNoise(Vector3 pos, float radius, NoiseKind kind)
         {
-            if (State == Roaming || State == Investigating || (State == Fed && radius > 12f))
+            if (State == Roaming || State == Investigating || State == Searching || (State == Fed && radius > 12f))
             {
-                _lookAround = 0f;
-                GoState(Investigating);
+                if (!CanWalk(pos)) return;
+                Investigate(pos);
+                if (State == Fed) GoState(Investigating);
             }
-            else if ((State == Stalking || State == Rushing) && SinceSeen > 2f)
+            else if ((State == Stalking || State == Rushing) && SinceSeen > TrackMemory && CanWalk(pos))
             {
-                _lastSeenPos = pos;
+                _trackPos = pos;   // it follows your footsteps
             }
         }
 
@@ -234,69 +225,45 @@ namespace JeongHouse
             Player t = Target;
             if (t.Hidden)
             {
-                // it saw where you went
-                if (t.HiddenIn != null && SinceSeen < 1.5f)
-                {
-                    _searchSpot = t.HiddenIn;
-                    GoState(Searching, t);
-                }
-                else
-                {
-                    _noisePos = _lastSeenPos;
-                    _lookAround = 0f;
-                    GoState(Investigating);
-                }
+                // it did not see where you went (if it had, it would be on its way to drag you out)
+                LoseTrail();
                 return;
             }
-            bool sees = CanSee(t, 22f, -0.2f);
+            bool sees = Track(t, 22f);
             _lostSight = sees ? 0f : _lostSight + dt;
-            if (_lostSight > 7f)
+            if (_lostSight > 14f || !sees && SinceSeen > TrackMemory && FlatDist(Pos, _trackPos) < 1f)
             {
-                _noisePos = _lastSeenPos;
-                _lookAround = 0f;
-                GoState(Investigating);
+                LoseTrail();
                 return;
             }
             // switch walk <-> run when the player picks something up or puts it down
             Chase(t);
-            Vector3 tp = sees ? t.transform.position : _lastSeenPos;
-            MoveTo(tp, State == Rushing ? 5.6f : 2.05f, State == Rushing ? 22f : 10f);
+            MoveTo(_trackPos, State == Rushing ? 5.6f : 2.05f, State == Rushing ? 22f : 10f);
             float reach = FlatDist(Pos, t.transform.position);
-            if (reach < 1.05f && Mathf.Abs(t.transform.position.y - Pos.y) < 1.2f && t.State == Player.Mode.Normal || reach < 1.05f && t.State == Player.Mode.Knocked && t.Held == null)
+            bool close = reach < 1.05f && Mathf.Abs(t.transform.position.y - Pos.y) < 1.2f;
+            if (close && (t.State == Player.Mode.Normal || t.State == Player.Mode.Knocked && t.Held == null))
             {
                 if (t.Held != null) StealFrom(t);
                 else BeginCarry(t);
             }
         }
 
-        private void SearchTick(Player p)
+        /// <summary>Lost you: it searches where it last knew you were, then goes back to its rounds.</summary>
+        private void LoseTrail()
         {
-            if (_searchSpot == null)
-            {
-                BackToRoaming();
-                return;
-            }
-            Vector3 at = _searchSpot.Exit;
-            MoveTo(at, 2.6f);
-            if (FlatDist(Pos, at) < 0.9f || StateTime > 15f)
-            {
-                Halt();
-                FaceTowards(_searchSpot.transform.position, 500f);
-                if (Alive(p) && p.HiddenIn == _searchSpot)
-                {
-                    p.PulledOut();
-                    JeongHouse.Sfx.Play("pulled_out", _searchSpot.transform.position, 1f);
-                    if (p.Held != null) StealFrom(p);
-                    else BeginCarry(p);
-                }
-                else
-                {
-                    foreach (Door d in _searchSpot.Doors) d.SetOpen(true, 4f, false);
-                    _lookAround = 2f;
-                    GoState(Investigating);
-                }
-                _searchSpot = null;
-            }
+            _lostSight = 0f;
+            BeginSearch(_trackPos, 3, 5.5f, true);
+            GoState(Investigating);
+        }
+
+        protected override void OnDiscover(HideSpot spot) => GoState(Rushing, P);
+
+        protected override void OnExtract(Player p, HideSpot spot)
+        {
+            Vector3 away = p.transform.position - Pos;
+            away.y = 0f;
+            if (p.Held != null) p.ForceDrop(away.normalized * 1.5f + Vector3.up);
+            BeginCarry(p);
         }
 
         // ================================================================ stealing
@@ -307,7 +274,7 @@ namespace JeongHouse
             push.y = 0f;
             push = push.sqrMagnitude > 0.001f ? push.normalized : -p.transform.forward;
             Item it = p.Snatch();
-            p.Hurt(20f, Pos, "jeong");
+            p.Hurt(20f, Pos, "jeong", this);
             if (p.State != Player.Mode.Out) p.Knock(push * 4f);
             _stolen = it;
             if (it != null)
@@ -317,7 +284,6 @@ namespace JeongHouse
                 it.transform.localScale = Vector3.one / Mathf.Max(0.1f, ModelRoot.localScale.x);
             }
             GoState(EatingValuable, p);
-            Noise.Make(Pos, 10f, NoiseKind.Voice);
         }
 
         private void FinishStolenMeal()
@@ -341,6 +307,7 @@ namespace JeongHouse
             if (p.State == Player.Mode.Carried) return;
             Halt();
             FaceTowards(p.transform.position, 9999f);
+            _carryFrom = p.Cam.transform.position;
             p.CarriedBy = this;
             p.State = Player.Mode.Carried;
             p.CC.enabled = false;
@@ -368,7 +335,7 @@ namespace JeongHouse
         {
             float lean = Mathf.Clamp01(StateTime / CarryGrab);
             Vector3 local = new Vector3(-0.12f, 1.12f, 0.42f);
-            return Vector3.Lerp(P.HeadPos, transform.TransformPoint(local), lean);
+            return Vector3.Lerp(_carryFrom, transform.TransformPoint(local), Mathf.SmoothStep(0f, 1f, lean));
         }
 
         protected override void LateUpdate()
@@ -380,12 +347,28 @@ namespace JeongHouse
             float t = StateTime;
             Vector3 eye = CarryEye();
             Vector3 face = _head != null ? _head.position + _head.up * 0.05f : HeadPos;
+            // each bite yanks you into its face
+            float lurch = 0f;
+            for (int b = 0; b < 3; b++)
+            {
+                float tb = CarryBite1 + b * CarryBiteGap;
+                if (t >= tb) lurch += Mathf.Exp(-(t - tb) * 9f) * (1f - Mathf.Exp(-(t - tb) * 60f));
+            }
+            lurch = Mathf.Clamp01(lurch);
+            eye = Vector3.Lerp(eye, face, lurch * 0.25f) + Random.insideUnitSphere * (0.012f * lurch);
+            if (t >= CarryScream && t < CarryBite1 - 0.3f) eye += Random.insideUnitSphere * 0.007f;   // its scream shakes you
             Quaternion look = Quaternion.LookRotation(face - eye, transform.up);
             float struggle = t < CarryKill ? 0.6f : 0f;
-            look *= Quaternion.Euler(Mathf.Sin(Time.time * 17f) * struggle, Mathf.Sin(Time.time * 13f) * struggle, 0f);
+            look *= Quaternion.Euler(Mathf.Sin(Time.time * 17f) * struggle + lurch * 8f, Mathf.Sin(Time.time * 13f) * struggle, 0f);
+            if (t >= CarryKill)
+            {
+                // it is over: the head lolls back and to the side, the eyes drift off its face
+                float k = Mathf.SmoothStep(0f, 1f, (t - CarryKill) / 1.6f);
+                look *= Quaternion.Euler(-34f * k, 12f * k, 38f * k);
+                eye += Vector3.down * (0.12f * k);
+            }
             p.transform.position = eye - Vector3.up * 1.6f;
             p.SetCamera(eye, look);
-            if (t >= CarryScream && t < CarryBite1 - 0.3f) p.Shake(0.1f, 0.03f);
             if (!_carryKilled && t >= CarryBite1)
             {
                 float bt = t - CarryBite1;
@@ -393,13 +376,14 @@ namespace JeongHouse
                 if (bite >= 0 && bite < 3 && bt - bite * CarryBiteGap < Time.deltaTime * 1.5f)
                 {
                     PlaySfx(Sounds.RandomCrunch(), 1f, Random.Range(0.9f, 1.1f));
-                    p.Shake(0.2f, 0.08f);
+                    JeongHouse.Sfx.Play2D("hurt", 0.55f, Random.Range(0.85f, 1f));
+                    p.FlashHurt();
                 }
             }
             if (!_carryKilled && t >= CarryKill)
             {
                 _carryKilled = true;
-                Game.I.Caught("eaten");
+                Game.I.Caught("eaten", this);
             }
             if (t >= CarryScream && t < CarryScream + Time.deltaTime * 1.5f) PlayVoice(Sounds.LoudestVoice, 1f, 1f, true);
         }
@@ -455,7 +439,11 @@ namespace JeongHouse
             }
             if (State == Carrying) ReleaseCarry();
             if (State == EatingValuable) FinishStolenMeal();
-            if (Alive(P) && !IsHunting && State != Carrying) GoState(Staring, P);
+            if (Alive(P) && !IsHunting && State != Carrying && !Extracting)
+            {
+                Alert(P);
+                GoState(Staring, P);
+            }
         }
 
         protected override void OnItemHit(Item it, Vector3 relVel, bool head)
@@ -463,7 +451,11 @@ namespace JeongHouse
             Stun(head ? 2.5f : 0.8f);
             PlayVoice(Sounds.RandomVoice(), 0.9f, Random.Range(1.15f, 1.3f), true);
             if (State == Carrying) ReleaseCarry();
-            if (Alive(P) && State != EatingValuable && State != Carrying && State != Newborn) GoState(Staring, P);
+            if (Alive(P) && State != EatingValuable && State != Carrying && State != Newborn && !Extracting)
+            {
+                Alert(P);
+                GoState(Staring, P);
+            }
         }
 
         // ================================================================ voice

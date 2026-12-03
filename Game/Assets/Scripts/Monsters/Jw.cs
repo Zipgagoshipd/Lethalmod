@@ -21,6 +21,9 @@ namespace JeongHouse
         private Vector3 _retreatTo;
 
         public override bool IsHunting => State == Stalking || State == Grabbing;
+        protected override bool Busy => State == Grabbing;
+        protected override float SearchSpeed => 2.4f;
+        protected override float ExtractSpeed => 4.2f;
         private float BiteGap => Mathf.Max(0.35f, (GrabTime - 0.6f) / Bites);
 
         protected override void OnBuilt()
@@ -56,10 +59,11 @@ namespace JeongHouse
             return !Physics.Linecast(eye, body, Layers.Solid, QueryTriggerInteraction.Ignore);
         }
 
+        protected override void Ambient() => Skitter();
+
         protected override void Think(float dt)
         {
             Player p = P;
-            Skitter();
             if (Stunned)
             {
                 Halt();
@@ -76,8 +80,7 @@ namespace JeongHouse
                         GoState(Stalking, p);
                         break;
                     }
-                    if (HeardRecently(0.2f) && SameStorey(_noisePos)) MoveTo(_noisePos, 2.5f);
-                    else Roam(1.1f);
+                    Roam(1.1f);
                     break;
                 case Stalking:
                     Stalk(now, dt);
@@ -96,7 +99,7 @@ namespace JeongHouse
                         _biteAt = Time.time;
                         PlaySfx(Sounds.RandomCrunch(), 0.8f, Random.Range(1.2f, 1.4f));
                         Target.Shake(0.25f, 0.1f);
-                        Target.Hurt(12f, Pos, "jw");
+                        Target.Hurt(12f, Pos, "jw", this);
                     }
                     break;
                 case Retreating:
@@ -112,21 +115,25 @@ namespace JeongHouse
 
         private void Stalk(float now, float dt)
         {
-            if (!Alive(Target) || Target.Hidden || !SameStorey(Target.transform.position))
+            if (!Alive(Target))
             {
                 StopRoam();
                 GoState(Roaming);
                 return;
             }
-            bool sees = CanSee(Target, 25f, -1f);
+            if (Target.Hidden)
+            {
+                LoseTrail();
+                return;
+            }
+            bool sees = Track(Target, 25f);
             _lostSight = sees ? 0f : _lostSight + dt;
-            if (_lostSight > 10f)
+            if (_lostSight > 12f || !sees && SinceSeen > TrackMemory && FlatDist(Pos, _trackPos) < 1f || !CanWalk(_trackPos))
             {
-                StopRoam();
-                GoState(Roaming);
+                LoseTrail();
                 return;
             }
-            Vector3 tp = sees ? Target.transform.position : _lastSeenPos;
+            Vector3 tp = _trackPos;
             if (FlatDist(Pos, Target.transform.position) < GrabRange + 0.3f && now >= _nextGrab && Target.State == Player.Mode.Normal)
             {
                 Grab(Target);
@@ -168,6 +175,30 @@ namespace JeongHouse
             GoState(Retreating, Target);
         }
 
+        /// <summary>Lost you: it scuttles about where it last knew you were, then goes back to its rounds.</summary>
+        private void LoseTrail()
+        {
+            _lostSight = 0f;
+            StopRoam();
+            BeginSearch(CanWalk(_trackPos) ? _trackPos : _lastSeenPos, 2, 4.5f, true);
+            GoState(Roaming);
+        }
+
+        protected override void OnNoise(Vector3 pos, float radius, NoiseKind kind)
+        {
+            if (State == Roaming && CanWalk(pos)) Investigate(pos);
+            else if (State == Stalking && SinceSeen > TrackMemory && CanWalk(pos)) _trackPos = pos;
+        }
+
+        protected override void OnDiscover(HideSpot spot) => GoState(Stalking, P);
+
+        protected override void OnExtract(Player p, HideSpot spot)
+        {
+            JeongHouse.Sfx.Play("grab", p.transform.position, 1f);
+            PlaySfx(Sounds.RandomCrunch(), 1f, 1.25f);
+            Game.I.Caught("found", this);
+        }
+
         protected override void OnHurt(Vector3 dir)
         {
             if (State == Grabbing)
@@ -175,7 +206,11 @@ namespace JeongHouse
                 Release(true);
                 return;
             }
-            if (State != Retreating && Alive(P)) GoState(Stalking, P);
+            if (State != Retreating && Alive(P) && !Extracting)
+            {
+                Alert(P);
+                GoState(Stalking, P);
+            }
         }
 
         protected override void OnItemHit(Item it, Vector3 relVel, bool head)

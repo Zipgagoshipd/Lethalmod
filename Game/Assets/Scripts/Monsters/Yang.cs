@@ -22,6 +22,9 @@ namespace JeongHouse
         private Vector3 _lastTargetPos, _targetVel;
 
         public override bool IsHunting => State != Roaming;
+        protected override float TrackMemory => 3f;
+        protected override float SearchSpeed => 2.0f;
+        protected override float ExtractSpeed => 2.8f;
 
         protected override void OnBuilt()
         {
@@ -51,9 +54,10 @@ namespace JeongHouse
             _lostSight = 0f;
         }
 
+        protected override void Ambient() => VoiceTick();
+
         protected override void Think(float dt)
         {
-            VoiceTick();
             Player p = P;
             if (Stunned)
             {
@@ -68,24 +72,28 @@ namespace JeongHouse
                     GoState(Approaching, p);
                     return;
                 }
-                if (HeardRecently(0.2f) && SameStorey(_noisePos)) MoveTo(_noisePos, 2.2f);
-                else Roam(1.8f);
+                Roam(1.8f);
                 return;
             }
-            if (!Alive(Target) || Target.Hidden)
+            if (!Alive(Target))
             {
                 GoState(Roaming);
+                return;
+            }
+            if (Target.Hidden)
+            {
+                LoseTrail();
                 return;
             }
             Vector3 tp = Target.transform.position;
             Vector3 v = (tp - _lastTargetPos) / Mathf.Max(1e-3f, dt);
             _lastTargetPos = tp;
             if (v.sqrMagnitude < 400f) _targetVel = Vector3.Lerp(_targetVel, v, 1f - Mathf.Exp(-6f * dt));
-            bool sees = CanSee(Target, SightRange + 6f, -0.3f);
+            bool sees = Track(Target, SightRange + 6f);
             _lostSight = sees ? 0f : _lostSight + dt;
-            if (_lostSight > 8f)
+            if (_lostSight > 10f || !sees && SinceSeen > TrackMemory && FlatDist(Pos, _trackPos) < 1f || !CanWalk(_trackPos))
             {
-                GoState(Roaming);
+                LoseTrail();
                 return;
             }
             float dist = Vector3.Distance(Feet, tp);
@@ -104,7 +112,7 @@ namespace JeongHouse
                     GoState(Shooting, Target);
                     return;
                 }
-                MoveTo(sees ? tp : _lastSeenPos, 2.6f);
+                MoveTo(_trackPos, 2.6f);
             }
         }
 
@@ -141,7 +149,27 @@ namespace JeongHouse
 
         protected override void OnNoise(Vector3 pos, float radius, NoiseKind kind)
         {
-            if (State == Roaming && SameStorey(pos)) StopRoam();
+            if (State == Roaming && CanWalk(pos)) Investigate(pos);
+            else if (State != Roaming && SinceSeen > TrackMemory && CanWalk(pos)) _trackPos = pos;
+        }
+
+        /// <summary>Lost you: it walks about where it last knew you were, bow ready, then goes back to its rounds.</summary>
+        private void LoseTrail()
+        {
+            _lostSight = 0f;
+            BeginSearch(CanWalk(_trackPos) ? _trackPos : _lastSeenPos, 2, 5f, true);
+            GoState(Roaming);
+        }
+
+        protected override void OnDiscover(HideSpot spot) => GoState(Approaching, P);
+
+        protected override void OnExtract(Player p, HideSpot spot)
+        {
+            // point blank
+            PlaySfx(Sounds.BowDraw, 0.8f);
+            JeongHouse.Sfx.Play("bow_twang", Pos + Vector3.up * 1.3f, 1f);
+            JeongHouse.Sfx.Play("arrow_flesh", p.HeadPos, 1f);
+            Game.I.Caught("found", this);
         }
 
         /// <summary>Fragile: any thrown thing kills it.</summary>
@@ -149,7 +177,11 @@ namespace JeongHouse
 
         protected override void OnHurt(Vector3 dir)
         {
-            if (State == Roaming && Alive(P)) GoState(Approaching, P);
+            if (State == Roaming && Alive(P) && !Extracting)
+            {
+                Alert(P);
+                GoState(Approaching, P);
+            }
         }
 
         protected override void OnDeath()
