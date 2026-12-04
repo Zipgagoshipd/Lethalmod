@@ -147,7 +147,13 @@ namespace JeongHouse
         public int ArrowCount = 3;
         public float Draw;
         private Transform _model, _top, _bottom, _nock;
-        private bool _wasHolding;
+        private bool _wasHolding, _nockSounded = true;
+        /// <summary>When the last arrow left (or one was picked up for an empty bow): the next is set on the string after it.</summary>
+        private float _nockFrom = -99f;
+        private const float NockDelay = 0.25f, NockTime = 0.45f;
+
+        /// <summary>An arrow sits on the string, ready to draw.</summary>
+        public bool Nocked => ArrowCount > 0 && Time.time - _nockFrom >= NockDelay + NockTime;
 
         public static Item Create(Vector3 pos, int arrows)
         {
@@ -175,15 +181,29 @@ namespace JeongHouse
         public void AddArrow()
         {
             ArrowCount++;
+            if (ArrowCount == 1) StartNock(0f);   // an empty bow: it goes straight onto the string
             UpdateVisual();
+        }
+
+        /// <summary>The next arrow goes onto the string after <paramref name="delay"/> seconds (the motion takes NockTime).</summary>
+        private void StartNock(float delay)
+        {
+            _nockFrom = Time.time - NockDelay + delay;
+            _nockSounded = false;
         }
 
         public void Tick(bool holding, Player p)
         {
             float dt = Time.deltaTime;
-            if (holding && ArrowCount > 0)
+            // the next arrow out of the quiver and onto the string
+            if (!_nockSounded && ArrowCount > 0 && Time.time - _nockFrom >= NockDelay)
             {
-                if (!_wasHolding) Sfx.Play2D("bow_draw", 0.7f);
+                _nockSounded = true;
+                Sfx.Play2D("arrow_nock", 0.6f, Random.Range(0.95f, 1.05f));
+            }
+            if (holding && Nocked)
+            {
+                if (Draw <= 0f) Sfx.Play2D("bow_draw", 0.7f);   // starts drawing (also when held down while the arrow was set)
                 Draw = Mathf.MoveTowards(Draw, 1f, dt / 0.8f);
             }
             else if (_wasHolding && Draw > 0.3f && ArrowCount > 0)
@@ -194,6 +214,7 @@ namespace JeongHouse
                 Noise.Make(cam.position, 5f, NoiseKind.Drop);
                 ArrowCount--;
                 Draw = 0f;
+                if (ArrowCount > 0) StartNock(NockDelay);   // the string empty for a moment, then the next arrow
             }
             else
             {
@@ -212,10 +233,25 @@ namespace JeongHouse
             BowVisuals.PlaceSegmentLocal(_bottom, nock, BowMeshes.BottomTip);
             if (_nock != null)
             {
-                _nock.gameObject.SetActive(ArrowCount > 0);
-                _nock.localPosition = nock + new Vector3(0f, 0f, BowMeshes.ArrowHalf);
-                _nock.localRotation = Quaternion.identity;
+                // after a shot the string is empty for a moment, then the next arrow comes up from behind onto it
+                float t = Time.time - _nockFrom - NockDelay;
+                bool on = ArrowCount > 0 && t >= 0f;
+                _nock.gameObject.SetActive(on);
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / NockTime));
+                float a = BowMeshes.ArrowHalf;
+                Vector3 rest = nock + new Vector3(0f, 0f, a);
+                _nock.localPosition = Vector3.Lerp(rest + new Vector3(0.08f * a, -0.35f * a, -0.9f * a), rest, k);
+                _nock.localRotation = Quaternion.Slerp(Quaternion.Euler(25f, -8f, 0f), Quaternion.identity, k);
             }
+        }
+
+        /// <summary>The hand's motion while it sets the next arrow (camera space): the bow tips and dips, then comes back.</summary>
+        public void Pose(out Vector3 dp, out Quaternion dr)
+        {
+            float t = Time.time - _nockFrom;
+            float s = ArrowCount > 0 && t >= 0f && t < NockDelay + NockTime ? Mathf.Sin(Mathf.Clamp01(t / (NockDelay + NockTime)) * Mathf.PI) : 0f;
+            dp = new Vector3(0.01f * s, -0.035f * s, -0.02f * s);
+            dr = Quaternion.AngleAxis(20f * s, Vector3.forward) * Quaternion.AngleAxis(6f * s, Vector3.right);
         }
     }
 }

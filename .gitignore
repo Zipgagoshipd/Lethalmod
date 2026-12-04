@@ -33,3 +33,8 @@ Game/Temp/
 Game/Logs/
 Game/UserSettings/
 Game/Builds/
+
+# Blender working files and pose renders (GameTools/build_house.py --save, preview_weapon_poses.py)
+GameTools/out/house.blend
+GameTools/out/house.blend1
+GameTools/out/fp/

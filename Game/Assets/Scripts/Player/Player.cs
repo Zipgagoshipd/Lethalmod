@@ -247,8 +247,10 @@ namespace JeongHouse
                 Quaternion dr = Quaternion.identity;
                 Shotgun gun = Held.GetComponent<Shotgun>();
                 Hammer hammer = Held.GetComponent<Hammer>();
+                Bow heldBow = Held.GetComponent<Bow>();
                 if (gun != null) gun.Pose(out dp, out dr);
                 else if (hammer != null) hammer.Pose(out dp, out dr);
+                else if (heldBow != null) heldBow.Pose(out dp, out dr);
                 Hand.localPosition = _handPos + dp;
                 Hand.localRotation = dr * _handRot;
             }
