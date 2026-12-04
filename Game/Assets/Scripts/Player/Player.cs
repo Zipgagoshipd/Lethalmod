@@ -1030,7 +1030,7 @@ namespace JeongHouse
         public void Root(float seconds) => _rootUntil = seconds <= 0f ? 0f : Time.time + seconds;
 
         /// <summary>Inside the outer walls of the house (stairs and basement included).</summary>
-        public static bool InsideHouse(Vector3 p) => p.x > 0.16f && p.x < 13.84f && p.z > 0.16f && p.z < 9.84f && p.y > -3.2f && p.y < 6.2f;
+        public static bool InsideHouse(Vector3 p) => p.x > 0.16f && p.x < House.Width - 0.16f && p.z > 0.16f && p.z < House.Depth - 0.16f && p.y > -3.2f && p.y < 6.2f;
 
         /// <summary>
         /// Whatever happens, the player never ends up outside the house: if a shove or a glitch puts them through a

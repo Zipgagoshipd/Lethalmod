@@ -86,7 +86,7 @@ namespace JeongHouse
                 foreach (BoxCollider bc in t.GetComponents<BoxCollider>())
                 {
                     Vector3 c = t.TransformPoint(bc.center);
-                    Vector3 outward = c.x < 0.5f ? Vector3.left : c.x > 13.5f ? Vector3.right : c.z < 0.5f ? Vector3.back : Vector3.forward;
+                    Vector3 outward = c.x < 0.5f ? Vector3.left : c.x > House.Width - 0.5f ? Vector3.right : c.z < 0.5f ? Vector3.back : Vector3.forward;
                     yield return c + outward * 1.9f + Vector3.up * 3.2f;
                 }
             }
@@ -234,7 +234,7 @@ namespace JeongHouse
         public static void Bake(Level level)
         {
             if (_instance.valid) NavMesh.RemoveNavMeshData(_instance);
-            var bounds = new Bounds(new Vector3(7f, 1.5f, 5f), new Vector3(17f, 10f, 13f));
+            var bounds = new Bounds(new Vector3(House.Width / 2f, 1.5f, House.Depth / 2f), new Vector3(House.Width + 3f, 10f, House.Depth + 3f));
             var sources = new List<NavMeshBuildSource>();
             // the front door stays shut for the nav mesh: monsters never walk out of the house
             if (level.FrontDoor != null) Level.SetLayer(level.FrontDoor.transform, Layers.Level);

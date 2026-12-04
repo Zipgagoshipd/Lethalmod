@@ -14,8 +14,8 @@ namespace JeongHouse
     internal static class EndingDevoured
     {
         // on the floor of the master bedroom, head towards the north wall, beside the nest
-        private static readonly Vector3 Lie = new Vector3(10.4f, 3.05f, 7.6f);
-        private static readonly Rect Room = new Rect(9.35f, 5.95f, 2.15f, 3.6f);   // x 9.35..11.5, z 5.95..9.55 (clear floor)
+        private static readonly Vector3 Lie = House.P(10.4f, 3.05f, 7.6f);
+        private static readonly Rect Room = new Rect(9.35f * House.Scale, 5.95f * House.Scale, 2.15f * House.Scale, 3.6f * House.Scale);   // clear floor
 
         private struct Eater
         {

@@ -324,6 +324,7 @@ def fireplace(name, loc, rot=0, w=1.6, d=0.5, h=1.25):
     for i in range(3):
         p.cyl((R.uniform(-0.2, 0.2), R.uniform(-0.05, 0.1), 0.09), 0.05, 0.45, "wood_raw", segs=8, axis="X", rot=R.uniform(-30, 30))
     p.collider((0, 0, h / 2), (w, d, h))
+    p.collider((0, -d / 2 - 0.02, h + 0.03), (w + 0.25, 0.28, 0.06))   # the mantel (things stand on it)
     p.collider((0, -d / 2 - 0.06, 0.02), (w + 0.3, 0.45, 0.04))
     return p
 

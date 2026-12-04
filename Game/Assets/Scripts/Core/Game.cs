@@ -148,7 +148,7 @@ namespace JeongHouse
             Ui.FadeTo(0f, 2.5f);
             Music.I.Play("title", 0.5f, 3f);
             // a silhouette at the top of the stairs
-            if (_jeong != null) _jeong.ResetForDay(new Vector3(8.35f, 3.05f, 9.1f), 180f);
+            if (_jeong != null) _jeong.ResetForDay(House.P(8.35f, 3.05f, 9.1f), 180f);
             if (_flow != null) StopCoroutine(_flow);
             _flow = StartCoroutine(TitleCamera());
         }
@@ -161,8 +161,8 @@ namespace JeongHouse
             {
                 t += Time.deltaTime;
                 float k = Mathf.PingPong(t / 40f, 1f);
-                Vector3 pos = Vector3.Lerp(new Vector3(6.6f, 1.55f, 0.9f), new Vector3(6.8f, 1.5f, 3.4f), Mathf.SmoothStep(0f, 1f, k));
-                Vector3 look = new Vector3(8.2f, 2.6f + Mathf.Sin(t * 0.2f) * 0.2f, 9f);
+                Vector3 pos = Vector3.Lerp(House.P(6.6f, 1.55f, 0.9f), House.P(6.8f, 1.5f, 3.4f), Mathf.SmoothStep(0f, 1f, k));
+                Vector3 look = House.P(8.2f, 2.6f + Mathf.Sin(t * 0.2f) * 0.2f, 9f);
                 cam.SetPositionAndRotation(pos + new Vector3(Mathf.Sin(t * 0.5f) * 0.02f, Mathf.Sin(t * 0.7f) * 0.015f, 0f),
                     Quaternion.LookRotation(look - pos));
                 yield return null;
@@ -376,8 +376,8 @@ namespace JeongHouse
             Atmosphere.OpenOutside(true);
             Transform cam = Player.Cam.transform;
             Vector3 a = cam.position;
-            Vector3 b = new Vector3(7.0f, 1.3f, -1.2f);
-            Vector3 c = new Vector3(7.0f, 1.25f, -7.5f);
+            Vector3 b = new Vector3(7.0f * House.Scale, 1.3f, -1.2f);
+            Vector3 c = new Vector3(7.0f * House.Scale, 1.25f, -7.5f);
             Quaternion r0 = cam.rotation;
             float t = 0f;
             while (t < 2.5f)
@@ -413,11 +413,11 @@ namespace JeongHouse
         {
             var spots = new[]
             {
-                (new Vector3(7.0f, 0f, 0.9f), 180f),          // in the doorway
-                (new Vector3(7.0f, 3.05f, 0.6f), 180f),       // upstairs window
-                (new Vector3(2.5f, 3.05f, 0.6f), 180f),
-                (new Vector3(11.5f, 3.05f, 0.6f), 180f),
-                (new Vector3(2.0f, 0f, 0.7f), 180f),
+                (House.P(7.0f, 0f, 0.9f), 180f),          // in the doorway
+                (House.P(7.0f, 3.05f, 0.6f), 180f),       // upstairs window
+                (House.P(2.5f, 3.05f, 0.6f), 180f),
+                (House.P(11.5f, 3.05f, 0.6f), 180f),
+                (House.P(2.0f, 0f, 0.7f), 180f),
             };
             int i = 0;
             foreach (Monster m in _monsters)

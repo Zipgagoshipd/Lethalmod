@@ -35,6 +35,11 @@ LV = {"B": (-2.6, -0.25), "G": (0.0, 2.8), "U": (3.05, 5.75)}   # floor z, ceili
 GRADE = -0.35
 EAVE = 5.95
 RIDGE = 8.2
+# The plan scale: every room, wall, doorway and every piece of furniture's place is spread out by this much (the
+# furniture, wall thickness and storey heights keep their size), for more room round the doors and in the corridors.
+S = 1.25
+W_, D_ = 14 * S, 10 * S          # the outer walls' centre lines: x 0..W_, y 0..D_
+DOOR_S = 1.15                    # doorways and arches are also this much wider (their leaves too)
 
 
 class Room:
@@ -90,12 +95,12 @@ def Wn(pos, w=1.2, b=0.85, h=2.15, **kw):
     return Opening(pos, w, b, h, "window", **kw)
 
 
-STAIR_X = (9 - T_INT / 2 - 1.15, 9 - T_INT / 2)       # main stair, against the hall's east wall
-STAIR_Y = (3.4, 8.6)
-CELLAR_X = (10.0, 13.1)                               # cellar stair, kitchen landing -> boiler room
-CELLAR_Y = (8.8 + T_INT / 2, 10 - T_EXT / 2)
+STAIR_X = (9 * S - T_INT / 2 - 1.15 * S, 9 * S - T_INT / 2)       # main stair, against the hall's east wall
+STAIR_Y = (3.4 * S, 8.6 * S)
+CELLAR_X = (10.0 * S, 13.1 * S)                               # cellar stair, kitchen landing -> boiler room
+CELLAR_Y = (8.8 * S + T_INT / 2, D_ - T_EXT / 2)
 STAIR_HOLE = (STAIR_X[0], STAIR_Y[0], STAIR_X[1], STAIR_Y[1])
-CELLAR_HOLE = (CELLAR_X[0], CELLAR_Y[0], 14 - T_EXT / 2, CELLAR_Y[1])
+CELLAR_HOLE = (CELLAR_X[0], CELLAR_Y[0], W_ - T_EXT / 2, CELLAR_Y[1])
 
 ROOMS = [
     # ground floor
@@ -154,6 +159,22 @@ WALLS = [
     Wall("B", (6, 5), (6, 10), T_BASE, [D(2.5, hinge=1, swing=1)]),
     Wall("B", (9, 5), (9, 10), T_BASE, [A(2.0, 1.2, 2.1)]),
 ]
+
+
+def _spread_plan():
+    """The plan above is drawn at 14 x 10 m: scale it by S (rooms, walls, where the openings are), doorways and
+    arches also by DOOR_S. Wall thicknesses, heights and windows keep their size."""
+    for r in ROOMS:
+        r.rect = tuple(v * S for v in r.rect)
+    for w in WALLS:
+        w.a, w.b = (w.a[0] * S, w.a[1] * S), (w.b[0] * S, w.b[1] * S)
+        for o in w.openings:
+            o.pos *= S
+            if o.kind in ("door", "arch"):
+                o.w *= DOOR_S
+
+
+_spread_plan()
 
 
 def room_at(level, x, y):
@@ -464,16 +485,16 @@ def exterior_faces():
                   lambda p, U=U, tu=tu, tv=tv: (p.dot(U) / tu, p.z / tv))
         # reveals of the outside part are covered by opening_reveals (full thickness)
     # corner boards
-    for (cx, cy) in ((0, 0), (14, 0), (0, 10), (14, 10)):
+    for (cx, cy) in ((0, 0), (W_, 0), (0, D_), (W_, D_)):
         ox = -T_EXT / 2 if cx == 0 else T_EXT / 2
         oy = -T_EXT / 2 if cy == 0 else T_EXT / 2
         ext.box((cx + ox, cy + oy, (0.35 + EAVE) / 2), (0.16, 0.16, EAVE - 0.35), "paint_white", bevel=0.01)
     # gables (triangles at the west and east ends), roof along X
-    half = 10 / 2 + T_EXT / 2
-    for gx, sgn in ((-T_EXT / 2, -1), (14 + T_EXT / 2, 1)):
+    half = D_ / 2 + T_EXT / 2
+    for gx, sgn in ((-T_EXT / 2, -1), (W_ + T_EXT / 2, 1)):
         p0 = Vector((gx, -T_EXT / 2, EAVE))
-        p1 = Vector((gx, 10 + T_EXT / 2, EAVE))
-        p2 = Vector((gx, 5, RIDGE))
+        p1 = Vector((gx, D_ + T_EXT / 2, EAVE))
+        p2 = Vector((gx, D_ / 2, RIDGE))
         tu, tv = H.mat_tile("siding")
         pts = [p0, p1, p2] if sgn > 0 else [p1, p0, p2]
         base = len(ext.verts)
@@ -484,21 +505,21 @@ def exterior_faces():
     slope = math.atan2(RIDGE - EAVE, half)
     L = math.hypot(half + over, (RIDGE - EAVE) * (half + over) / half)
     for s in (-1, 1):
-        cy = 5 + s * (half + over) / 2
+        cy = D_ / 2 + s * (half + over) / 2
         cz = RIDGE - (RIDGE - EAVE) * ((half + over) / half) / 2 + 0.08
-        ext.box_rot((7, cy, cz), (14 + T_EXT + over * 2, L + 0.05, 0.12), "roof", (-s * math.degrees(slope), 0, 0))
-    ext.box((7, 5, RIDGE + 0.1), (14 + T_EXT + over * 2, 0.25, 0.12), "iron")
+        ext.box_rot((W_ / 2, cy, cz), (W_ + T_EXT + over * 2, L + 0.05, 0.12), "roof", (-s * math.degrees(slope), 0, 0))
+    ext.box((W_ / 2, D_ / 2, RIDGE + 0.1), (W_ + T_EXT + over * 2, 0.25, 0.12), "iron")
     # chimney above the living-room fireplace
-    ext.box((-0.05, 3.6, (EAVE + RIDGE + 1.6) / 2), (0.75, 0.9, RIDGE + 1.6 - EAVE), "brick_sooty")
-    ext.box((-0.05, 3.6, RIDGE + 1.65), (0.85, 1.0, 0.1), "stone")
+    ext.box((-0.05, 3.6 * S, (EAVE + RIDGE + 1.6) / 2), (0.75, 0.9, RIDGE + 1.6 - EAVE), "brick_sooty")
+    ext.box((-0.05, 3.6 * S, RIDGE + 1.65), (0.85, 1.0, 0.1), "stone")
     # attic floor/ceiling slab top (seen through nothing, keeps the roof closed for light)
-    ext.box((7, 5, EAVE - 0.1), (14 + T_EXT, 10 + T_EXT, 0.2), "plaster")
+    ext.box((W_ / 2, D_ / 2, EAVE - 0.1), (W_ + T_EXT, D_ + T_EXT, 0.2), "plaster")
     return ext
 
 
 def slab_colliders(coll):
     def slab(z0, z1, holes):
-        for (a, b, c, d) in rect_minus((-T_EXT / 2, -T_EXT / 2, 14 + T_EXT / 2, 10 + T_EXT / 2), holes):
+        for (a, b, c, d) in rect_minus((-T_EXT / 2, -T_EXT / 2, W_ + T_EXT / 2, D_ + T_EXT / 2), holes):
             coll.collider(((a + c) / 2, (b + d) / 2, (z0 + z1) / 2), (c - a, d - b, z1 - z0))
     slab(LV["B"][0] - 0.3, LV["B"][0], [])
     slab(LV["B"][1], LV["G"][0], [CELLAR_HOLE])
@@ -589,7 +610,7 @@ def stairs():
         xa, xb = cx0 + i * tx, cx0 + (i + 1) * tx
         cs.box(((xa + xb) / 2 + 0.015, (cy0 + cy1) / 2, top - 0.02), (tx + 0.03, cy1 - cy0, 0.045), "wood_raw", bevel=0.005)
     # bottom landing
-    cs.box(((cx1 + 14 - T_EXT / 2) / 2, (cy0 + cy1) / 2, LV["B"][0] + 0.01), (14 - T_EXT / 2 - cx1, cy1 - cy0, 0.02), "wood_raw")
+    cs.box(((cx1 + W_ - T_EXT / 2) / 2, (cy0 + cy1) / 2, LV["B"][0] + 0.01), (W_ - T_EXT / 2 - cx1, cy1 - cy0, 0.02), "wood_raw")
     slope = math.degrees(math.atan2(drop, cx1 - cx0))
     L = math.hypot(drop, cx1 - cx0)
     mid = Vector(((cx0 + cx1) / 2, (cy0 + cy1) / 2, -drop / 2))
@@ -680,11 +701,12 @@ def build_doors():
 
 
 def front_door_locks():
-    """The three locks on the front door (x = 7, y = 0): chain + padlock, nailed planks, mortise lock."""
+    """The three locks on the front door (x = 7 S, y = 0): chain + padlock, nailed planks, mortise lock."""
     yi = T_EXT / 2 + 0.01        # inside face of the wall
+    fx = 7.0 * S                 # the front door's middle
     pad = Part("lock_padlock", "lock;kind=padlock", static=False)
     # chain from the door frame to an eye on the wall, sagging, with the padlock in the middle
-    pts = [(6.42, yi + 0.02, 1.35), (6.7, yi + 0.06, 1.22), (7.0, yi + 0.07, 1.18), (7.3, yi + 0.06, 1.22), (7.58, yi + 0.02, 1.35)]
+    pts = [(fx - 0.58, yi + 0.02, 1.35), (fx - 0.3, yi + 0.06, 1.22), (fx, yi + 0.07, 1.18), (fx + 0.3, yi + 0.06, 1.22), (fx + 0.58, yi + 0.02, 1.35)]
     for a, b in zip(pts, pts[1:]):
         steps = 6
         for i in range(steps):
@@ -692,21 +714,21 @@ def front_door_locks():
             p0 = Vector(a).lerp(Vector(b), t0)
             p1 = Vector(a).lerp(Vector(b), t0 + 1 / steps)
             pad.cyl_dir(p0, p1, 0.012, 0.012, "iron", segs=6)
-    pad.box((7.0, yi + 0.09, 1.08), (0.09, 0.035, 0.1), "iron", bevel=0.01)
-    pad.cyl((7.0, yi + 0.09, 1.15), 0.03, 0.012, "steel", segs=10, axis="Y")
-    for x in (6.42, 7.58):
+    pad.box((fx, yi + 0.09, 1.08), (0.09, 0.035, 0.1), "iron", bevel=0.01)
+    pad.cyl((fx, yi + 0.09, 1.15), 0.03, 0.012, "steel", segs=10, axis="Y")
+    for x in (fx - 0.58, fx + 0.58):
         pad.cyl((x, yi + 0.01, 1.35), 0.025, 0.04, "iron", segs=8, axis="Y")
-    pad.collider((7.0, yi + 0.06, 1.25), (1.2, 0.1, 0.25))
+    pad.collider((fx, yi + 0.06, 1.25), (1.2, 0.1, 0.25))
     planks = Part("lock_planks", "lock;kind=planks", static=False)
     for (z, a) in ((1.75, 9), (0.65, -7)):
-        planks.box_rot((7.0, yi + 0.04, z), (1.45, 0.03, 0.15), "wood_raw", (0, a, 0), bevel=0.006)
+        planks.box_rot((fx, yi + 0.04, z), (1.45, 0.03, 0.15), "wood_raw", (0, a, 0), bevel=0.006)
         for s in (-1, 1):
-            planks.cyl((7.0 + s * 0.62, yi + 0.06, z + s * math.tan(math.radians(a)) * 0.62), 0.008, 0.02, "iron", segs=6, axis="Y")
-    planks.collider((7.0, yi + 0.04, 1.2), (1.45, 0.06, 1.4))
+            planks.cyl((fx + s * 0.62, yi + 0.06, z + s * math.tan(math.radians(a)) * 0.62), 0.008, 0.02, "iron", segs=6, axis="Y")
+    planks.collider((fx, yi + 0.04, 1.2), (1.45, 0.06, 1.4))
     key = Part("lock_keyhole", "lock;kind=keyhole", static=False)
-    key.box((7.0 + 0.48, yi + 0.03, 1.0), (0.07, 0.012, 0.18), "brass", bevel=0.004)
-    key.box((7.0 + 0.48, yi + 0.037, 0.97), (0.012, 0.004, 0.035), "black")
-    key.collider((7.0 + 0.48, yi + 0.03, 1.0), (0.1, 0.05, 0.22))
+    key.box((fx + 0.48, yi + 0.03, 1.0), (0.07, 0.012, 0.18), "brass", bevel=0.004)
+    key.box((fx + 0.48, yi + 0.037, 0.97), (0.012, 0.004, 0.035), "black")
+    key.collider((fx + 0.48, yi + 0.03, 1.0), (0.1, 0.05, 0.22))
 
 
 def build_windows():
@@ -773,30 +795,31 @@ def plank_boards_y(part, center, length, height):
 def outside():
     out = Part("outside", "outside")
     gz = GRADE
+    fx = 7.0 * S          # the front door's middle
     # ground with a hole under the house
-    for (a, b, c, d) in rect_minus((-40, -40, 54, 50), [(-T_EXT / 2, -T_EXT / 2, 14 + T_EXT / 2, 10 + T_EXT / 2)]):
+    for (a, b, c, d) in rect_minus((-40, -40, 54, 50), [(-T_EXT / 2, -T_EXT / 2, W_ + T_EXT / 2, D_ + T_EXT / 2)]):
         out.quad((a, b, gz), (c, b, gz), (c, d, gz), (a, d, gz), "ground", uvs=[(a / 3, b / 3), (c / 3, b / 3), (c / 3, d / 3), (a / 3, d / 3)])
-    for (a, b, c, d) in rect_minus((-40, -40, 54, 50), [(-T_EXT / 2, -T_EXT / 2, 14 + T_EXT / 2, 10 + T_EXT / 2)]):
+    for (a, b, c, d) in rect_minus((-40, -40, 54, 50), [(-T_EXT / 2, -T_EXT / 2, W_ + T_EXT / 2, D_ + T_EXT / 2)]):
         out.collider(((a + c) / 2, (b + d) / 2, gz - 0.25), (c - a, d - b, 0.5))
     # porch
     py0, py1 = -2.0, -T_EXT / 2
-    out.box_c((7.0, (py0 + py1) / 2, (gz - 0.02) / 2), (3.2, py1 - py0, -gz - 0.02 + 0.0001), "wood_raw", bevel=0.01)
+    out.box_c((fx, (py0 + py1) / 2, (gz - 0.02) / 2), (3.2, py1 - py0, -gz - 0.02 + 0.0001), "wood_raw", bevel=0.01)
     for i, (y, z) in enumerate(((py0 - 0.17, gz + 0.22), (py0 - 0.45, gz + 0.11))):
-        out.box_c((7.0, y, (gz + z) / 2), (1.6, 0.3 if i == 0 else 0.26, z - gz), "stone", bevel=0.01)
-    for x in (5.55, 8.45):
+        out.box_c((fx, y, (gz + z) / 2), (1.6, 0.3 if i == 0 else 0.26, z - gz), "stone", bevel=0.01)
+    for x in (fx - 1.45, fx + 1.45):
         out.box_c((x, py0 + 0.1, (gz + 2.6) / 2 + 0.05), (0.14, 0.14, 2.6 - gz), "paint_white", bevel=0.01)
-    out.box_rot((7.0, (py0 + py1) / 2 - 0.1, 2.75), (3.5, 2.4, 0.1), "roof", (-12, 0, 0))
+    out.box_rot((fx, (py0 + py1) / 2 - 0.1, 2.75), (3.5, 2.4, 0.1), "roof", (-12, 0, 0))
     # porch rails
-    for x in (5.55, 8.45):
+    for x in (fx - 1.45, fx + 1.45):
         out.box((x, (py0 + py1) / 2, 0.75), (0.06, py1 - py0, 0.06), "paint_white")
         for i in range(10):
             yy = py0 + 0.15 + i * (py1 - py0 - 0.3) / 9
             out.box((x, yy, 0.38), (0.03, 0.03, 0.75), "paint_white")
         out.collider((x, (py0 + py1) / 2, 0.4), (0.08, py1 - py0, 0.9))
     # gravel path to the gate
-    out.box((7.0, (-12 + py0 - 0.6) / 2, gz + 0.01), (1.4, abs(-12 - py0 + 0.6), 0.02), "concrete")
+    out.box((fx, (-12 + py0 - 0.6) / 2, gz + 0.01), (1.4, abs(-12 - py0 + 0.6), 0.02), "concrete")
     # picket fence around the yard, with a gate opening in front
-    fx0, fy0, fx1, fy1 = -9, -12, 23, 17
+    fx0, fy0, fx1, fy1 = -9, -12, W_ + 9, D_ + 7
     def fence_run(a, b, gap=None):
         a, b = Vector(a), Vector(b)
         L = (b - a).length
@@ -813,12 +836,12 @@ def outside():
             out.box((mid.x, mid.y, gz + z), (L if abs(d.x) > 0.5 else 0.04, 0.04 if abs(d.x) > 0.5 else L, 0.07), "wood_raw")
         mid = (a + b) / 2
         out.collider((mid.x, mid.y, gz + 0.8), (L if abs(d.x) > 0.5 else 0.1, 0.1 if abs(d.x) > 0.5 else L, 1.6))
-    fence_run((fx0, fy0), (6.2, fy0))
-    fence_run((7.8, fy0), (fx1, fy0))
+    fence_run((fx0, fy0), (fx - 0.8, fy0))
+    fence_run((fx + 0.8, fy0), (fx1, fy0))
     fence_run((fx0, fy1), (fx1, fy1))
     fence_run((fx0, fy0), (fx0, fy1))
     fence_run((fx1, fy0), (fx1, fy1))
-    gate = Part("gate", "gate", loc=(6.2, fy0, gz), static=False)
+    gate = Part("gate", "gate", loc=(fx - 0.8, fy0, gz), static=False)
     for i in range(10):
         gate.box((0.08 + i * 0.16, 0, 0.6), (0.08, 0.025, 1.2), "siding")
     gate.box((0.8, 0, 0.3), (1.6, 0.04, 0.07), "wood_raw")
@@ -935,7 +958,12 @@ def marker(name, tags, loc, rot=0, parent=None):
     return Part(name, tags, loc=loc, rot=rot, parent=parent, static=False)
 
 
+_FURNISHING = False
+
+
 def light(name, pos, color, intensity, rng, shadows=False, flicker=0.0, kind="point", spot=0.0, rot=0):
+    if _FURNISHING:
+        rng *= S   # the rooms are bigger: the same light reaches as far into them
     c = ",".join(f"{v:.3f}" for v in color)
     marker(name, f"light;type={kind};color={c};intensity={intensity};range={rng};shadows={int(shadows)};flicker={flicker};spot={spot}", pos, rot)
 
@@ -1110,7 +1138,7 @@ def furnish():
     for x in (-0.3, 0.3):
         chest.box((x, 0, 0.4), (0.04, 0.52, 0.8), "iron")
     chest.collider((0, 0, 0.35), (0.9, 0.5, 0.75))
-    item("book", (7.2, 10 - yi - 0.3, U + 0.77), 15)
+    item("book", (7.2, 10 - yi - 0.3, U + 0.728), 15)
     sconce = Part("uphall_sconce", "furniture", loc=(7.0, 10 - yi, U + 1.9))
     sconce.box((0, -0.03, 0), (0.1, 0.06, 0.16), "brass", bevel=0.01)
     sconce.cyl((0, -0.12, 0.08), 0.08, 0.12, "shade", segs=12, radius2=0.05, cap=False)
@@ -1234,11 +1262,13 @@ def furnish():
 
     # ---------------- corridor & boiler room
     pip = Part("basement_pipes", "furniture")
+    pip.placed = True                        # drawn at absolute places, spread with the plan here
     zc = LV["B"][1] - 0.15
-    F.pipes(pip, (6.4, 5.2, zc), (6.4, 9.8, zc), 0.05)
-    F.pipes(pip, (8.6, 5.2, zc - 0.05), (8.6, 9.8, zc - 0.05), 0.035)
-    F.pipes(pip, (8.6, 6.6, zc - 0.05), (12.2, 6.6, zc - 0.05), 0.035)
-    F.pipes(pip, (12.2, 6.6, zc - 0.05), (12.2, 6.6, LV["B"][0] + 2.0), 0.06)
+    P_ = lambda x, y, z: (x * S, y * S, z)
+    F.pipes(pip, P_(6.4, 5.2, zc), P_(6.4, 9.8, zc), 0.05)
+    F.pipes(pip, P_(8.6, 5.2, zc - 0.05), P_(8.6, 9.8, zc - 0.05), 0.035)
+    F.pipes(pip, P_(8.6, 6.6, zc - 0.05), P_(12.2, 6.6, zc - 0.05), 0.035)
+    F.pipes(pip, P_(12.2, 6.6, zc - 0.05), P_(12.2, 6.6, LV["B"][0] + 2.0), 0.06)
     F.boiler("boiler", (12.2, 6.6, B))
     F.barrel("boiler_tank", (10.0, 5.7, B), r=0.35, h=1.1, mat="iron")
     F.mattress_floor("jw_lair_mattress", (11.6, 9.35, B), 90)
@@ -1280,6 +1310,107 @@ def furnish():
                                    (0.15, 9.85, LV["G"][1]))):
         decal(f"web{k}", "decal_web", (x + (0.35 if x < 7 else -0.35), y + (0.35 if y < 5 else -0.35), z - 0.002), (0.8, 0.8), "-z",
               rot=(0, 90, 180, 270)[k % 4])
+
+
+# ---------------- spreading the furnishing out with the plan
+
+NEAR_WALL = 0.3     # a piece this close to a wall stays against it
+
+
+def _points(p, m):
+    """p's geometry (vertices and collider corners) and its children's, in world space (m: p's world matrix)."""
+    out = [m @ Vector(v) for v in p.verts]
+    for (c, sz, e) in p.colliders:
+        r = Euler([math.radians(a) for a in e], "XYZ").to_matrix()
+        for i in range(8):
+            k = Vector((((i & 1) - 0.5) * sz[0], (((i >> 1) & 1) - 0.5) * sz[1], (((i >> 2) & 1) - 0.5) * sz[2]))
+            out.append(m @ (Vector(c) + r @ k))
+    for ch in p.children:
+        out += _points(ch, m @ Matrix.Translation(ch.loc) @ Matrix.Rotation(math.radians(ch.rot), 4, "Z"))
+    return out
+
+
+def _storey(z):
+    return "B" if z < LV["G"][0] - 0.1 else ("G" if z < LV["U"][0] - 0.05 else "U")
+
+
+def spread_furniture(parts):
+    """furnish() places everything on the plan as drawn (14 x 10 m). Move each piece into the spread-out house
+    without changing its size: a piece against a wall stays against it, a piece on, in or tucked under another moves
+    with that one, and the rest spread out with the plan."""
+    walls = [(w.level, w.axis, w.coord / S, w.start / S, w.end / S, w.t / 2) for w in WALLS]
+    ent = []
+    for p in parts:
+        if p.parent is not None or getattr(p, "placed", False):
+            continue
+        pts = _points(p, Matrix.Translation(p.loc) @ Matrix.Rotation(math.radians(p.rot), 4, "Z"))
+        if pts:
+            lo = Vector((min(v.x for v in pts), min(v.y for v in pts), min(v.z for v in pts)))
+            hi = Vector((max(v.x for v in pts), max(v.y for v in pts), max(v.z for v in pts)))
+        else:
+            lo, hi = p.loc.copy(), p.loc.copy()
+        kind = p.tags.split(";")[0]
+        ent.append(dict(p=p, lo=lo, hi=hi, area=max(1e-6, (hi.x - lo.x) * (hi.y - lo.y)), point=not pts,
+                        solid=bool(pts) and kind not in ("rug", "decal", "item") and hi.z - lo.z >= 0.08))
+
+    def support(e):
+        """The smallest piece e stands on or in, is tucked under (a chair under its table) or stuck in (an arrow in its
+        target), if any."""
+        lo, hi = e["lo"], e["hi"]
+        cx, cy = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
+        best = None
+        for q in ent:
+            if q is e or not q["solid"] or q["area"] <= e["area"]:
+                continue
+            ql, qh = q["lo"], q["hi"]
+            if e["point"]:
+                g = 0.15
+                ok = ql.x - g <= cx <= qh.x + g and ql.y - g <= cy <= qh.y + g and ql.z - g <= lo.z <= qh.z + g
+            else:
+                on = ql.x <= cx <= qh.x and ql.y <= cy <= qh.y and ql.z + 0.02 <= lo.z <= qh.z + 0.04
+                ox = min(hi.x, qh.x) - max(lo.x, ql.x)
+                oy = min(hi.y, qh.y) - max(lo.y, ql.y)
+                oz = min(hi.z, qh.z) - max(lo.z, ql.z)
+                vol = max(1e-9, (hi.x - lo.x) * (hi.y - lo.y) * (hi.z - lo.z))
+                stuck = e["p"].tags.startswith("item;") and ox * oy * oz >= 0.1 * vol
+                ok = on or ox > 0 and oy > 0 and oz > 0.02 and (ox * oy >= 0.3 * e["area"] or stuck)
+            if ok and (best is None or q["area"] < best["area"]):
+                best = q
+        return best
+
+    def wall_or_spread(e, i):
+        """Shift along axis i (0 x, 1 y) of a free-standing piece: with the wall it stands against, else with the plan."""
+        lo, hi = e["lo"], e["hi"]
+        j = 1 - i
+        level = _storey(lo.z + 0.02)
+        best, best_gap = None, NEAR_WALL
+        for (wl, axis, coord, a, b, ht) in walls:
+            if wl != level or (axis == "y") != (i == 0) or min(hi[j], b) - max(lo[j], a) < -0.05:
+                continue
+            gap = coord - ht - hi[i] if (lo[i] + hi[i]) / 2 < coord else lo[i] - coord - ht
+            if -0.06 <= gap <= best_gap:
+                best, best_gap = coord, gap
+        return (S - 1.0) * (best if best is not None else (lo[i] + hi[i]) / 2)
+
+    sup = {id(e): support(e) for e in ent}
+    shift = {}
+
+    def resolve(e):
+        if id(e) not in shift:
+            q = sup[id(e)]
+            shift[id(e)] = resolve(q) if q is not None else Vector((wall_or_spread(e, 0), wall_or_spread(e, 1), 0.0))
+        return shift[id(e)]
+
+    for e in ent:
+        resolve(e)
+    for e in ent:
+        e["p"].loc = e["p"].loc + shift[id(e)]
+    print("spread:", len(ent), "pieces,", sum(1 for e in ent if sup[id(e)] is not None), "moved with what they stand on")
+    if "--spread-log" in ARGS:
+        for e in ent:
+            q = sup[id(e)]
+            d = shift[id(e)]
+            print(f"  {e['p'].name:28s} {'on ' + q['p'].name if q else 'free':34s} shift {d.x:+.3f} {d.y:+.3f}")
 
 
 _rr = __import__("random").Random(3)
@@ -1415,6 +1546,9 @@ VIEWS = {
 }
 
 
+VIEWS = {k: ((a[0] * S, a[1] * S, a[2]), (b[0] * S, b[1] * S, b[2])) for k, (a, b) in VIEWS.items()}
+
+
 def preview(objs, names):
     import bpy as b
     sc = b.context.scene
@@ -1484,7 +1618,12 @@ def main():
     front_door_locks()
     build_windows()
     outside()
+    global _FURNISHING
+    first = len(H.PARTS)
+    _FURNISHING = True
     furnish()
+    _FURNISHING = False
+    spread_furniture(H.PARTS[first:])
     rooms_markers()
     objs = H.build_objects()
     if "--no-export" not in ARGS:

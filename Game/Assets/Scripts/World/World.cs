@@ -321,18 +321,36 @@ namespace JeongHouse
 
         private Quaternion ClosedWorld => (transform.parent != null ? transform.parent.rotation : Quaternion.identity) * _closed;
 
-        /// <summary>Picks the side away from <paramref name="who"/> and how far the leaf can swing that way.</summary>
+        /// <summary>
+        /// Picks the side to swing to (away from <paramref name="who"/>, unless something stands in the swing there and the
+        /// other side is clearer) and how far. It never stops half open in the way: when both sides are cramped it still
+        /// opens wide enough to walk through.
+        /// </summary>
         private void SwingAwayFrom(Vector3 who)
         {
             Vector3 local = Quaternion.Inverse(ClosedWorld) * (who - transform.position);
-            Sign = local.z > 0f ? -1f : 1f;
-            _reach = FreeReach(Sign);
+            float side = local.z > 0f ? -1f : 1f;
+            float free = FreeAngle(side);
+            if (free < Angle - 7f)
+            {
+                float other = FreeAngle(-side);
+                if (other > free + 4f)
+                {
+                    side = -side;
+                    free = other;
+                }
+            }
+            Sign = side;
+            _reach = Mathf.Clamp01(Mathf.Max(free, PassAngle) / Angle);
         }
 
-        /// <summary>Sweeps the leaf through its swing and stops it short of the first wall or piece of furniture.</summary>
-        private float FreeReach(float sign)
+        /// <summary>A door opens at least this far (degrees): a person walks straight through.</summary>
+        private const float PassAngle = 78f;
+
+        /// <summary>How far (degrees) the leaf swings to <paramref name="sign"/>'s side before it meets a wall or furniture.</summary>
+        private float FreeAngle(float sign)
         {
-            if (!LeafBounds(out Bounds b)) return 1f;
+            if (!LeafBounds(out Bounds b)) return Angle;
             Vector3 min = b.min, max = b.max;
             // leave out the hinge edge, the floor and the top (they touch the frame) and test a thin slab
             var lc = new Vector3((min.x + 0.12f + max.x - 0.03f) * 0.5f, (min.y + 0.15f + max.y - 0.1f) * 0.5f, b.center.z);
@@ -350,7 +368,7 @@ namespace JeongHouse
                 if (hit) break;
                 free = a;
             }
-            return Mathf.Clamp(free / Angle, 0.35f, 1f);
+            return free >= Angle - 5f ? Angle : free;
         }
 
         /// <summary>The leaf's box colliders in the door's own (closed) space.</summary>
