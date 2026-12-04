@@ -302,6 +302,10 @@ namespace JeongHouse
             }
         }
 
+        /// <summary>A shotgun blast hurts it in proportion to its size: two close shots, however much it has eaten.</summary>
+        protected override void OnBlast(int pellets, int headPellets, float damage, Vector3 dir) =>
+            base.OnBlast(pellets, headPellets, damage * Mathf.Max(1f, MaxHealth / 300f), dir);
+
         protected override void OnHurt(Vector3 dir)
         {
             if ((State == Roaming || State == GoingToFood) && Alive(P) && !Extracting)

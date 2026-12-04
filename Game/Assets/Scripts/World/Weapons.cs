@@ -350,9 +350,9 @@ namespace JeongHouse
     }
 
     /// <summary>
-    /// The workshop hammer as a weapon: click to swing it (it is no longer thrown). A hit staggers whatever it lands
-    /// on, by the same rules as a thrown hammer: Jeongmonster reels, Yangmonster dies, the others are hurt
-    /// (35, more on the head); Jwmonster lets go of your ankle.
+    /// The workshop hammer as a weapon: click to swing it (it is no longer thrown). Whatever it lands on reels back:
+    /// Jeongmonster staggers (it cannot die), Yangmonster dies, the others lose a quarter of their health per blow
+    /// (half on the head) - four blows kill the pig, Chichi or Jw, two on the head; Jwmonster lets go of your ankle.
     /// </summary>
     internal class Hammer : MonoBehaviour
     {
@@ -428,7 +428,11 @@ namespace JeongHouse
             Sfx.Play("hammer_hit", point, 1f, Random.Range(0.92f, 1.05f));
             Noise.Make(point, 8f, NoiseKind.Crash);
             p.Shake(0.22f, 0.1f);
-            target.HitByItem(GetComponent<Item>(), f * 9f, point);
+            // on the head: the blow was aimed at it (the view's line passes close by its head, within reach)
+            Vector3 toHead = target.HeadPos - o;
+            float along = Vector3.Dot(toHead, f);
+            bool head = along > 0.1f && along < Reach + 0.35f && (toHead - f * along).magnitude < 0.24f;
+            target.HitByMelee(f, head);
         }
 
         /// <summary>The swing on top of the hand's rest pose (camera space): back, down through the strike, back up.</summary>

@@ -178,6 +178,9 @@ namespace JeongHouse
         /// <summary>Fragile: any thrown thing kills it.</summary>
         protected override void OnItemHit(Item it, Vector3 relVel, bool head) => Damage(MaxHealth * 10f, relVel.normalized);
 
+        /// <summary>Fragile: one blow of the hammer kills it.</summary>
+        protected override void OnMelee(bool head, Vector3 dir) => Damage(MaxHealth * 10f, dir);
+
         protected override void OnHurt(Vector3 dir)
         {
             if (State == Roaming && Alive(P) && !Extracting)

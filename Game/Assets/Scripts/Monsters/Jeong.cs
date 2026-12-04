@@ -488,6 +488,20 @@ namespace JeongHouse
             }
         }
 
+        /// <summary>The hammer: it cannot die; it reels (longer on the head) and lets go of you.</summary>
+        protected override void OnMelee(bool head, Vector3 dir)
+        {
+            Shove(dir, 1.2f);
+            Stun(head ? 2.5f : 0.8f);
+            PlayVoice(Sounds.RandomVoice(), 0.9f, Random.Range(1.15f, 1.3f), true);
+            if (State == Carrying) ReleaseCarry();
+            if (Alive(P) && State != EatingValuable && State != Carrying && State != Newborn && !Extracting)
+            {
+                Alert(P);
+                GoState(Staring, P);
+            }
+        }
+
         protected override void OnItemHit(Item it, Vector3 relVel, bool head)
         {
             Stun(head ? 2.5f : 0.8f);

@@ -924,6 +924,25 @@ namespace JeongHouse
             Damage(it.ThrowDamage * (head ? 1.5f : 1f), relVel.normalized);
         }
 
+        /// <summary>Hit with the hammer in the player's hand (head: the blow was aimed at its head).</summary>
+        public void HitByMelee(Vector3 dir, bool head)
+        {
+            if (Dead) return;
+            _flinch = 0.35f;
+            OnMelee(head, dir);
+        }
+
+        /// <summary>
+        /// Default: it reels back a step and a quarter of its health goes (at least 35), half of it on the head - four
+        /// blows kill, two on the head, however much it has eaten.
+        /// </summary>
+        protected virtual void OnMelee(bool head, Vector3 dir)
+        {
+            Shove(dir, 1.6f);
+            Stun(0.35f);
+            Damage(Mathf.Max(35f, MaxHealth * 0.25f) * (head ? 2f : 1f), dir);
+        }
+
         protected void Damage(float amount, Vector3 dir)
         {
             if (Dead) return;
