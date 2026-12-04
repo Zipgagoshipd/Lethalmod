@@ -16,7 +16,16 @@
    (다시 돌리려면 메뉴 **Jeongmonster → Run project setup again**)
 3. ▶ Play. 집, 괴물, 소리, 화면이 전부 코드로 만들어지므로 씬은 비어 있는 게 맞습니다.
 
-빌드는 **File → Build Settings → Build** 그대로 하면 됩니다.
+## PC 용 exe (Unity 없이 실행)
+
+Unity 에서 메뉴 **Jeongmonster → Build Windows (exe)** 를 한 번 누르면 됩니다. 따로 설치할 것은 없습니다.
+(클라우드 작업 환경에는 Unity 라이선스가 없어서 exe 는 본인 PC 의 Unity 로 만들어야 합니다.)
+
+- 끝나면 `Game/Builds/Windows/JeongmonsterHouse.exe` 가 있는 폴더가 열립니다. exe 는 옆의 `JeongmonsterHouse_Data`
+  폴더와 Unity 파일들이 있어야 돌아가니 폴더째 둡니다.
+- 다른 사람에게 줄 때는 같이 만들어지는 `Game/Builds/JeongmonsterHouse-Windows.zip` 하나만 주면 됩니다
+  (압축을 풀고 exe 실행).
+- 처음 실행할 때 Windows 가 "Windows의 PC 보호" 창을 띄우면 **추가 정보 → 실행**.
 
 ## 조작
 

@@ -26,3 +26,10 @@ __pycache__/
 
 # downloaded sound sources (GameTools/make_audio.py)
 GameTools/out/audio_src/
+
+# Unity (opened from Game/): generated folders and player builds
+Game/Library/
+Game/Temp/
+Game/Logs/
+Game/UserSettings/
+Game/Builds/
