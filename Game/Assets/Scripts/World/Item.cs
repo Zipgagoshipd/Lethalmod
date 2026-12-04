@@ -17,7 +17,7 @@ namespace JeongHouse
         private float _lastImpact, _thrownAt = -99f;
         private bool _thrown;
 
-        public bool IsKey => Kind == "brasskey" || Kind == "padkey" || Kind == "hammer" || Kind == "bow";
+        public bool IsKey => Kind == "brasskey" || Kind == "padkey" || Kind == "hammer" || Kind == "bow" || Kind == "shotgun";
         public bool Breakable => Kind == "vase" || Kind == "bottle" || Kind == "plate";
         public bool Loose => !Held && !Hanging && !InStomach && !Broken && gameObject.activeInHierarchy;
         public bool Food => Kind == "meat";
@@ -66,6 +66,8 @@ namespace JeongHouse
             switch (kind)
             {
                 case "hammer": return 1.2f;
+                case "shotgun": return 3.2f;
+                case "shells": return 0.35f;
                 case "vase": return 1.0f;
                 case "book": return 0.6f;
                 case "bottle": return 0.6f;
@@ -167,7 +169,8 @@ namespace JeongHouse
                 return;
             }
             string clip = Kind == "brasskey" || Kind == "padkey" ? "key_drop" :
-                Kind == "hammer" ? "metal_drop" :
+                Kind == "hammer" || Kind == "shotgun" ? "metal_drop" :
+                Kind == "shells" ? "soft_drop" :
                 Kind == "meat" ? "splat" :
                 Kind == "teddy" ? "soft_drop" :
                 Breakable ? "ceramic_knock" : "wood_drop";

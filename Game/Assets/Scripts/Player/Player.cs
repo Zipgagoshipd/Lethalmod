@@ -237,14 +237,25 @@ namespace JeongHouse
             if (State == Mode.Hidden) bobX = bobY = 0f;
             cam.localPosition = Vector3.Lerp(cam.localPosition, new Vector3(bobX, bobY, 0f), 1f - Mathf.Exp(-12f * dt)) + shake;
             cam.localRotation = Quaternion.Euler(0f, yawWob, roll + bobX * 30f);
-            // held item sway
+            // held item sway (smoothed rest pose), plus the weapon's own motion on top (a swing, a kick, a reload)
             if (Held != null)
             {
                 Vector3 hp = HeldPose(out Quaternion hr);
-                Hand.localPosition = Vector3.Lerp(Hand.localPosition, hp + new Vector3(bobX * 0.6f, bobY * 0.8f, 0f), 1f - Mathf.Exp(-14f * dt));
-                Hand.localRotation = Quaternion.Slerp(Hand.localRotation, hr, 1f - Mathf.Exp(-14f * dt));
+                _handPos = Vector3.Lerp(_handPos, hp + new Vector3(bobX * 0.6f, bobY * 0.8f, 0f), 1f - Mathf.Exp(-14f * dt));
+                _handRot = Quaternion.Slerp(_handRot, hr, 1f - Mathf.Exp(-14f * dt));
+                Vector3 dp = Vector3.zero;
+                Quaternion dr = Quaternion.identity;
+                Shotgun gun = Held.GetComponent<Shotgun>();
+                Hammer hammer = Held.GetComponent<Hammer>();
+                if (gun != null) gun.Pose(out dp, out dr);
+                else if (hammer != null) hammer.Pose(out dp, out dr);
+                Hand.localPosition = _handPos + dp;
+                Hand.localRotation = dr * _handRot;
             }
         }
+
+        private Vector3 _handPos;
+        private Quaternion _handRot = Quaternion.identity;
 
         private Vector3 HeldPose(out Quaternion rot)
         {
@@ -254,8 +265,28 @@ namespace JeongHouse
                 rot = Quaternion.Euler(0f, 0f, 12f);
                 return new Vector3(0.05f, -0.12f - bow.Draw * 0.02f, 0.5f - bow.Draw * 0.06f);
             }
+            if (Held != null && Held.GetComponent<Shotgun>() != null)
+            {
+                // low at the right, the barrel straight ahead (the gun's length is its local +X)
+                rot = Quaternion.Euler(0f, -91f, 0f);
+                return new Vector3(0.13f, -0.2f, 0.3f);
+            }
+            if (Held != null && Held.GetComponent<Hammer>() != null)
+            {
+                // the handle up and forward, the striking face forward and down, ready to come down
+                rot = Quaternion.LookRotation(Vector3.right, new Vector3(0f, -0.6f, 0.8f));
+                return new Vector3(0.2f, -0.27f, 0.38f);
+            }
             rot = Quaternion.Euler(-8f, -12f, 0f);
             return new Vector3(0.24f, -0.22f, 0.42f);
+        }
+
+        /// <summary>A gun's kick: the view jumps up a little and shakes.</summary>
+        public void Recoil(float degrees)
+        {
+            _pitch = Mathf.Clamp(_pitch - degrees, -85f, 85f);
+            Head.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            Shake(0.05f, 0.14f);
         }
 
         // ================================================================ movement
@@ -406,15 +437,25 @@ namespace JeongHouse
             }
             _throwCooldown -= Time.deltaTime;
             Bow bow = Held != null ? Held.GetComponent<Bow>() : null;
+            Shotgun gun = Held != null ? Held.GetComponent<Shotgun>() : null;
+            Hammer hammer = Held != null ? Held.GetComponent<Hammer>() : null;
             if (bow != null)
             {
                 bow.Tick(Controls.FireHeld, this);
+            }
+            else if (gun != null)
+            {
+                gun.Tick(Controls.FireDown, this);   // a click fires
+            }
+            else if (hammer != null)
+            {
+                hammer.Tick(Controls.FireDown, this);   // a click swings it
             }
             else if (Held != null && Controls.FireDown && _throwCooldown <= 0f)
             {
                 Throw();
             }
-            if (Held != null && Controls.Drop && (bow == null || bow.Draw < 0.05f))
+            if (Held != null && Controls.Drop && (bow == null || bow.Draw < 0.05f) && (hammer == null || !hammer.Swinging))
                 PutDown();
         }
 
@@ -427,13 +468,34 @@ namespace JeongHouse
                 Sfx.Play2D("arrow_nock", 0.7f);
                 return;
             }
+            ShellBox shells = it.GetComponent<ShellBox>();
+            Shotgun gun = Held != null ? Held.GetComponent<Shotgun>() : null;
+            if (shells != null && gun != null)
+            {
+                // shells picked up with the shotgun in hand go into it
+                gun.AddShells(shells.Count);
+                it.gameObject.SetActive(false);
+                return;
+            }
             if (it.Hanging && it.transform.parent != null && it.transform.parent.GetComponent<Chandelier>() != null) return;   // out of reach
+            // taking the shotgun with a box of shells in hand: the shells go into it
+            ShellBox heldShells = Held != null ? Held.GetComponent<ShellBox>() : null;
+            Shotgun newGun = it.GetComponent<Shotgun>();
+            if (heldShells != null && newGun != null)
+            {
+                newGun.AddShells(heldShells.Count);
+                Held.Held = false;
+                Held.gameObject.SetActive(false);
+                Held = null;
+            }
             if (Held != null) PutDown(it.transform.position + Vector3.up * 0.05f);
             Held = it;
             it.PickUp(Hand);
             it.transform.localPosition = Vector3.zero;
             it.transform.localRotation = it.Kind == "arrow" ? Quaternion.Euler(0f, 0f, 0f) : Quaternion.identity;
-            Hand.localPosition = HeldPose(out Quaternion r) + new Vector3(0f, -0.25f, 0f);
+            _handPos = HeldPose(out Quaternion r) + new Vector3(0f, -0.25f, 0f);
+            _handRot = r;
+            Hand.localPosition = _handPos;
             Hand.localRotation = r;
             Sfx.Play2D("pickup", 0.6f, Random.Range(0.95f, 1.05f));
             Game.I.OnPickedUp(it);

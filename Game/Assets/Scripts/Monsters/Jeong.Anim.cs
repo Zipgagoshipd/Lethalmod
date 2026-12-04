@@ -139,8 +139,38 @@ namespace JeongHouse
                 Add(_spine, -12f * (_flinch / 0.35f));
             }
             AddStunGrab(ref headRot, ref rate, now);
+            AnimateDowned(now, ref headRot, ref hipsOffset, ref rate);
             SetHead(headRot);
             ApplyPose(rate, hipsOffset, dt);
+        }
+
+        /// <summary>
+        /// Knocked down for a while (a shotgun blast, an arrow in the head): it crumples into a deep slump, the trunk
+        /// folded over, the arms hanging to the floor, the head hanging and twitching; it gets up in the last second.
+        /// </summary>
+        private void AnimateDowned(float now, ref Vector3 headRot, ref Vector3 hipsOffset, ref float rate)
+        {
+            float left = StunLeft;
+            if (left <= 0.05f || StunLength < 3f || State == Carrying) return;
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((left - 0.15f) / 1.1f));
+            if (k <= 0f) return;
+            float twitch = now >= _twitchUntil ? 0f : 1f;
+            Set(_upLegL, -80f * k, 0f, -18f * k);
+            Set(_upLegR, -80f * k, 0f, 18f * k);
+            Set(_loLegL, 133.6f * k);
+            Set(_loLegR, 133.6f * k);
+            Set(_footL, -53.6f * k);
+            Set(_footR, -53.6f * k);
+            hipsOffset = new Vector3(0f, -0.437f * k, 0f);
+            Set(_spine, 42f * k);
+            Set(_chest, 30f * k + Mathf.Sin(now * 1.3f) * 2f * k);
+            Set(_upArmL, 18f * k, 0f, 4f * k);
+            Set(_upArmR, 14f * k, 0f, -6f * k);
+            Set(_loArmL, -6f * k);
+            Set(_loArmR, -10f * k);
+            Set(_jaw, 18f * k);
+            headRot = Vector3.Lerp(headRot, new Vector3(35f, 10f, 24f) + _twitch * 0.4f * twitch, k);
+            rate = Mathf.Lerp(rate, 6f, k);
         }
 
         /// <summary>먹히는 적: 입 쪽으로 끌려오며 점점 작아짐 (모두)</summary>

@@ -190,6 +190,7 @@ namespace JeongHouse
             _workingDoor = null;
             _heldAtDoor = false;
             _hasPrevPos = false;
+            _shove = Vector3.zero;
             ClearSearch();
             if (ModelRoot != null)
             {
@@ -214,6 +215,7 @@ namespace JeongHouse
             if (!Dead && Game.I.MonstersActive)
             {
                 Ambient();
+                ApplyShove(dt);
                 if (Extracting) ExtractTick();
                 else Think(dt);
                 WorkDoors(dt);
@@ -934,8 +936,53 @@ namespace JeongHouse
 
         public void Stun(float seconds)
         {
-            _stunUntil = Time.time + seconds;
+            if (Time.time + seconds > _stunUntil)
+            {
+                _stunUntil = Time.time + seconds;
+                StunLength = seconds;
+            }
             Halt();
+        }
+
+        /// <summary>How long the current stun was when it began (a long one knocks it down).</summary>
+        protected float StunLength { get; private set; }
+
+        /// <summary>Seconds of the stun still to go (0 when it can move).</summary>
+        protected float StunLeft => Mathf.Max(0f, _stunUntil - Time.time);
+
+        /// <summary>
+        /// A shotgun blast: how many pellets hit, how many of them in the head, and their damage (already worked out
+        /// from the range). Default: thrown back a step, staggered, hurt.
+        /// </summary>
+        public void HitByBlast(int pellets, int headPellets, float damage, Vector3 dir)
+        {
+            if (Dead || pellets <= 0) return;
+            _flinch = 0.5f;
+            OnBlast(pellets, headPellets, damage, dir);
+        }
+
+        protected virtual void OnBlast(int pellets, int headPellets, float damage, Vector3 dir)
+        {
+            Shove(dir, 1.5f + pellets * 0.3f);
+            Stun(Mathf.Clamp(0.25f + pellets * 0.06f, 0.3f, 0.9f));
+            Damage(damage, dir);
+        }
+
+        private Vector3 _shove;
+
+        /// <summary>Thrown back (metres per second at first, over a quarter of a second): along the nav mesh, never through a door.</summary>
+        protected void Shove(Vector3 dir, float speed)
+        {
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 1e-4f) return;
+            _shove = dir.normalized * speed;
+        }
+
+        private void ApplyShove(float dt)
+        {
+            if (_shove.sqrMagnitude < 1e-4f || Agent == null || !Agent.enabled || !Agent.isOnNavMesh) return;
+            Agent.Move(_shove * dt);
+            _shove = Vector3.MoveTowards(_shove, Vector3.zero, 14f * dt);
         }
 
         protected void Die()

@@ -38,7 +38,7 @@ namespace JeongHouse
         private static bool _crouch, _fireHeld;
         private static float _u = 1f;
 
-        private Texture2D _disc, _ring, _knob, _hand, _throw, _shoot, _drop, _duck, _light, _pause;
+        private Texture2D _disc, _ring, _knob, _hand, _throw, _shoot, _swing, _gun, _drop, _duck, _light, _pause;
         private static readonly Color Ink = new Color(0.86f, 0.80f, 0.70f);
 
         private static float StickR => 150f * _u;
@@ -238,6 +238,8 @@ namespace JeongHouse
             _hand = Icon("hand");
             _throw = Icon("throw");
             _shoot = Icon("shoot");
+            _swing = Icon("swing");
+            _gun = Icon("gun");
             _drop = Icon("drop");
             _duck = Icon("crouch");
             _light = Icon("light");
@@ -277,7 +279,10 @@ namespace JeongHouse
                 Vector2 k = held ? _stickBase + Vector2.ClampMagnitude(_stickPos - _stickBase, R) : b;
                 Draw(_knob != null ? _knob : _disc, k, 62f * _u, Tint(held ? (Controls.Run ? 0.8f : 0.55f) : 0.2f));
             }
-            bool bow = p != null && p.Held != null && p.Held.GetComponent<Bow>() != null;
+            Item heldItem = p != null ? p.Held : null;
+            bool bow = heldItem != null && heldItem.GetComponent<Bow>() != null;
+            bool gun = heldItem != null && heldItem.GetComponent<Shotgun>() != null;
+            bool hammer = heldItem != null && heldItem.GetComponent<Hammer>() != null;
             for (int i = 0; i < _btn.Length; i++)
             {
                 Btn btn = _btn[i];
@@ -288,7 +293,7 @@ namespace JeongHouse
                 Texture2D icon = (B)i switch
                 {
                     B.Hand => _hand,
-                    B.Fire => bow ? _shoot : _throw,
+                    B.Fire => bow ? _shoot : gun ? (_gun != null ? _gun : _shoot) : hammer ? (_swing != null ? _swing : _throw) : _throw,
                     B.Drop => _drop,
                     B.Crouch => _duck,
                     B.Light => _light,

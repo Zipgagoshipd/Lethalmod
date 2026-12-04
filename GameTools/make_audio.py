@@ -77,6 +77,9 @@ SOURCES = {
     "horror-atmosphere": oga("horror-atmosphere", "Post Apocalyptic Wastelands [Loop Ready]", "Juhani Junkala (SubspaceAudio)",
                              ["Juhani%20Junkala%20-%20Post%20Apocalyptic%20Wastelands%20%5BLoop%20Ready%5D.ogg"]),
     "eyes-in-the-shadows": oga("eyes-in-the-shadows", "Eyes in the Shadows", "Tsorthan Grove", ["eyes_in_the_shadows_loop.flac"]),
+    "the-free-firearm-sound-library": oga("the-free-firearm-sound-library", "The Free Firearm Sound Library", "bart (The Free Firearm Sound Library team)", ["Prepared%20SFX%20Library.7z"]),
+    "gunshot-sounds": oga("gunshot-sounds", "Gunshot Sounds", "Tabasco", ["sounds.zip"]),
+    "shotgun-reload-sound-effects": oga("shotgun-reload-sound-effects", "Shotgun Reload Sound effects", "zer0_sol", ["shotgunsounds.zip"]),
     "commons": dict(page="https://commons.wikimedia.org/", title="Wikimedia Commons", author="", license="", urls=[]),
     "uiowa": dict(page="https://theremin.music.uiowa.edu/MISpiano.html", title="University of Iowa Musical Instrument Samples: Steinway piano",
                   author="University of Iowa Electronic Music Studios", license="free to use for any project, without restrictions", urls=[]),
@@ -521,25 +524,73 @@ def music():
     write("chase", chase * (0.6 / np.abs(chase).max()), music=True, quality=5)
 
 
+FFL = "the-free-firearm-sound-library"
+SGR = "shotgun-reload-sound-effects"
+
+
+def room(x, seconds=1.0, lo=140.0, hi=2600.0, seed=7):
+    """The reverberation of a small wooden house added to a dry (outdoor) recording: x convolved with decaying,
+    band-limited noise plus a few early wall reflections. Returned at full scale; mix it in low."""
+    rng = np.random.default_rng(seed)
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    ir = rng.standard_normal(n) * np.exp(-t * 6.9 / seconds)
+    ir = hp(lp(ir, hi, 2), lo, 2)
+    for d_, g in ((0.008, 0.55), (0.015, 0.4), (0.023, 0.3), (0.031, 0.22)):
+        ir[int(d_ * SR)] += g * np.abs(ir).max()
+    y = signal.fftconvolve(x, ir)[: len(x) + n]
+    return y / (np.abs(y).max() + 1e-9)
+
+
+def weapons():
+    # a 12 gauge pump shotgun (Winchester Model 12), recorded right by the shooter outdoors: here inside a house
+    g = S(FFL, "Prepared SFX Library/Model 12/K_22P.wav")
+    shot = trim(cut(g, 0.7, 2.0), -50, post=0.25)
+    dry = mix((shot, 0, 0), (lp(shot, 900), 0, -4))
+    dry = np.tanh(2.4 * dry / np.abs(dry).max()) / np.tanh(2.4)   # pushed hard, like every game gunshot: more boom
+    wet = room(shot, 1.1) * np.abs(dry).max()
+    write("shotgun_fire", level("shotgun_fire", mix((dry, 0, 0), (wet, 0.004, -11)), rms=0.34), keep_level=True)
+    # its pump and shells going in (a real pump shotgun), a touch heavier
+    write("shotgun_pump", lp(pitch(trim(S(SGR, "ShotgunSounds/Rack.mp3")), 0.88), 6500))
+    write("shell_insert", lp(pitch(trim(cut(S(SGR, "ShotgunSounds/Subsequent Shells.mp3"), 0.55, 1.45)), 0.94), 7000))
+    write("shotgun_empty", pitch(trim(S(K, "OGG/metalClick.ogg")), 0.8))
+    # the hammer: a heavier swish, a thwack with a crack of bone in it, a knock on the wall
+    write("swing", pitch(trim(S("swishes-sound-pack", "swishes/swish-7.wav")), 0.78))
+    write("hammer_hit", mix((trim(S("thwack-sounds", "PCM/thwack-05.wav")), 0, 0),
+                            (trim(S("fleshy-bone-breaksnap-sfx", "Wet Break 3.wav")), 0.01, -10)))
+    write("hammer_wall", trim(S(MW, "wood_hit_05.ogg")))
+
+
 GROUPS = dict(steps=steps, house=house, doors=doors, locks=locks, items=items, body=body, monsters=monsters,
-              ambience=ambience, cues=music_cues, music=music)
+              ambience=ambience, cues=music_cues, music=music, weapons=weapons)
 
 
-def write_credits():
+def write_credits(partial=False):
     lines = ["# Sound and music credits", "",
              "Every sound effect and music track in the game is a real recording. They are free to use: CC0, public",
              "domain, or offered without restrictions. The monsters' voices are original recordings made for the Jeongmonster mods.",
              "GameTools/make_audio.py downloads and edits them (cutting, level, filters, layering).", ""]
+    entries = []
     for key in sorted(k for k in USED if not k.startswith("commons")):
         s = SOURCES[key]
         if key == "commons":
             continue
-        lines.append(f"- **{s['title']}** by {s['author']} ({s['license']}): {s['page']}")
+        entries.append(f"- **{s['title']}** by {s['author']} ({s['license']}): {s['page']}")
+    commons = []
     for key in sorted(k for k in USED if k.startswith("commons:")):
         name = key.split(":", 1)[1]
         author, lic = COMMONS.get(name, ("", ""))
         page = "https://commons.wikimedia.org/wiki/File:" + urllib.parse.quote(name.replace(" ", "_"))
-        lines.append(f"- **{name}** by {author} ({lic}, Wikimedia Commons): {page}")
+        commons.append(f"- **{name}** by {author} ({lic}, Wikimedia Commons): {page}")
+    # a partial run (only some groups) keeps the credits of the sounds it did not rebuild
+    if partial and os.path.exists(CREDITS):
+        for old in open(CREDITS, encoding="utf-8").read().splitlines():
+            if old.startswith("- **") and old not in entries and old not in commons:
+                url = old.rsplit(": ", 1)[-1]
+                if not any(e.endswith(": " + url) for e in entries + commons):
+                    (commons if "Wikimedia Commons" in old else entries).append(old)
+    entries.sort(key=lambda e: e.lower())
+    lines += entries + commons
     lines.append("")
     open(CREDITS, "w", encoding="utf-8").write("\n".join(lines))
 
@@ -559,5 +610,4 @@ if __name__ == "__main__":
         p = os.path.join(SFX_OUT, r + ".bytes")
         if os.path.exists(p):
             os.remove(p)
-    if not args:
-        write_credits()
+    write_credits(partial=bool(args))

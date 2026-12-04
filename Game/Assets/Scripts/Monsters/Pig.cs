@@ -147,7 +147,8 @@ namespace JeongHouse
             foreach (Item it in Game.I.Level.Items)
             {
                 if (it == null || !it.Loose || it.Rb == null || it.Rb.isKinematic) continue;
-                if (it.Kind == "arrow") continue;
+                // not arrows, and not what you need to get out or to fight (keys, hammer, bow, shotgun, shells)
+                if (it.Kind == "arrow" || it.Kind == "shells" || it.IsKey) continue;
                 Vector3 ip = it.transform.position;
                 if (!SameStorey(ip)) continue;
                 // only things lying on the floor (or the meat on the table)

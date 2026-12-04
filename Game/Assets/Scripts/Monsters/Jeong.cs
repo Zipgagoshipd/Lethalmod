@@ -469,6 +469,25 @@ namespace JeongHouse
             }
         }
 
+        /// <summary>
+        /// A shotgun blast: it cannot die, but it is thrown back and goes down. It crumples to the floor and stays
+        /// down for a good while (longer when the blast took its head), then gets up and comes for you.
+        /// </summary>
+        protected override void OnBlast(int pellets, int headPellets, float damage, Vector3 dir)
+        {
+            Shove(dir, 2f + pellets * 0.35f);
+            bool hard = headPellets >= 2 || pellets >= 6;
+            Stun(hard ? 14f : 7f);
+            PlayVoice(Sounds.LoudestVoice ?? Sounds.RandomVoice(), 1f, hard ? 0.7f : 0.82f, true);
+            if (State == Carrying) ReleaseCarry();
+            if (State == EatingValuable) FinishStolenMeal();
+            if (Alive(P) && !IsHunting && State != Carrying && !Extracting)
+            {
+                Alert(P);
+                GoState(Staring, P);
+            }
+        }
+
         protected override void OnItemHit(Item it, Vector3 relVel, bool head)
         {
             Stun(head ? 2.5f : 0.8f);

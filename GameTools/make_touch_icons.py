@@ -184,7 +184,36 @@ def pause():
     return img
 
 
-ICONS = dict(ring=ring, knob=knob, hand=hand, throw=throw, shoot=shoot, drop=drop, crouch=crouch, light=light, pause=pause)
+def swing():
+    """The hammer, raised, with the arc of the blow."""
+    img = Image.new("L", (N, N), 0)
+    d = ImageDraw.Draw(img)
+    line(d, [(0.30, 0.84), (0.60, 0.34)], int(W * 0.9))                                  # handle
+    a = math.atan2(0.34 - 0.84, 0.60 - 0.30)                                             # along the handle
+    n = (math.cos(a + math.pi / 2), math.sin(a + math.pi / 2))
+    tip = (0.60 + 0.03 * math.cos(a), 0.34 + 0.03 * math.sin(a))
+    head_pts = [(tip[0] + n[0] * s * 0.17 + math.cos(a) * t * 0.075, tip[1] + n[1] * s * 0.17 + math.sin(a) * t * 0.075)
+                for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    d.polygon([P(*p) for p in head_pts], fill=255)                                       # head across the handle
+    for r, w in ((0.30, 0.55), (0.40, 0.45)):                                            # the blow
+        line(d, arc_pts(0.36, 0.70, r, 250, 300, 24), int(W * w))
+    return img
+
+
+def gun():
+    """A pump shotgun in profile."""
+    img = Image.new("L", (N, N), 0)
+    d = ImageDraw.Draw(img)
+    line(d, [(0.36, 0.44), (0.93, 0.44)], int(W * 0.7))                                  # barrel
+    d.rounded_rectangle([P(0.52, 0.48), P(0.76, 0.57)], radius=0.02 * N, fill=255)        # pump
+    d.rounded_rectangle([P(0.28, 0.40), P(0.47, 0.55)], radius=0.015 * N, fill=255)       # receiver
+    d.polygon([P(0.30, 0.42), P(0.30, 0.55), P(0.07, 0.68), P(0.04, 0.55)], fill=255)    # stock
+    line(d, arc_pts(0.37, 0.56, 0.055, 0, 180, 16), int(W * 0.4))                        # trigger guard
+    return img
+
+
+ICONS = dict(ring=ring, knob=knob, hand=hand, throw=throw, shoot=shoot, drop=drop, crouch=crouch, light=light, pause=pause,
+             swing=swing, gun=gun)
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

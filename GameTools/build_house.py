@@ -896,6 +896,29 @@ def item(kind, loc, rot=0, extra=""):
             p.sphere((s * 0.04, -0.03, 0.03), 0.028, "fur", scale=(1, 1.4, 1))
             p.sphere((s * 0.02, -0.055, 0.245), 0.007, "black")
         p.collider((0, 0, 0.14), (0.16, 0.14, 0.3))
+    elif kind == "shotgun":
+        # an old pump shotgun (like a Winchester Model 12): origin at the trigger, barrel along +x; the pump is its
+        # own part so the game can slide it
+        p.cyl((0.255, 0, 0.034), 0.0105, 0.56, "steel", segs=10, axis="X")                     # barrel
+        p.cyl((0.2, 0, 0.009), 0.0095, 0.44, "steel", segs=10, axis="X")                       # magazine tube
+        p.box((0.52, 0, 0.0215), (0.022, 0.022, 0.036), "steel")                              # band at the muzzle
+        p.sphere((0.528, 0, 0.0465), 0.0028, "brass", segs=6, rings=4)                         # bead sight
+        p.box((-0.065, 0, 0.022), (0.2, 0.034, 0.066), "iron", bevel=0.004)                   # receiver
+        p.box((-0.085, 0, -0.016), (0.075, 0.006, 0.006), "iron")                             # trigger guard
+        p.box((-0.12, 0, -0.006), (0.006, 0.006, 0.026), "iron")
+        p.box((-0.068, 0, -0.006), (0.005, 0.004, 0.022), "iron")                             # trigger
+        p.box_rot((-0.215, 0, 0.003), (0.11, 0.03, 0.05), "wood_dark", (0, -12, 0), bevel=0.006)   # wrist
+        p.box_rot((-0.37, 0, -0.014), (0.26, 0.038, 0.088), "wood_dark", (0, -5, 0), bevel=0.008)  # stock
+        p.box_rot((-0.505, 0, -0.026), (0.016, 0.041, 0.102), "black", (0, -5, 0))             # butt pad
+        pump = Part(p.name + "_pump", "", parent=p, loc=(0.16, 0, 0.004), static=False)
+        pump.box((0, 0, 0), (0.17, 0.042, 0.036), "wood_dark", bevel=0.006)
+        for k in range(4):
+            pump.box((-0.054 + k * 0.036, 0, -0.0185), (0.008, 0.043, 0.004), "black")       # grip grooves
+        p.collider((0.01, 0, 0.012), (1.06, 0.05, 0.12))
+    elif kind == "shells":
+        p.box((0, 0, 0.03), (0.105, 0.07, 0.06), "cardboard", bevel=0.003)
+        p.box((0, 0, 0.03), (0.107, 0.072, 0.022), "red")
+        p.collider((0, 0, 0.03), (0.105, 0.07, 0.06))
     elif kind == "arrow":
         p.cyl((0, 0, 0), 0.0045, 0.7, "wood_raw", segs=6, axis="Y")
         p.cyl((0, -0.36, 0), 0.008, 0.04, "steel", segs=6, axis="Y", radius2=0.0)
@@ -1176,6 +1199,14 @@ def furnish():
         pil = Part(f"storage_pillar{k}", "furniture", loc=(x, 2.5, B))
         pil.box_c((0, 0, (LV["B"][1] - B) / 2), (0.32, 0.32, LV["B"][1] - B), "brick")
     F.locker("storage_locker", (14 - yi - 0.3, 3.8, B), -90)
+    # a pump shotgun on a rack on the south wall (two shells in it), a box of four more on the crate in front
+    rack = Part("storage_gunrack", "furniture", loc=(3.3, yi + 0.01, B + 1.3))
+    rack.box((0, 0.01, 0), (0.8, 0.02, 0.1), "wood_dark", bevel=0.004)
+    for sx in (-0.28, 0.28):
+        rack.cyl((sx, 0.06, -0.012), 0.011, 0.09, "iron", segs=8, axis="Y")
+        rack.cyl((sx, 0.1, 0.0), 0.009, 0.035, "iron", segs=8)
+    item("shotgun", (3.3, yi + 0.065, B + 1.3 + 0.024), 0, extra=";hanging=1;loaded=2")
+    item("shells", (3.72, 3.52, B + 0.6), 25, extra=";count=4")
     F.sheet_covered("storage_covered0", (7.4, 1.3, B), 10, (0.9, 0.85, 1.0))
     F.sheet_covered("storage_covered1", (8.4, 1.2, B), -20, (0.6, 0.6, 1.6))
     for k, x in enumerate((3.5, 10.5)):
@@ -1365,6 +1396,7 @@ VIEWS = {
     "basement": ((9.4, 5.6, -2.6 + 1.6), (12.6, 9.2, -2.6 + 0.7)),
     "outside": ((7.0, -13.0, 1.7), (7.0, 0.0, 3.2)),
     "master": ((9.6, 4.6, 3.05 + 1.6), (13.0, 8.0, 3.05 + 0.6)),
+    "gunrack": ((3.75, 1.9, -2.6 + 1.5), (3.3, 0.16, -2.6 + 1.22)),
 }
 
 

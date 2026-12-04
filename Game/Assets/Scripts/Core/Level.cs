@@ -257,6 +257,10 @@ namespace JeongHouse
                 {
                     var it = go.AddComponent<Item>();
                     it.Setup(tg.TryGetValue("kind", out string ik) ? ik : "book", tg.ContainsKey("hanging") || tg.ContainsKey("stuck"));
+                    // the weapons
+                    if (it.Kind == "shotgun") go.AddComponent<Shotgun>().Loaded = Mathf.Clamp((int)F(tg, "loaded", 2f), 0, Shotgun.Capacity);
+                    else if (it.Kind == "shells") go.AddComponent<ShellBox>().Count = Mathf.Max(1, (int)F(tg, "count", 4f));
+                    else if (it.Kind == "hammer") go.AddComponent<Hammer>();
                     Items.Add(it);
                     break;
                 }
