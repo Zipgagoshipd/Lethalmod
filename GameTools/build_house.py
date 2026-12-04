@@ -1252,6 +1252,21 @@ def furnish():
     marker("rat_area_0", "ratzone", (7.5, 2.5, B))
     marker("rat_area_1", "ratzone", (3.0, 7.5, B))
 
+    # ---------------- shotgun shells all over the house (on real furniture tops, checked against the colliders)
+    for (x, y, z, rot, n) in ((7.0, 9.63, G + 0.78, 15, 2),           # hall, the table by the stairs
+                              (3.6, 9.52, G + 0.76, -20, 2),          # study desk
+                              (13.55, 6.95, G + 0.9, 80, 3),          # kitchen counter, between the bottles
+                              (1.65, 3.9, G + 0.42, 35, 2),           # living room coffee table
+                              (9.3, 3.575, G + 0.9, 90, 2),           # dining sideboard, between the plates (the pig's room)
+                              (0.48, 6.75, U + 0.76, 10, 2),          # start bedroom desk
+                              (4.0, 0.48, U + 0.76, -15, 3),          # Yangmonster's desk
+                              (10.4, 4.33, U + 0.95, 5, 3),           # master bedroom dresser (Jeongmonster's room)
+                              (6.7, 9.55, U + 0.725, -30, 2),         # upstairs hall chest
+                              (13.6, 3.2, U + 0.54, 60, 2),           # nursery toy box
+                              (2.0, 9.49, B + 0.92, 25, 2),           # workshop bench, under the hammer
+                              (10.0, 5.7, B + 1.1, -40, 3)):          # top of the boiler room tank (Jwmonster's lair)
+        item("shells", (x, y, z + 0.003), rot, extra=f";count={n}")
+
     # ---------------- creaky floorboards (noise when stepped on)
     for k, (x, y, z) in enumerate(((7.0, 4.1, G), (3.4, 2.3, G), (11.9, 4.4, G), (6.3, 6.2, U), (4.3, 8.0, U),
                                      (10.6, 8.4, U), (6.6, 1.5, U))):

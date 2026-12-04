@@ -31,7 +31,6 @@ namespace JeongHouse
         private Light _flash;
         private float _nextShot, _lastShot = -99f, _pumpAt = -1f, _pumpT = -1f, _insertT, _kick, _reloadBlend, _flashUntil;
         private bool _reloading, _needsRack, _inserted, _spent;
-        private static readonly RaycastHit[] _hits = new RaycastHit[1];
         private static Material _hullMat, _brassMat;
 
         /// <summary>Ready to fire this instant (not pumping, not loading, a shell in it).</summary>
@@ -174,8 +173,9 @@ namespace JeongHouse
             {
                 float off = SpreadDeg * Mathf.Sqrt(Random.value);
                 Vector3 dir = Quaternion.AngleAxis(Random.Range(0f, 360f), cam.forward) * (Quaternion.AngleAxis(off, cam.up) * cam.forward);
-                if (Physics.RaycastNonAlloc(cam.position, dir, _hits, Range, mask, QueryTriggerInteraction.Ignore) == 0) continue;
-                RaycastHit h = _hits[0];
+                // the nearest thing on the pellet's line (a buffer of one from RaycastNonAlloc is just any hit, not the
+                // nearest: it gave the wall behind the monster, so nothing was ever hurt)
+                if (!Physics.Raycast(cam.position, dir, out RaycastHit h, Range, mask, QueryTriggerInteraction.Ignore)) continue;
                 Monster m = h.collider.GetComponentInParent<Monster>();
                 if (m != null)
                 {

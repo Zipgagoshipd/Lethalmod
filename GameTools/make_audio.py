@@ -543,13 +543,20 @@ def room(x, seconds=1.0, lo=140.0, hi=2600.0, seed=7):
 
 
 def weapons():
-    # a 12 gauge pump shotgun (Winchester Model 12), recorded right by the shooter outdoors: here inside a house
-    g = S(FFL, "Prepared SFX Library/Model 12/K_22P.wav")
-    shot = trim(cut(g, 0.7, 2.0), -50, post=0.25)
-    dry = mix((shot, 0, 0), (lp(shot, 900), 0, -4))
-    dry = np.tanh(2.4 * dry / np.abs(dry).max()) / np.tanh(2.4)   # pushed hard, like every game gunshot: more boom
-    wet = room(shot, 1.1) * np.abs(dry).max()
-    write("shotgun_fire", level("shotgun_fire", mix((dry, 0, 0), (wet, 0.004, -11)), rms=0.34), keep_level=True)
+    # two 12 gauge shotguns recorded right by the shooter outdoors (a Winchester Model 12 and a Mossberg 190), lined
+    # up on their blasts, a low boom under them, limited hard like any game gunshot, and a small house's reverb:
+    # the loudest thing in the game
+    a = trim(cut(S(FFL, "Prepared SFX Library/Model 12/K_22P.wav"), 0.7, 2.0), -50, post=0.25)
+    b = trim(events(S(FFL, "Prepared SFX Library/Mossberg/N_30P.wav"), -30, 0.25, 0.05)[0], -50, post=0.25)
+    onset = lambda x: int(np.argmax(np.abs(x) > np.abs(x).max() * 0.5))
+    b = b[max(0, onset(b) - onset(a)):]
+    body = mix((a / np.abs(a).max(), 0, 0), (b / np.abs(b).max(), 0.002, -3))
+    boom = lp(body, 150, 2)
+    dry = mix((body, 0, 0), (boom / np.abs(boom).max(), 0, -2))
+    dry = np.tanh(6.0 * dry / np.abs(dry).max()) / np.tanh(6.0)
+    wet = room(body, 1.4) * np.abs(dry).max()
+    out = mix((dry, 0, 0), (wet, 0.004, -5))
+    write("shotgun_fire", out * (0.98 / np.abs(out).max()), keep_level=True)
     # its pump and shells going in (a real pump shotgun), a touch heavier
     write("shotgun_pump", lp(pitch(trim(S(SGR, "ShotgunSounds/Rack.mp3")), 0.88), 6500))
     write("shell_insert", lp(pitch(trim(cut(S(SGR, "ShotgunSounds/Subsequent Shells.mp3"), 0.55, 1.45)), 0.94), 7000))

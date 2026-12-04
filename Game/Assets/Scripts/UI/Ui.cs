@@ -136,11 +136,7 @@ namespace JeongHouse
             if (_dayOn) DrawDay(W, H, u);
         }
 
-        /// <summary>
-        /// The crosshair: a small dot with a dark rim (seen on any wall), a little bigger on something you can use.
-        /// With the shotgun, four ticks mark where the pellets go (they open with each shot and dim while it is not
-        /// ready); with the bow, four ticks close in as the string is drawn.
-        /// </summary>
+        /// <summary>The crosshair: just a dot with a dark rim (seen on any wall), a little bigger on something you can use.</summary>
         private void DrawHud(float W, float H, float u)
         {
             Player p = Player.I;
@@ -150,45 +146,13 @@ namespace JeongHouse
             float s = (focus ? 8f : 5.5f) * u;
             Mark(c, s + 3f * u, new Color(0f, 0f, 0f, 0.5f));
             Mark(c, s, new Color(1f, 0.96f, 0.9f, focus ? 0.95f : 0.75f));
-            Item held = p.Held;
-            Shotgun gun = held != null ? held.GetComponent<Shotgun>() : null;
-            Bow bow = held != null ? held.GetComponent<Bow>() : null;
-            float fov = p.Cam != null ? p.Cam.fieldOfView : 72f;
-            if (gun != null)
-            {
-                float r = SpreadPx(Shotgun.SpreadDeg, fov, H) * (1f + 0.7f * gun.Bloom) + 4f * u;
-                Ticks(c, r, 10f * u, 2f * u, gun.Ready ? 0.8f : 0.25f);
-            }
-            else if (bow != null && bow.ArrowCount > 0)
-            {
-                float r = SpreadPx((1f - bow.Draw) * 2.5f, fov, H) + 9f * u;
-                Ticks(c, r, 8f * u, 2f * u, !bow.Nocked ? 0.15f : bow.Draw > 0.3f ? 0.85f : 0.4f);
-            }
             GUI.color = Color.white;
         }
-
-        /// <summary>How far from the centre (pixels) a direction this many degrees off the view lands.</summary>
-        private static float SpreadPx(float degrees, float fov, float H) =>
-            Mathf.Tan(degrees * Mathf.Deg2Rad) / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * H * 0.5f;
 
         private void Mark(Vector2 c, float size, Color col)
         {
             GUI.color = col;
             GUI.DrawTexture(new Rect(c.x - size / 2f, c.y - size / 2f, size, size), _disc);
-        }
-
-        /// <summary>Four short ticks at radius r round the centre, each on a dark shadow.</summary>
-        private void Ticks(Vector2 c, float r, float len, float w, float alpha)
-        {
-            for (int pass = 0; pass < 2; pass++)
-            {
-                float g = pass == 0 ? 1.5f : 0f;
-                GUI.color = pass == 0 ? new Color(0f, 0f, 0f, alpha * 0.55f) : new Color(1f, 0.96f, 0.9f, alpha);
-                GUI.DrawTexture(new Rect(c.x - w / 2f - g, c.y - r - len - g, w + 2f * g, len + 2f * g), _line);   // top
-                GUI.DrawTexture(new Rect(c.x - w / 2f - g, c.y + r - g, w + 2f * g, len + 2f * g), _line);         // bottom
-                GUI.DrawTexture(new Rect(c.x - r - len - g, c.y - w / 2f - g, len + 2f * g, w + 2f * g), _line);   // left
-                GUI.DrawTexture(new Rect(c.x + r - g, c.y - w / 2f - g, len + 2f * g, w + 2f * g), _line);         // right
-            }
         }
 
         /// <summary>A crisp round dot (anti-aliased edge).</summary>
