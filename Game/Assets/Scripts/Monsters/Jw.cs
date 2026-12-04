@@ -61,6 +61,16 @@ namespace JeongHouse
 
         protected override void Ambient() => Skitter();
 
+        /// <summary>A shove flips it right over onto its back; it lets go of your ankle.</summary>
+        protected override float KnockDownTime => 2.2f;
+        protected override float FallAngle => 170f;
+        protected override float FallLift => 0.55f;
+
+        protected override void OnKnockedDown(Vector3 dir)
+        {
+            if (State == Grabbing) Release(true);
+        }
+
         protected override void Think(float dt)
         {
             Player p = P;

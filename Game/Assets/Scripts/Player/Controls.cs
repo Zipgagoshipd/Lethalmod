@@ -13,8 +13,9 @@ namespace JeongHouse
         /// <summary>Degrees to turn this frame: x to the right, y up.</summary>
         public static Vector2 Look;
         public static bool Run, Crouch;
-        /// <summary>Pressed this frame.</summary>
-        public static bool Interact, Flashlight, Drop, Pause, FireDown;
+        /// <summary>Pressed this frame. (F is the flashlight, or a shove when a monster is right in front; Shove is the
+        /// phone's own shove button.)</summary>
+        public static bool Interact, Flashlight, Drop, Pause, FireDown, Shove;
         /// <summary>Held down (drawing the bow).</summary>
         public static bool FireHeld;
 
@@ -41,6 +42,7 @@ namespace JeongHouse
             Crouch = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.C);
             Interact = Input.GetKeyDown(KeyCode.E);
             Flashlight = Input.GetKeyDown(KeyCode.F);
+            Shove = false;
             Drop = Input.GetKeyDown(KeyCode.Q) || Input.GetMouseButtonDown(1);
             Pause = Input.GetKeyDown(KeyCode.Escape);
             FireDown = Input.GetMouseButtonDown(0);

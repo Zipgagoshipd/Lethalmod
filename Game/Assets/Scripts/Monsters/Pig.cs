@@ -61,6 +61,10 @@ namespace JeongHouse
 
         protected override void Ambient() => VoiceTick();
 
+        /// <summary>Heavy: a shove only tips it back onto its rump, and not for long.</summary>
+        protected override float KnockDownTime => 1.8f;
+        protected override float FallAngle => 62f;
+
         protected override void Think(float dt)
         {
             Player p = P;

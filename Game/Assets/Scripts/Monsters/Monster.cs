@@ -93,6 +93,11 @@ namespace JeongHouse
             Sfx = parts.Sfx;
             FullScale = ModelRoot.localScale.x;
             _rootBasePos = ModelRoot.localPosition;
+            // a pivot between the body and the model: a shove knocks the whole model over round it, whatever the
+            // animation does underneath
+            _fall = new GameObject("Fall") { layer = Layers.Monster }.transform;
+            _fall.SetParent(transform, false);
+            ModelRoot.SetParent(_fall, false);
             Agent = gameObject.AddComponent<NavMeshAgent>();
             Agent.radius = 0.32f;
             Agent.height = 1.75f;
@@ -191,6 +196,15 @@ namespace JeongHouse
             _heldAtDoor = false;
             _hasPrevPos = false;
             _shove = Vector3.zero;
+            _downAt = -99f;
+            _thudAt = -1f;
+            if (_passThrough != null && Body != null) Physics.IgnoreCollision(_passThrough, Body, false);
+            _passThrough = null;
+            if (_fall != null)
+            {
+                _fall.localRotation = Quaternion.identity;
+                _fall.localPosition = Vector3.zero;
+            }
             ClearSearch();
             if (ModelRoot != null)
             {
@@ -231,6 +245,8 @@ namespace JeongHouse
             if (Game.Paused || ModelRoot == null) return;
             KeepOutOfShutDoors();   // after this frame's move, before it is drawn
             Animate(Time.deltaTime);
+            DownTick();
+            PoseFall();
         }
 
         protected abstract void Think(float dt);
@@ -988,6 +1004,86 @@ namespace JeongHouse
         }
 
         private Vector3 _shove;
+
+        // ---------------------------------------------------------------- knocked down (the player's shove, F)
+
+        private Transform _fall;
+        private float _downAt = -99f, _downLen, _thudAt = -1f;
+        private Vector3 _downDir;
+        private CharacterController _passThrough;
+
+        /// <summary>Lying on the floor after a shove.</summary>
+        public bool KnockedDown => Time.time - _downAt < _downLen;
+        /// <summary>How long it stays down (getting up included).</summary>
+        protected virtual float KnockDownTime => 2.4f;
+        /// <summary>How far it tips over (degrees): flat on its back for a person.</summary>
+        protected virtual float FallAngle => 80f;
+        /// <summary>Raises the pivot as it turns over (for one that flips right over, so it lands on its back, not in the floor).</summary>
+        protected virtual float FallLift => 0f;
+
+        /// <summary>
+        /// Shoved hard (dir: away from the player): it goes over backwards and lies there a moment, then gets up. The
+        /// player can step over it meanwhile. Not when it is already down or stunned for a while. True if it fell.
+        /// </summary>
+        public bool KnockDown(Vector3 dir, Player by)
+        {
+            if (Dead || KnockedDown || StunLeft > 1f) return false;
+            dir.y = 0f;
+            _downDir = dir.sqrMagnitude > 1e-4f ? dir.normalized : -Forward;
+            _downAt = Time.time;
+            _downLen = KnockDownTime;
+            _flinch = 0.5f;
+            Stun(_downLen);
+            Shove(_downDir, 3.4f);
+            _thudAt = Time.time + 0.3f;
+            if (by != null && by.CC != null && Body != null)
+            {
+                Physics.IgnoreCollision(by.CC, Body, true);
+                _passThrough = by.CC;
+            }
+            OnKnockedDown(_downDir);
+            return true;
+        }
+
+        protected virtual void OnKnockedDown(Vector3 dir) { }
+
+        private void DownTick()
+        {
+            if (_thudAt > 0f && Time.time >= _thudAt)
+            {
+                _thudAt = -1f;
+                PlaySfx("land", 0.9f, Random.Range(0.8f, 0.9f));   // hits the floor
+            }
+            if (_passThrough != null && !KnockedDown)
+            {
+                Physics.IgnoreCollision(_passThrough, Body, false);
+                _passThrough = null;
+            }
+        }
+
+        /// <summary>The fall itself, round the pivot at its feet: over fast, a small bounce, up again at the end.</summary>
+        private void PoseFall()
+        {
+            if (_fall == null) return;
+            float t = Time.time - _downAt;
+            if (Dead || t < 0f || t >= _downLen)
+            {
+                if (_fall.localRotation != Quaternion.identity || _fall.localPosition != Vector3.zero)
+                {
+                    _fall.localRotation = Quaternion.identity;
+                    _fall.localPosition = Vector3.zero;
+                }
+                return;
+            }
+            float down = Mathf.Clamp01(t / 0.32f);
+            down *= down;
+            float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - (_downLen - 0.6f)) / 0.6f));
+            float a = FallAngle * down * (1f - up);
+            if (t > 0.32f && t < 0.5f) a -= 5f * Mathf.Sin((t - 0.32f) / 0.18f * Mathf.PI) * (1f - up);
+            Vector3 axis = transform.InverseTransformDirection(Vector3.Cross(Vector3.up, _downDir));
+            _fall.localRotation = Quaternion.AngleAxis(a, axis);
+            _fall.localPosition = Vector3.up * (FallLift * (1f - Mathf.Cos(a * Mathf.Deg2Rad)) * 0.5f);
+        }
 
         /// <summary>Thrown back (metres per second at first, over a quarter of a second): along the nav mesh, never through a door.</summary>
         protected void Shove(Vector3 dir, float speed)

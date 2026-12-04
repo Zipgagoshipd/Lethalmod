@@ -18,6 +18,7 @@ namespace JeongHouse
             Crouch,
             Light,
             Pause,
+            Shove,
             Count,
         }
 
@@ -38,7 +39,7 @@ namespace JeongHouse
         private static bool _crouch, _fireHeld;
         private static float _u = 1f;
 
-        private Texture2D _disc, _ring, _knob, _hand, _throw, _shoot, _swing, _gun, _drop, _duck, _light, _pause;
+        private Texture2D _disc, _ring, _knob, _hand, _throw, _shoot, _swing, _gun, _drop, _duck, _light, _pause, _push;
         private static readonly Color Ink = new Color(0.86f, 0.80f, 0.70f);
 
         private static float StickR => 150f * _u;
@@ -61,7 +62,7 @@ namespace JeongHouse
         public static void Read()
         {
             Controls.Move = Controls.Look = Vector2.zero;
-            Controls.Interact = Controls.Flashlight = Controls.Drop = Controls.Pause = Controls.FireDown = false;
+            Controls.Interact = Controls.Flashlight = Controls.Drop = Controls.Pause = Controls.FireDown = Controls.Shove = false;
             Layout();
             if (!Active)
             {
@@ -172,6 +173,9 @@ namespace JeongHouse
                 case B.Pause:
                     Controls.Pause = true;
                     break;
+                case B.Shove:
+                    Controls.Shove = true;
+                    break;
             }
         }
 
@@ -217,6 +221,8 @@ namespace JeongHouse
             Set(B.Crouch, right - 150f * u, bottom - 480f * u, 64f * u, normal, _crouch);
             Set(B.Light, right - 115f * u, top + 115f * u, 56f * u, normal || hidden, p != null && p.FlashlightOn);
             Set(B.Pause, left + 95f * u, top + 95f * u, 50f * u, true, false);
+            // shove: only while a monster is right in front
+            Set(B.Shove, right - 300f * u, bottom - 455f * u, 72f * u, normal && p.ShoveTarget() != null, normal && p.CanShove);
             _idleBase = new Vector2(left + 270f * u, bottom - 260f * u);
         }
 
@@ -244,6 +250,7 @@ namespace JeongHouse
             _duck = Icon("crouch");
             _light = Icon("light");
             _pause = Icon("pause");
+            _push = Icon("shove");
         }
 
         private static Texture2D Icon(string id) => Res.Tex("UI/touch_" + id, false, true);
@@ -297,6 +304,7 @@ namespace JeongHouse
                     B.Drop => _drop,
                     B.Crouch => _duck,
                     B.Light => _light,
+                    B.Shove => _push,
                     _ => _pause,
                 };
                 if (icon != null) Draw(icon, btn.C, btn.R * 0.82f, Tint(a));

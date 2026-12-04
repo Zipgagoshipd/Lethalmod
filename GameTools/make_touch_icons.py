@@ -212,8 +212,18 @@ def gun():
     return img
 
 
+def shove():
+    """An open hand pushing forward, the lines of the shove behind it."""
+    img = hand().rotate(-90, center=P(0.5, 0.5), resample=Image.BICUBIC)   # fingers to the right
+    img = img.transform(img.size, Image.AFFINE, (1, 0, -0.08 * N, 0, 1, 0), resample=Image.BICUBIC)   # a little to the right
+    d = ImageDraw.Draw(img)
+    for y, x0, ln in ((0.34, 0.07, 0.15), (0.5, 0.03, 0.19), (0.66, 0.07, 0.15)):
+        line(d, [(x0, y), (x0 + ln, y)], int(W * 0.5))
+    return img
+
+
 ICONS = dict(ring=ring, knob=knob, hand=hand, throw=throw, shoot=shoot, drop=drop, crouch=crouch, light=light, pause=pause,
-             swing=swing, gun=gun)
+             swing=swing, gun=gun, shove=shove)
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

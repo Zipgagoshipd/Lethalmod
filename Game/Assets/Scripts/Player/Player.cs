@@ -210,7 +210,17 @@ namespace JeongHouse
                 case Mode.Hiding:
                     break;   // the motion plays by itself
             }
-            if (Controls.Flashlight && (State == Mode.Normal || State == Mode.Hidden)) ToggleFlashlight();
+            // F: a shove when a monster is right in front, the flashlight otherwise (the phone has its own shove button)
+            if ((Controls.Flashlight || Controls.Shove) && State == Mode.Normal && ShoveTarget() is Monster target)
+            {
+                if (Time.time >= _nextShove) Shove(target);
+            }
+            else if (Controls.Flashlight && (State == Mode.Normal || State == Mode.Hidden)) ToggleFlashlight();
+            if (_shoveT >= 0f)
+            {
+                _shoveT += dt;
+                if (_shoveT > 0.35f) _shoveT = -1f;
+            }
             KeepInside();
             Fear = Mathf.MoveTowards(Fear, 0f, dt * 0.5f);
         }
@@ -235,7 +245,8 @@ namespace JeongHouse
             }
             float bobY = Mathf.Sin(_bob * 2f) * 0.035f, bobX = Mathf.Cos(_bob) * 0.025f;
             if (State == Mode.Hidden) bobX = bobY = 0f;
-            cam.localPosition = Vector3.Lerp(cam.localPosition, new Vector3(bobX, bobY, 0f), 1f - Mathf.Exp(-12f * dt)) + shake;
+            float lunge = _shoveT >= 0f ? Mathf.Sin(Mathf.Clamp01(_shoveT / 0.35f) * Mathf.PI) : 0f;   // the body goes into the shove
+            cam.localPosition = Vector3.Lerp(cam.localPosition, new Vector3(bobX, bobY - 0.03f * lunge, 0.14f * lunge), 1f - Mathf.Exp(-12f * dt)) + shake;
             cam.localRotation = Quaternion.Euler(0f, yawWob, roll + bobX * 30f);
             // held item sway (smoothed rest pose), plus the weapon's own motion on top (a swing, a kick, a reload)
             if (Held != null)
@@ -572,6 +583,59 @@ namespace JeongHouse
             Flashlight.enabled = !Flashlight.enabled;
             Sfx.Play2D("flash_click", 0.5f);
         }
+
+        // ================================================================ shove (F with a monster right in front)
+
+        private float _nextShove, _shoveT = -1f;
+        private static readonly Collider[] _near = new Collider[8];
+
+        /// <summary>The monster a shove would reach now: up close, in front, nothing between (null if none).</summary>
+        public Monster ShoveTarget()
+        {
+            Vector3 me = transform.position;
+            Vector3 f = Cam.transform.forward;
+            f.y = 0f;
+            if (f.sqrMagnitude < 1e-4f) f = transform.forward;
+            f.Normalize();
+            int n = Physics.OverlapSphereNonAlloc(me + Vector3.up * 0.9f + f * 0.75f, 0.9f, _near, 1 << Layers.Monster, QueryTriggerInteraction.Ignore);
+            Monster best = null;
+            float bd = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                Monster m = _near[i].GetComponentInParent<Monster>();
+                if (m == null || m.Dead || m.KnockedDown || !m.isActiveAndEnabled) continue;
+                Vector3 d = m.transform.position - me;
+                if (Mathf.Abs(d.y) > 1f) continue;
+                d.y = 0f;
+                float dist = d.magnitude;
+                if (dist > 1.6f || dist > 0.05f && Vector3.Dot(d / dist, f) < 0.35f) continue;
+                if (Physics.Linecast(Cam.transform.position, m.transform.position + Vector3.up * 0.9f, Layers.Solid, QueryTriggerInteraction.Ignore)) continue;
+                if (dist < bd)
+                {
+                    bd = dist;
+                    best = m;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>Both hands into it: it goes over backwards and you can step past (once every few seconds).</summary>
+        private void Shove(Monster m)
+        {
+            Vector3 d = m.transform.position - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude < 1e-4f) d = transform.forward;
+            if (!m.KnockDown(d.normalized, this)) return;
+            _nextShove = Time.time + 3f;
+            _shoveT = 0f;
+            Sfx.Play2D("gasp", 0.4f, Random.Range(1.05f, 1.2f));
+            Sfx.Play("body_fall", m.transform.position + Vector3.up, 0.85f, Random.Range(1.05f, 1.15f));
+            Noise.Make(m.transform.position, 8f, NoiseKind.Crash);
+            Shake(0.18f, 0.12f);
+        }
+
+        /// <summary>Ready to shove again.</summary>
+        public bool CanShove => Time.time >= _nextShove;
 
         // ================================================================ hiding
         // One press of E in front of a wardrobe, a locker or a bed and the whole motion plays: the doors swing open,

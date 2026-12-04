@@ -21,7 +21,7 @@ namespace JeongHouse
         {
             float now = Time.time;
             MeasureSpeed(dt);
-            Vector3 wp = ModelRoot.parent != null ? ModelRoot.parent.position : ModelRoot.position;
+            Vector3 wp = transform.position;   // the body (the model hangs under a pivot that a shove tips over)
             Vector3 v = (wp - _lastPosA) / Mathf.Max(1e-4f, dt);
             _lastPosA = wp;
             v.y = 0f;
@@ -38,7 +38,7 @@ namespace JeongHouse
             int s = State;
             bool party = s == Dancing;
             float sc = Scale;
-            Transform body = ModelRoot.parent != null ? ModelRoot.parent : ModelRoot;
+            Transform body = transform;
 
             // ---------------- 몸(모델) 방향: 대상 쪽을 보고 옆걸음. 대상이 없으면 게처럼 옆으로 걸음
             float wantYaw = 0f;
